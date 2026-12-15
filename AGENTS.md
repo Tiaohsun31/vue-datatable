@@ -18,7 +18,7 @@
 
 - `vue`（`^3.5.0`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
 - **出貨 CSS 不可引用使用者 Tailwind theme 的變數**（`--spacing`、`--text-*`、`--color-*` 等）：只能用字面值或本套件的 `--vdt-*` / `--color-vdt-*` / `--tia-*` token。否則使用者沒裝 Tailwind 時樣式靜默失效。
-- 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/REFACTOR_PLAN.md`）。現存唯一例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover）與 `.group`（表頭 hover 顯示排序圖示），都由本套件 CSS 自行定義，不依賴使用者的 Tailwind。
+- 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存唯一例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover）與 `.group`（表頭 hover 顯示排序圖示），都由本套件 CSS 自行定義，不依賴使用者的 Tailwind。
 - Icons 是 `src/components/icons/` 內自繪 SVG 元件，**不混用第三方 icon set**。
 
 ## 目錄結構
@@ -43,8 +43,10 @@ src/
   keys.ts           provide/inject key
   **/__tests__/     vitest 單元測試（jsdom），與被測程式放在一起，不進 build
 playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布
-docs/api/           使用者 API 文件（README 連結進來，隨 npm 出貨）；reference.md 是完整 API 參考
-docs/               ROADMAP.md（後續增強）、REFACTOR_PLAN.md（v3 決策紀錄）
+docs/               分類與索引見 docs/README.md
+  api/              使用者 API 文件（README 連結進來，隨 npm 出貨）；reference.md 是完整 API 參考
+  plans/            計畫書（索引 plans/README.md）；decisions/ 跨計畫決策；guides/ 操作手冊
+  ROADMAP.md        後續增強與功能構想；todo.md 待辦缺陷
 ```
 
 ## 公開 API（`src/index.ts`）
@@ -62,7 +64,7 @@ docs/               ROADMAP.md（後續增強）、REFACTOR_PLAN.md（v3 決策�
 
 - 使用端的 coding agent 只讀得到 `node_modules` 裡的 README、`docs/api/` 與 `dist/**/*.d.ts`。`docs/api/reference.md` 必須**完整且自給自足**：每個 prop 的型別與預設值、事件、slot、實例成員、常見錯誤；不連到外部站。
 - 公開型別的 JSDoc 用**英文**，prop 寫 `@default`；文件與型別要和**執行時行為**一致（3.2.0 修過 `pagination-info`、`body` slot「文件寫的欄位執行時沒有」的問題）。寫文件時對照原始碼核實，不要照舊文件抄。
-- **props 介面裡帶 `T` 的函式型別要直接寫函式字面型別**（`(item: T) => boolean`），不要用泛型別名（`BodyRowDisabledFunction<T>`）：SFC 編譯器解析不到時執行期型別變成 `null`，函式預設值（如 `() => false`）會被當成工廠呼叫，prop 變成 `false`。3.2.0 開發中踩過：jsdom 測試有傳 prop 所以沒抓到，playground 實機才發現。改 props 型別後，到 playground 用 `__vueParentComponent` 檢查 `type.props` 的執行期型別。
+- **props 介面裡帶 `T` 的函式型別要直接寫函式字面型別**（`(item: T) => boolean`），不要用泛型別名（`BodyRowDisabledFunction<T>`）：SFC 編譯器解析不到時執行期型別變成 `null`，函式預設值（如 `() => false`）會被當成工廠呼叫，prop 變成 `false`。3.2.0 開發中踩過：jsdom 測試有傳 prop 所以沒抓到，playground 實機才發現。改 props 型別後依 [docs/guides/verification.md](docs/guides/verification.md) 第 3b 節檢查執行期型別。
 - 列型別 `T` 要一路串到 slot props 與事件 payload；內部 composable 仍以 `Item` 運作，只在 `DataTable.vue` 邊界轉型（`slotPageItems`、`emits`、`disabledRows`）。
 - slot 型別：`DataTableSlots<T>` 是「名稱 → props」對照（公開、可用來標註）；`defineSlots` 要用 `DataTableSlotFunctions<T>`（函式簽章），否則使用端模板的 slot props 會是 `any`。
 
@@ -123,32 +125,70 @@ docs/               ROADMAP.md（後續增強）、REFACTOR_PLAN.md（v3 決策�
   - `pnpm type-check`：`vue-tsc --build --force`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
   - `pnpm lint`：`eslint . --fix`（**會直接改檔**，跑完檢查 diff）。`pnpm format` 只格式化 `src/`（prettier：無分號、單引號、寬 100）。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。
-- 改完至少跑 `pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。
+- 改完至少跑 `pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。各種驗證的做法（型別探針、打包後探針、執行期 props 檢查、playground 清單）見 [docs/guides/verification.md](docs/guides/verification.md)。
 - 修 bug 先寫重現的測試；測試放對應目錄的 `__tests__/`。
 - **改到 UI、CSS 或瀏覽器行為時，在 playground 實機確認**（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
-- `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。
+- `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。
 - README 有中英兩份（`README.md` / `README.zh-TW.md`），**改一份就同步另一份**。
+
+## Git 與分支
+
+- `main` 是**已發布或可發布**的狀態；npm 發布從 `main` 進行並打 tag `vX.Y.Z`（見 [docs/guides/release.md](docs/guides/release.md)）。
+- 功能與重構在 `feature/<主題>`（從 `main` 開出）進行，**計畫書與程式碼放在同一個分支**，完成並驗證後合併回 `main`。小型文件修改可直接 commit 到 `main`。
+- commit、合併、push 都要使用者明確要求或同意。
 
 ## 待辦與文件（docs/）
 
-### 待辦事項（docs/todo.md）
+### 待辦事項（docs/todo.md）與功能構想（docs/ROADMAP.md）
 
-- 發現需要修改、但**不適合在當下 session 處理**的項目（超出範圍、需另行決策、風險較高），例如建議改善、文件錯誤、潛在缺陷，一律寫入 [docs/todo.md](docs/todo.md)，不要順手修改，並在回覆中告知使用者已記錄。
+- 發現需要修改、但**不適合在當下 session 處理**的項目（超出範圍、需另行決策、風險較高），例如建議改善、文件錯誤、潛在缺陷，一律寫入 [docs/todo.md](docs/todo.md)，不要順手修改，並在回覆中告知使用者已記錄。屬於某份計畫書範圍的，改記在該計畫書的〈待決事項〉或驗證紀錄。
 - 每項包含：發現日期與來源 session、問題、位置（檔案與段落）、建議做法；有暫時繞過方式時一併寫上。
 - 寫入前先確認沒有重複項目。處理完成的項目從檔案移除，以 git 歷史封存。
-- 中長期的功能規劃（非缺陷）放 `docs/ROADMAP.md`，標註是否破壞性與工作量。
+- **功能構想與中長期規劃**（還沒決定要做、不是現有功能的缺陷）記在 [docs/ROADMAP.md](docs/ROADMAP.md)，標註是否破壞性與工作量（S / M / L）；README 對外連結到它，維持原名。決定要做且範圍大的，另寫計畫書並在 ROADMAP 該項連結過去。
 
-### 文件放置
+### 文件放置（docs/）
 
-- 給使用者看的文件：根目錄 `README.md` / `README.zh-TW.md`、`CHANGELOG.md`，以及 `docs/api/`（README 連結進來的 API 說明）。
-- 開發用的內部文件放 `docs/` 根層。新檔名用英文 kebab-case、不加日期，內文用中文；既有的 `ROADMAP.md`、`REFACTOR_PLAN.md` 維持原名（README 與彼此有連結）。
-- 被取代或已無參考價值的文件直接刪除，以 git 歷史封存。`REFACTOR_PLAN.md` 是 v3 的歷史決策紀錄，保留，但不再當待辦清單更新。
+- 依**文件類型**分資料夾，索引與各文件狀態見 [docs/README.md](docs/README.md)，計畫書另有 [docs/plans/README.md](docs/plans/README.md)；新增、搬移、刪除文件或狀態改變時同步更新索引。
+  - `api/`：使用者文件，**隨 npm 出貨，路徑是公開的**（README 與 `reference.md` 連結），英文。改名或搬動要同步所有連結。
+  - `plans/`：計畫書，不論實作進度都放這裡、**不搬資料夾**：程式碼註解與文件以「見 docs/plans/<主題>.md 的 [D1]」引用決策，路徑必須固定。狀態只用「未開始／進行中／現行／已取代」，**不用「已完成」「封存」**（定義見 [docs/plans/README.md](docs/plans/README.md)）。
+  - `decisions/`：不屬於單一計畫的決策（專案方向、選型、暫緩）。
+  - `guides/`：開發時查的操作手冊（驗證、發布）。
+  - `verifications/`：只在多 session 實作期間存在（見下節）。
+- 給使用者看的文件：根目錄 `README.md` / `README.zh-TW.md`、`CHANGELOG.md`，以及 `docs/api/`。
+- 開發文件的檔名用英文 kebab-case、不加日期，標題與內文用中文。既有的 `ROADMAP.md` 維持原名。
+- 被取代或已無參考價值的文件直接刪除，以 git 歷史封存；仍被引用時，把連結改成「見 commit `<hash>` 的 `<路徑>`」。
+
+## 大型工作的多 session 流程
+
+範圍大到一個 session 做不完、或會改變公開 API（props／slot／事件／型別／`.vdt-*` class／CSS 變數）的工作，依下列流程進行。小修與單一 session 可完成的 bug 修正不需要。
+
+1. **規劃 session**：與使用者逐題討論，一次只推進幾個決策；使用者覺得太複雜時，主動提出更簡單的替代方案。定案後依 [docs/plans/README.md](docs/plans/README.md)〈計畫書的結構〉寫成 `docs/plans/<主題>.md`（〈零、已拍板決定〉、設計、待決事項、測試重點、〈實作進度〉與各 session 的範圍和完成條件），並在索引加一列。
+   - **grilling 依風險決定**，由規劃 session 提出建議、使用者決定：
+     - **建議進行**：公開 API 的破壞性變更或重新設計（發布後不可逆）、影響既有使用者預設行為的改動，或規劃討論中有大量沒寫進文件的默契時。
+     - **可以略過**：純內部重構、補測試，或討論已逐題涵蓋主要分支時。略過時在計畫書開頭註明「grilling：略過（日期，理由）」。
+     - 進行時另開 session 用 `mattpocock-skills:grilling`：只讀 `AGENTS.md`、計畫書與相關程式碼；〈零〉不重新討論，只追問沒寫到的分支（client／server 模式、跨頁選取、停用列、空資料、SSR、型別相容、自建語系物件等既有使用者情境）。結果寫回計畫書並單獨 commit：定案的進〈零〉、未定案的進〈待決事項〉，各附理由並註明「grilling 補充（日期）」。回到規劃 session 讀該 commit 的 diff，衝突處列給使用者決定後才開實作 session。
+2. **實作 session**（使用者另開；補修 session 也一樣，結果追加在同一份驗證紀錄）：
+   - 開始時讀 `AGENTS.md` 與計畫書對應章節；**寫程式前先回報**現況、預計修改的檔案與計畫衝突，等使用者確認。
+   - 不得自行修改〈零〉；遇到不可行先問使用者。使用者核准的偏離立即寫回〈零〉對應決策，註明「已變更（日期）」與理由；實作細節不寫進〈零〉，只記在驗證紀錄。
+   - 範圍外的問題只記到 [docs/todo.md](docs/todo.md)、不順手修改。
+   - 在 `feature/<主題>` 分支 commit，程式碼與文件同一分支；不合併、不 push。
+   - 依 [docs/guides/verification.md](docs/guides/verification.md) 完成該 session 的完成條件（自動檢查；改到公開型別時做型別探針；改到 UI 時走 playground 清單）。
+   - **Code review**：自動檢查與手動驗證通過後、寫驗證紀錄前，用 `mattpocock-skills:code-review` 做 Standards／Spec 兩軸審查，範圍只限這次要交付的變更（起點是上一次審查過的 commit）。逐項分級並寫進驗證紀錄：
+     - **必須修正**：違反 `AGENTS.md` 明文規範或 `docs/decisions/`、計畫書〈零〉；Spec 缺漏或實作錯誤；**公開 API 或型別的非預期破壞**（含型別層面：既有寫法型別檢查失敗）；出貨 CSS 依賴使用者的 Tailwind；文件或型別與執行時行為不符；改動使用者的資料；client／server 任一模式行為錯誤；測試宣稱擋得住、實際擋不住。修正後只再審修正的部分。
+     - **視成本修正**：code smell、可讀性、重複程式碼。只在本次範圍內、改動小、不必再補測試時才修；否則記為「不阻擋的觀察」。
+     - **不處理**：範圍外、純偏好、與既有慣例衝突，或審查誤判。記錄理由即可。
+     - 拿不準時列給使用者決定，不要預設修正。
+   - 結束時寫 `docs/verifications/{YYYY-MM-DD}-<主題>-s{N}.md`（範圍與 commit、實作結果、與計畫的偏離、自動／手動驗證、Code Review、後續事項），並把〈實作進度〉改為「待驗證」。
+3. **回到規劃 session 驗證**：親自重跑測試與探針、用 playground 重走情境，不只看驗證紀錄。讀〈零〉在這次實作期間的 diff，確認每項變更都經使用者核准。結果寫進同一份驗證紀錄的〈規劃 session 複驗〉，分「必須修正」與「不阻擋的觀察」；有必須修正時〈實作進度〉改「待修正」並提供補修用的提示詞，全部通過才改「已驗證」，下一個 session 才開始。對話很長時建議使用者開新的規劃 session，決定與進度都在 repo 的文件裡。
+4. **收尾**：全部 session 驗證完成、合併回 `main` 前，把驗證紀錄收斂進計畫書的〈實作紀錄〉，刪除 `docs/verifications/`，計畫書開頭與索引的狀態改為「現行」。要發布時依 [docs/guides/release.md](docs/guides/release.md)。
+
+**計畫完成之後**：「現行」計畫書的〈零〉仍是該範圍目前的規則。修改相關功能前，先從[計畫書索引](docs/plans/README.md)找到對應計畫書，讀〈零〉再動手；推翻決策時在該項註明「已變更（日期）」與新做法。整份規則不再適用時，狀態改為「已取代」並連到取代它的文件。
 
 ## 修改本套件時的守則
 
 - 加功能前先問：會不會改變既有使用者的預設行為？會不會帶入基礎設施依賴或情境假設？是否需要使用者裝 Tailwind 才能運作？任一為「會」就重新設計（例如改成 opt-in prop）。
 - 新增 prop／slot／事件 → 型別（含英文 JSDoc 與 `@default`）、`docs/api/reference.md`、README 中英兩份、`docs/api/` 其他頁、`CHANGELOG.md` 一起補。
-- 改到公開型別或泛型時，用暫時的探針 SFC（放 `playground/`，跑 `vue-tsc -p tsconfig.app.json --noEmit`，驗完刪除）確認使用端：slot props／事件 payload 寫錯欄位會報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 仍通過。
+- 改到公開型別或泛型時，做使用端型別探針（[docs/guides/verification.md](docs/guides/verification.md) 第 2 節）確認：slot props／事件 payload 寫錯欄位會報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 仍通過。發布前另做打包後探針（第 2b 節）。
 - 新增 UI 文字 → `DataTableLocale`（選填）+ 三語系 + `docs/api/i18n.md` 一起補。
 - 改樣式 → `.vdt-*` class + token，不在模板寫 utility、不寫死顏色、不混第三方 icon。
 - 指南只改 `AGENTS.md`；`CLAUDE.md` 維持只有 `@AGENTS.md` 一行。

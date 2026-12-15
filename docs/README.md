@@ -1,0 +1,27 @@
+# docs 索引
+
+依**文件類型**分資料夾。新增、搬移、刪除文件或狀態改變時，同步更新本索引（計畫書另見 [plans/README.md](plans/README.md)）。規則見 [AGENTS.md](../AGENTS.md)〈待辦與文件〉。
+
+## 使用者文件（隨 npm 出貨，路徑是公開的）
+
+| 文件 | 說明 |
+| --- | --- |
+| [api/reference.md](api/reference.md) | 完整 API 參考（英文）：props、事件、slot、實例、常見情境、常見錯誤 |
+| [api/slot.md](api/slot.md) | slot 範例 |
+| [api/filterOptions.md](api/filterOptions.md) | `filterOptions` 與 `createFilter` |
+| [api/theme.md](api/theme.md) | 主題、深淺模式、CSS 變數 |
+| [api/i18n.md](api/i18n.md) | 語系 |
+| [api/itemKey.md](api/itemKey.md) | 列識別 |
+| [ROADMAP.md](ROADMAP.md) | 後續增強與功能構想（README 有連結；不隨 npm 出貨） |
+
+`api/` 底下的檔案改名或搬動，等同改變使用者文件的網址，README 與 `api/reference.md` 的連結要一起改。
+
+## 開發文件
+
+| 資料夾 / 檔案 | 內容 | 目前文件 |
+| --- | --- | --- |
+| [plans/](plans/README.md) | 計畫書（多 session 工作、公開 API 變更） | [v3-refactor.md](plans/v3-refactor.md)（現行） |
+| [decisions/](decisions/) | 不屬於單一計畫的決策（方向、選型、暫緩） | [project-direction.md](decisions/project-direction.md) |
+| [guides/](guides/) | 開發時查的操作手冊 | [verification.md](guides/verification.md)、[release.md](guides/release.md) |
+| `verifications/` | 只在多 session 實作期間存在，收尾時收斂進計畫書後刪除 | — |
+| [todo.md](todo.md) | 不適合當下處理的缺陷與待改項目 | — |

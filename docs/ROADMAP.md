@@ -1,6 +1,6 @@
 # Roadmap / 後續增強
 
-> 本檔為 v3.0.0 之後的**漸進式增強清單**（living document）。每項標註是否破壞性與大致工作量（S / M / L）。
+> 本檔為 v3.0.0 之後的**漸進式增強清單與功能構想**（living document），README 對外連結到這裡。還沒決定要做的構想也記在這裡；決定要做且範圍大的，另寫 [計畫書](plans/README.md) 並在此連結。每項標註是否破壞性與大致工作量（S / M / L）。
 > 非破壞性項目可在 minor 版本逐步加入；破壞性項目集中到下一個 major。
 
 ## 下一個 major（v4）候選　—　破壞性
@@ -11,6 +11,8 @@
 - **模式開關改為明確 prop**：`itemsSelected: null` 與 `[]` 意義不同、`serverOptions: null` 切換 client／server。可改為 `selectable` / `server` 之類明確 prop。工作量 M。
 - **掛載後才改的 prop 不生效**：`currentPage`、`rowsPerPage`、`sortBy`、`sortType` 只在掛載時讀取。改為可受控（`v-model:page` 等）。工作量 M。
 - **className props 收斂**：十幾個 `*ClassName` / `*Classes` 收斂為單一 class map，或只保留 `.vdt-*` hook。工作量 M。
+  - v3 時已發現的命名不一致：`footerClassName` 與 `mobileFooterClasses` / `desktopFooterClasses`（單複數與後綴不同）。
+- **預設值調整**（v3 重構時評估、未執行，見 [plans/v3-refactor.md](plans/v3-refactor.md)）：`mustSort` 預設 `true → false`（可排序欄位能回到不排序，符合慣例）；`checkboxColumnWidth` 預設 `null → 36`（移除內部 `?? 36`）。工作量 S。
 - **`Header` 擴充**：`align`、`format`（顯示格式化，排序仍用原值）、`class`。非破壞性部分可提前到 3.x。工作量 S–M。
 - **移除寫在使用者資料上的魔法欄位**：`item.expandLoading`（展開列 loading）改為 prop 或事件回呼。工作量 S。
 - **`preventContextMenuRow`**：3.2.0 標為 deprecated（從未實作），v4 移除。工作量 S。
