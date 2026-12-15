@@ -112,6 +112,12 @@ const slotProps = computed(() => ({
 
     // 分頁資訊 (結構化)
     paginationInfo: {
+        // 文件與 DataTableSlots 型別一直寫的是短名稱（3.2.0 前執行時沒有提供）
+        firstIndex: props.currentPageFirstIndex,
+        lastIndex: props.currentPageLastIndex,
+        total: props.totalItemsLength,
+        separator: props.rowsOfPageSeparatorMessage,
+        // 長名稱：既有使用者依執行時行為取用，保留
         currentPageFirstIndex: props.currentPageFirstIndex,
         currentPageLastIndex: props.currentPageLastIndex,
         totalItemsLength: props.totalItemsLength,

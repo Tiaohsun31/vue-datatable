@@ -1,7 +1,7 @@
 import {
     type Ref, computed, type ComputedRef,
 } from 'vue';
-import type { Item, FilterOption, NumberFilterOption } from '../types/public';
+import type { BodyRowDisabledFunction, Item, FilterOption, NumberFilterOption } from '../types/public';
 import { isNumeric, isArrayFilterOption, isNumberFilterOption, isCustomFilterOption } from '../utils/filter';
 import type { ClientSortOptions, DataTableEmitFn } from '../types/internal';
 import { getItemValue } from '../utils/itemValue';
@@ -19,7 +19,8 @@ export interface UseTotalItemsOptions {
     serverItemsLength: Ref<number>;
     multiSort: Ref<boolean>;
     itemKey: Ref<string | undefined>;
-    disabledRows: (item: Item) => boolean;
+    /** 傳 ref：父層替換 disabledRows 函式時需即時生效 */
+    disabledRows: Ref<BodyRowDisabledFunction | undefined>;
     emits: DataTableEmitFn;
 }
 
@@ -29,6 +30,7 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
         searchField, searchValue, searchType, serverItemsLength, multiSort, itemKey,
         disabledRows, emits,
     } = options;
+    const isDisabled = (item: Item): boolean => disabledRows.value?.(item) ?? false;
     // 搜索邏輯
     const searchTargetCache = new WeakMap<Item, string>();
 
@@ -182,17 +184,17 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
         return set;
     });
 
-    const getSelectableItems = (list: Item[]): Item[] => list.filter(item => !disabledRows(item));
+    const getSelectableItems = (list: Item[]): Item[] => list.filter(item => !isDisabled(item));
 
     const toggleSelectAll = (isChecked: boolean): void => {
         // 全部都被禁用時不動作
-        if (totalItems.value.every(item => disabledRows(item))) return;
+        if (totalItems.value.every(item => isDisabled(item))) return;
         selectItemsComputed.value = isChecked ? getSelectableItems(totalItems.value) : [];
         if (isChecked) emits('selectAll');
     };
 
     const toggleSelectItem = (item: Item): void => {
-        if (disabledRows(item)) return;
+        if (isDisabled(item)) return;
 
         const key = getItemKey(item, itemKey.value);
         // 移除 UI 注入欄位後存入，避免污染使用者資料（不改動原物件）

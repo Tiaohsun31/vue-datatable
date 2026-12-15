@@ -38,24 +38,33 @@ src/
                     useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、tailwind4-color.ts（色名對照表）
   i18n/             index.ts（en / zh-TW / zh-CN 語系包）
-  types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.d.ts（emits / 內部型別）
+  types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
   **/__tests__/     vitest 單元測試（jsdom），與被測程式放在一起，不進 build
 playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布
-docs/api/           使用者 API 文件（README 連結進來）
+docs/api/           使用者 API 文件（README 連結進來，隨 npm 出貨）；reference.md 是完整 API 參考
 docs/               ROADMAP.md（後續增強）、REFACTOR_PLAN.md（v3 決策紀錄）
 ```
 
 ## 公開 API（`src/index.ts`）
 
 - default export `DataTable`（附 `DataTable.install`）、具名 `install`（`app.component('DataTable', …)`）。
+- `DataTable` 是**泛型元件**（3.2.0，`generic="T extends Item = Item"`），列型別由 `items` 推導。預設匯出的型別 = 泛型簽章 ∩ `ComponentOptions` ∩ `abstract new () => …`：後兩者是相容層，讓 `app.component(...)` 與 `InstanceType<typeof DataTable>` 照舊可用。**不要改成一般 `new` 建構子或 `DefineComponent`**：vue-tsc 會改走建構子路徑，模板裡的 `T` 推導就消失（理由見 `src/index.ts` 註解）。
 - 具名匯出：`createFilter`、`locales`。
-- 型別：`DataTableProps`、`DataTableInstance`、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、`TextDirection`、各種 `*ClassNameFunction` / `BodyRowDisabledFunction`、`PaginationInfo`、`ClickRowArgument`、`UpdateSortArgument`、`DataTableSlots`、`ServerOptionsComputed`。
+- 型別：`DataTableProps<T>`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`Footer*SlotProps`、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、`TextDirection`、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`、`UpdateSortArgument`、`ServerOptionsComputed`。
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
 - `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更。
 
-**新增對外型別時記得在 `src/index.ts` 匯出**；新增 prop / slot / 事件時同步更新 `types/public.ts`、`types/slot.ts`、`types/internal.d.ts`、README（中英兩份）與 `docs/api/`。
+**新增對外型別時記得在 `src/index.ts` 匯出**；新增 prop / slot / 事件時同步更新 `types/public.ts`、`types/slot.ts`、`types/internal.ts`、README（中英兩份）與 `docs/api/`，**尤其是 `docs/api/reference.md`**。
+
+### 文件是給 Agent 讀的（3.2.0 起的設計目標）
+
+- 使用端的 coding agent 只讀得到 `node_modules` 裡的 README、`docs/api/` 與 `dist/**/*.d.ts`。`docs/api/reference.md` 必須**完整且自給自足**：每個 prop 的型別與預設值、事件、slot、實例成員、常見錯誤；不連到外部站。
+- 公開型別的 JSDoc 用**英文**，prop 寫 `@default`；文件與型別要和**執行時行為**一致（3.2.0 修過 `pagination-info`、`body` slot「文件寫的欄位執行時沒有」的問題）。寫文件時對照原始碼核實，不要照舊文件抄。
+- **props 介面裡帶 `T` 的函式型別要直接寫函式字面型別**（`(item: T) => boolean`），不要用泛型別名（`BodyRowDisabledFunction<T>`）：SFC 編譯器解析不到時執行期型別變成 `null`，函式預設值（如 `() => false`）會被當成工廠呼叫，prop 變成 `false`。3.2.0 開發中踩過：jsdom 測試有傳 prop 所以沒抓到，playground 實機才發現。改 props 型別後，到 playground 用 `__vueParentComponent` 檢查 `type.props` 的執行期型別。
+- 列型別 `T` 要一路串到 slot props 與事件 payload；內部 composable 仍以 `Item` 運作，只在 `DataTable.vue` 邊界轉型（`slotPageItems`、`emits`、`disabledRows`）。
+- slot 型別：`DataTableSlots<T>` 是「名稱 → props」對照（公開、可用來標註）；`defineSlots` 要用 `DataTableSlotFunctions<T>`（函式簽章），否則使用端模板的 slot props 會是 `any`。
 
 ## 核心設計要點
 
@@ -117,7 +126,7 @@ docs/               ROADMAP.md（後續增強）、REFACTOR_PLAN.md（v3 決策�
 - 改完至少跑 `pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。
 - 修 bug 先寫重現的測試；測試放對應目錄的 `__tests__/`。
 - **改到 UI、CSS 或瀏覽器行為時，在 playground 實機確認**（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
-- `package.json` 的 `files` 只含 `dist`：`docs/`、`playground/`、測試都不會隨 npm 發布。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。
+- `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。
 - README 有中英兩份（`README.md` / `README.zh-TW.md`），**改一份就同步另一份**。
 
 ## 待辦與文件（docs/）
@@ -138,7 +147,8 @@ docs/               ROADMAP.md（後續增強）、REFACTOR_PLAN.md（v3 決策�
 ## 修改本套件時的守則
 
 - 加功能前先問：會不會改變既有使用者的預設行為？會不會帶入基礎設施依賴或情境假設？是否需要使用者裝 Tailwind 才能運作？任一為「會」就重新設計（例如改成 opt-in prop）。
-- 新增 prop／slot／事件 → 型別、README 中英兩份、`docs/api/`、`CHANGELOG.md` 一起補。
+- 新增 prop／slot／事件 → 型別（含英文 JSDoc 與 `@default`）、`docs/api/reference.md`、README 中英兩份、`docs/api/` 其他頁、`CHANGELOG.md` 一起補。
+- 改到公開型別或泛型時，用暫時的探針 SFC（放 `playground/`，跑 `vue-tsc -p tsconfig.app.json --noEmit`，驗完刪除）確認使用端：slot props／事件 payload 寫錯欄位會報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 仍通過。
 - 新增 UI 文字 → `DataTableLocale`（選填）+ 三語系 + `docs/api/i18n.md` 一起補。
 - 改樣式 → `.vdt-*` class + token，不在模板寫 utility、不寫死顏色、不混第三方 icon。
 - 指南只改 `AGENTS.md`；`CLAUDE.md` 維持只有 `@AGENTS.md` 一行。

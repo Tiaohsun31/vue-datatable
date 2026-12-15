@@ -35,3 +35,14 @@ export function getItemKey(item: Item, itemKey?: string): string {
     if (item.key != null) return String(item.key);
     return contentKey(item);
 }
+
+/**
+ * 表身 v-for 用的 vnode key。
+ * 有明確識別（itemKey 欄位或 item.key，含 0）時用它，讓排序／篩選後列元件跟著資料移動；
+ * 否則退回列索引。不用內容 key：內容相同的兩列會產生重複的 vnode key。
+ */
+export function getRowRenderKey(item: Item, index: number, itemKey?: string): string | number {
+    if (itemKey && item[itemKey] != null) return String(item[itemKey]);
+    if (item.key != null) return String(item.key);
+    return index;
+}

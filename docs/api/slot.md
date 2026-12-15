@@ -1,6 +1,6 @@
 # DataTable Slots Documentation
 
-The DataTable component provides various slots for customization. Here's a comprehensive list of available slots:
+The DataTable component provides various slots for customization. Slot props are typed: with typed `items`, the row in `item-{column}`, `expand` and friends is your row type. A one-table summary is in the [API reference](./reference.md#slots).
 
 ## Header Slots
 
@@ -40,12 +40,13 @@ Customize a specific column's header cell. Replace {column} with the column's va
 
 ### `body`
 
-Replace the entire table body with custom content.
+Replace the entire table body with custom content. `items` are the rows of the current page.
+_Since 3.2.0_ `items` is provided; earlier versions passed the rows as numeric keys (`slotProps[0]`), which still works.
 
 ```vue
-<template #body="items">
+<template #body="{ items }">
   <tbody>
-    <!-- Custom body content -->
+    <tr v-for="row in items" :key="row.id"><td>{{ row.name }}</td></tr>
   </tbody>
 </template>
 ```
@@ -155,10 +156,48 @@ Customize the pagination section.
 ### `pagination-info`
 
 Customize the pagination information display.
+_Since 3.2.0_ `firstIndex` / `lastIndex` / `total` / `separator` are actually provided (earlier versions only passed `currentPageFirstIndex` / `currentPageLastIndex` / `totalItemsLength` / `rowsOfPageSeparatorMessage`, which still work).
 
 ```vue
 <template #pagination-info="{ firstIndex, lastIndex, total, separator }">
   <div>Showing {{ firstIndex }}-{{ lastIndex }} of {{ total }}</div>
+</template>
+```
+
+### `rows-per-page`
+
+Customize the rows-per-page selector. Slot props: `{ current, options, message, update, rawProps }`.
+
+```vue
+<template #rows-per-page="{ current, options, update }">
+  <select :value="current" @change="update(Number(($event.target as HTMLSelectElement).value))">
+    <option v-for="n in options" :key="n" :value="n">{{ n }}</option>
+  </select>
+</template>
+```
+
+`pagination`, `pagination-info` and `rows-per-page` also receive `rawProps`: the full footer state (`FooterSlotProps`).
+
+### `footer-desktop` / `footer-mobile`
+
+Replace one footer layout (mobile is shown below 640px). Slot props: `FooterSlotProps`
+(`currentPaginationNumber`, `maxPaginationNumber`, `isFirstPage`, `isLastPage`, `nextPage`, `prevPage`,
+`updatePage`, `rowsPerPage: { current, options, message, update }`, `paginationInfo`, `pagination`, …).
+
+### `footer-content`
+
+Replace the whole footer. Slot props: `FooterContentSlotProps` — pagination state and actions,
+`rowsPerPage` (a number here), `rowsItems`, `updateRowsPerPage`, plus `items` (current page),
+`selectedItems`, `headers`.
+
+```vue
+<template #footer-content="{ currentPaginationNumber, maxPaginationNumber, prevPage, nextPage, selectedItems }">
+  <div class="my-footer">
+    <span>{{ selectedItems.length }} selected</span>
+    <button :disabled="currentPaginationNumber === 1" @click="prevPage">Prev</button>
+    {{ currentPaginationNumber }} / {{ maxPaginationNumber }}
+    <button :disabled="currentPaginationNumber === maxPaginationNumber" @click="nextPage">Next</button>
+  </div>
 </template>
 ```
 

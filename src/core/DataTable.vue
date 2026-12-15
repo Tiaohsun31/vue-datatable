@@ -45,17 +45,18 @@
                 </TableHeader>
 
                 <!-- Table Body -->
-                <slot v-if="ifHasBodySlot" name="body" v-bind="pageItems"></slot>
+                <!-- items：文件寫的用法；數字鍵：3.2.0 前 v-bind 陣列的既有行為，保留相容 -->
+                <slot v-if="ifHasBodySlot" name="body" v-bind="{ ...slotPageItems, items: slotPageItems }"></slot>
 
                 <tbody v-else-if="headerColumns.length" class="vdt-tbody" :class="[bodyClassName]">
                     <!-- Body Prepend Slot -->
                     <slot name="body-prepend" v-bind="{
-                        items: pageItems,
-                        pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage },
+                        items: slotPageItems,
+                        pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage },
                         headers: headersForRender
                     }"></slot>
                     <!-- Table Rows -->
-                    <template v-for="(item, index) in pageItems" :key="item.key || index">
+                    <template v-for="(item, index) in slotPageItems" :key="getRowRenderKey(item, index, itemKey)">
 
                         <TableBodyRow :item="item" :index="index" :columns="headerColumns" :alternating="alternating"
                             :no-hover="noHover" :border-cell="borderCell" :border-row="borderRow"
@@ -86,7 +87,7 @@
                     </template>
                     <!-- Body Append Slot -->
                     <slot name="body-append" v-bind="{
-                        items: pageItems,
+                        items: slotPageItems,
                         pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage },
                         headers: headersForRender
                     }">
@@ -129,9 +130,9 @@
     </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends Item = Item">
 import {
-    useSlots, useId, computed, toRef, toRefs, ref, watch, provide, type Slot
+    useSlots, useId, computed, toRef, toRefs, ref, watch, provide, type Slot, type Ref
 } from 'vue';
 
 import Loading from '../components/loadings/Loading.vue';
@@ -147,11 +148,12 @@ import useRows from '../composables/useRows';
 import useServerOptions from '../composables/useServerOptions';
 import useTotalItems from '../composables/useTotalItems';
 
-import type { Header, Item, DataTableProps, DataTableLocale } from '../types/public';
-import type { HeaderForRender, DataTableEmits } from '../types/internal';
-import type { DataTableSlots } from '../types/slot';
+import type { Header, Item, DataTableProps, DataTableLocale, BodyRowDisabledFunction } from '../types/public';
+import type { HeaderForRender, DataTableEmits, DataTableEmitFn } from '../types/internal';
+import type { DataTableSlotFunctions } from '../types/slot';
 import { locales, defaultLocale } from '../i18n';
 import { dataTableKey } from '../keys';
+import { getRowRenderKey } from '../utils/itemKey';
 
 import TableHeader from '../components/table/TableHeader.vue';
 import TableBodyRow from '../components/table/TableBodyRow.vue';
@@ -160,7 +162,7 @@ import TableFooter from '../components/table/TableFooter.vue';
 
 import { useTheme } from '../composables/useTheme';
 
-const props = withDefaults(defineProps<DataTableProps>(), {
+const props = withDefaults(defineProps<DataTableProps<T>>(), {
     alternating: true,
     buttonsPagination: true,
     checkboxColumnWidth: null,
@@ -258,6 +260,9 @@ const {
     expandColumn,
 } = toRefs(props);
 
+// 內部以 Item 運作（同 emits 的轉型理由）；傳 ref 讓父層替換函式時即時生效
+const disabledRows = toRef(props, 'disabledRows') as unknown as Ref<BodyRowDisabledFunction | undefined>;
+
 //  主題：解析主色為 CSS 變數，並輸出深淺模式屬性
 const { themeStyle, themeAttrs } = useTheme(toRef(props, 'theme'), toRef(props, 'mode'));
 
@@ -292,8 +297,10 @@ const tableContainer = ref<HTMLDivElement | null>(null);
 const tableElement = ref<HTMLTableElement | null>(null);
 provide(dataTableKey, tableWrapper);
 
-const emits = defineEmits<DataTableEmits>();
-defineSlots<DataTableSlots>();
+const typedEmits = defineEmits<DataTableEmits<T>>();
+defineSlots<DataTableSlotFunctions<T>>();
+// 內部 composable 以 Item 運作；T 只決定對外型別，執行時是同一批物件
+const emits = typedEmits as unknown as DataTableEmitFn;
 
 const isMultipleSelectable = computed((): boolean => itemsSelected.value !== null);
 const isServerSideMode = computed((): boolean => serverOptions.value !== null);
@@ -339,11 +346,11 @@ const footerSlotProps = computed(() => ({
     updateRowsPerPage,
 
     // 原始資料（如果需要的話）
-    items: pageItems.value,
+    items: slotPageItems.value,
     headers: headersForRender.value,
 
     // 選擇相關
-    selectedItems: selectItemsComputed.value,
+    selectedItems: selectItemsComputed.value as unknown as T[],
     multipleSelectStatus: multipleSelectStatus.value,
 
     // 主題
@@ -446,7 +453,7 @@ const {
     serverItemsLength,
     multiSort,
     itemKey,
-    disabledRows: props.disabledRows,
+    disabledRows,
     emits,
 });
 
@@ -484,9 +491,12 @@ const {
     showIndex,
     totalItems,
     totalItemsLength,
-    disabledRows: props.disabledRows,
+    disabledRows,
     itemKey,
 });
+
+// 對外（slot）以使用者的列型別 T 呈現；執行時就是同一批 render 複本
+const slotPageItems = computed(() => pageItems.value as unknown as T[]);
 
 const prevPageEndIndex = computed(() => {
     if (currentPaginationNumber.value === 0) return 0;
@@ -590,11 +600,11 @@ const handleHeaderClick = (header: Header) => {
 };
 
 const isItemDisabled = (item: Item): boolean => {
-    return typeof props.disabledRows === 'function' ? props.disabledRows(item) : false;
+    return typeof disabledRows.value === 'function' ? disabledRows.value(item) : false;
 };
 
 const areAllVisibleRowsDisabled = computed(() => {
-    return pageItems.value.every((item) => props.disabledRows(item));
+    return pageItems.value.every((item) => isItemDisabled(item));
 });
 
 const handleToggleSelect = (item: Item) => {

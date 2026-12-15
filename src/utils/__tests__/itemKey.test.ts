@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getItemKey, omitUiFields } from '../itemKey';
+import { getItemKey, getRowRenderKey, omitUiFields } from '../itemKey';
 
 describe('omitUiFields', () => {
     it('removes checkbox/index without mutating the input', () => {
@@ -33,5 +33,20 @@ describe('getItemKey', () => {
 
     it('itemKey takes precedence over differing content', () => {
         expect(getItemKey({ id: 1, name: 'A' }, 'id')).toBe(getItemKey({ id: 1, name: 'B' }, 'id'));
+    });
+});
+
+describe('getRowRenderKey', () => {
+    it('uses the itemKey field when provided', () => {
+        expect(getRowRenderKey({ id: 7 }, 0, 'id')).toBe('7');
+    });
+
+    it('treats item.key = 0 as a real key', () => {
+        expect(getRowRenderKey({ key: 0 }, 5)).toBe('0');
+    });
+
+    it('falls back to the row index when there is no explicit key', () => {
+        // 不用內容 key：內容相同的兩列會產生重複的 vnode key
+        expect(getRowRenderKey({ name: 'a' }, 3)).toBe(3);
     });
 });

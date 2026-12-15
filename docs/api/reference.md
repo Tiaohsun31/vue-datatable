@@ -1,0 +1,498 @@
+# `@tiaohsun/vue-datatable` API reference
+
+Complete, self-contained reference for `<DataTable>` (v3.2). It ships inside the npm package at
+`node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`, so it can be read without network access.
+Everything here is also in the type declarations (`dist/types/public.d.ts`, `dist/types/slot.d.ts`).
+
+- [When to use it](#when-to-use-it)
+- [Setup](#setup)
+- [Recipes](#recipes)
+- [Props](#props)
+- [`Header`](#header)
+- [Events](#events)
+- [Slots](#slots)
+- [Instance (template ref)](#instance-template-ref)
+- [Exports](#exports)
+- [Styling](#styling)
+- [Pitfalls](#pitfalls)
+- [Not supported](#not-supported)
+
+## When to use it
+
+Use `<DataTable>` for list / admin pages that need any of: sorting, pagination, search, filters,
+row selection (with disabled rows), expandable rows, pinned columns, sticky header, server-side
+paging, dark mode, i18n. It renders a styled, accessible `<table>`; you supply `headers` and `items`
+and customize cells through slots.
+
+Two props switch modes — get these right first:
+
+| Mode | Turn on by | Turn off by |
+| --- | --- | --- |
+| Row selection (checkbox column) | `v-model:items-selected="selected"` with an **array** (`[]` is fine) | leave `itemsSelected` unset / `null` |
+| Server-side paging & sorting | `v-model:server-options="options"` with an **object** | leave `serverOptions` unset / `null` |
+
+## Setup
+
+```bash
+pnpm add @tiaohsun/vue-datatable   # peer dependency: vue ^3.5
+```
+
+```ts
+// main.ts — register globally (or import the component locally where used)
+import DataTable from '@tiaohsun/vue-datatable'
+import '@tiaohsun/vue-datatable/style.css' // required; Tailwind is NOT needed
+
+app.component('DataTable', DataTable) // or: app.use(DataTable)
+```
+
+```vue
+<script setup lang="ts">
+import DataTable, { type Header } from '@tiaohsun/vue-datatable'
+
+interface User { id: number; name: string; email: string; age: number }
+
+const headers: Header[] = [
+  { text: 'Name', value: 'name', sortable: true },
+  { text: 'Email', value: 'email' },
+  { text: 'Age', value: 'age', sortable: true },
+]
+const users: User[] = [/* … */]
+</script>
+
+<template>
+  <DataTable :headers="headers" :items="users" item-key="id" />
+</template>
+```
+
+The row type is inferred from `items`: slot props and event payloads are typed as `User`, so
+`vue-tsc` catches typos such as `row.nmae`.
+
+## Recipes
+
+### Search, filter and custom cells
+
+```vue
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import DataTable, { createFilter, type Header } from '@tiaohsun/vue-datatable'
+
+const search = ref('')
+const minAge = ref<number | null>(null)
+const filterOptions = computed(() =>
+  minAge.value == null ? [] : [createFilter.number('age', '>=', minAge.value)],
+)
+const headers: Header[] = [
+  { text: 'Name', value: 'name', sortable: true },
+  { text: 'City', value: 'address.city' },            // dot path into nested data
+  { text: 'Status', value: 'status' },
+  { text: '', value: 'actions', width: 120 },        // column with no data field, filled by a slot
+]
+</script>
+
+<template>
+  <input v-model="search" placeholder="Search name or email" />
+  <DataTable
+    :headers="headers" :items="users" item-key="id"
+    :search-value="search" :search-field="['name', 'email']"
+    :filter-options="filterOptions"
+  >
+    <!-- slot props of item-{value} ARE the row -->
+    <template #item-status="row">
+      <span :class="row.active ? 'badge-on' : 'badge-off'">{{ row.active ? 'Active' : 'Disabled' }}</span>
+    </template>
+    <template #item-actions="row">
+      <button type="button" @click.stop="edit(row.id)">Edit</button>
+    </template>
+  </DataTable>
+</template>
+```
+
+Use `@click.stop` on buttons inside cells when you also listen to `@click-row` or use
+`clickRowToSelect` / `clickRowToExpand`. For a nested `value` such as `address.city`, `#item-address.city`
+does not work (Vue reads `.city` as a modifier): use a dynamic slot name, e.g.
+`const cityCell = 'item-address.city'` and `<template #[cityCell]="row">`.
+
+### Selection
+
+```vue
+<script setup lang="ts">
+const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
+</script>
+
+<template>
+  <DataTable
+    v-model:items-selected="selected"
+    :headers="headers" :items="users" item-key="id"
+    :disabled-rows="(u) => u.locked"
+    click-row-to-select
+  />
+  <p>{{ selected.length }} selected</p>
+</template>
+```
+
+- Always set `item-key` when selecting; without it rows are matched by content.
+- The header checkbox selects every selectable row across **all pages** (after search / filter),
+  and shows an indeterminate state when only some are selected.
+- `selected` holds your rows or shallow copies of them (the table never mutates your objects): compare by id.
+
+### Expandable rows
+
+```vue
+<DataTable :headers="headers" :items="orders" item-key="id" @expand-row="loadDetails">
+  <template #expand="order">
+    <OrderLines :order-id="order.id" />
+  </template>
+</DataTable>
+```
+
+Using the `expand` slot adds a leading expand-button column. `expand-column="name"` puts the button
+inside an existing column instead; `click-row-to-expand` toggles on row click. `expandRow` gives
+`(index, item)` for lazy loading. Expanded rows collapse when the page, sort, search or filters change.
+
+### Server-side paging and sorting
+
+```vue
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import DataTable, { type Header, type ServerOptions } from '@tiaohsun/vue-datatable'
+
+const serverOptions = ref<ServerOptions>({ page: 1, rowsPerPage: 25, sortBy: 'createdAt', sortType: 'desc' })
+const items = ref<Order[]>([])
+const total = ref(0)
+const loading = ref(false)
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await api.orders(serverOptions.value) // { page, rowsPerPage, sortBy, sortType }
+    items.value = res.rows
+    total.value = res.total
+  } finally {
+    loading.value = false // the displayed page number syncs on this true → false transition
+  }
+}
+watch(serverOptions, load, { immediate: true, deep: true })
+</script>
+
+<template>
+  <DataTable
+    v-model:server-options="serverOptions"
+    :server-items-length="total"
+    :items="items" :loading="loading"
+    :headers="headers" item-key="id"
+  />
+</template>
+```
+
+In server-side mode the table does not sort, search or filter locally: `searchValue` /
+`filterOptions` are ignored. Send your search term to the API and reset `serverOptions.page` to 1
+yourself when it changes. `sortBy` / `sortType` become `null` when the user clears the sort.
+
+### Wide tables: pinned columns, sticky header, fill the page height
+
+```vue
+<div class="page"> <!-- display:flex; flex-direction:column; height:100vh -->
+  <header>…</header>
+  <DataTable
+    class="table-fill"                   
+    fixed-header
+    :headers="[
+      { text: 'Name', value: 'name', fixed: true, width: 160 },
+      { text: 'Email', value: 'email', width: 240 },
+      /* … many columns … */
+      { text: '', value: 'actions', fixed: true, fixedPosition: 'right', width: 120 },
+    ]"
+    :items="users" item-key="id"
+    scroll-region-label="Users" show-scroll-hint
+  />
+</div>
+```
+
+`.table-fill { flex: 1 1 auto; min-height: 0 }` (Tailwind: `class="min-h-0 flex-1"`) makes the table
+take the remaining height and scroll inside, keeping the footer visible. Give every `fixed` column a
+`width`. When any header is `fixed`, the checkbox / index / expand columns are pinned too.
+
+### Theme, dark mode, language
+
+```vue
+<DataTable theme="emerald" mode="dark" locale="zh-TW" :locale-overrides="{ emptyMessage: 'No orders yet' }" … />
+```
+
+## Props
+
+All props are optional except `headers` and `items`. Names are camelCase in TS and kebab-case in
+templates (`itemKey` ↔ `item-key`). "Mount only" props are read once; changing them later has no effect.
+
+### Data
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `items` | `T[]` | `[]` | Rows. Server-side mode: the current page only. |
+| `headers` | `Header[]` | `[]` | Columns, in display order. See [`Header`](#header). |
+| `itemKey` | `string` | — | Unique field, e.g. `'id'`. Used for selection, expansion and row rendering. Falls back to `item.key`, then row content. **Recommended.** |
+
+### Pagination
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `currentPage` | `number` | `1` | Mount only. Use the instance's `updatePage()` to change pages later. |
+| `rowsPerPage` | `number` | `25` | Mount only. Added to `rowsItems` if missing (client-side). |
+| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. |
+| `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
+| `hideFooter` | `boolean` | `false` | |
+| `hideRowsPerPage` | `boolean` | `false` | |
+| `hidePaginationInfo` | `boolean` | `false` | Hides "1–25 of 100". |
+
+### Sorting
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `sortBy` | `string \| string[]` | `''` | Mount only. Initial sort field; an array when `multiSort`. |
+| `sortType` | `'asc' \| 'desc' \| SortType[]` | `'asc'` | Mount only. |
+| `multiSort` | `boolean` | `false` | Sort by several columns; set `sortBy` / `sortType` to arrays (`[]` for none). |
+| `mustSort` | `boolean` | `true` | `true`: a sorted column toggles asc ↔ desc and never returns to unsorted. `false`: none → asc → desc → none. |
+
+Only headers with `sortable: true` are clickable. Sorting compares raw values with `<`; missing
+(`null` / `undefined`) values are treated as `''`. Sort a formatted column by keeping a raw field in
+`value` and formatting in the slot.
+
+### Search and filters (client-side mode only)
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `searchValue` | `string` | `''` | Rows not matching are hidden; resets to page 1. |
+| `searchField` | `string \| string[]` | `''` | Fields searched; `''` = all top-level fields. Dot paths allowed. |
+| `searchType` | `'contains' \| 'regex'` | `'contains'` | `contains`: case-insensitive substring. `regex`: `searchValue` is a case-insensitive RegExp; an invalid pattern shows all rows. |
+| `filterOptions` | `FilterOption[] \| null` | `null` | All must match. Build with [`createFilter`](#exports). |
+
+Order: search → filter → sort → paginate.
+
+### Server-side mode
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `serverOptions` | `ServerOptions \| null` | `null` | An object enables server-side mode. Use `v-model:server-options`. |
+| `serverItemsLength` | `number` | `0` | Total rows on the server. |
+| `loading` | `boolean` | `false` | Loading overlay; pagination is blocked while `true`. |
+
+`ServerOptions = { page: number /* 1-based */; rowsPerPage: number; sortBy?: string | string[]; sortType?: 'asc' | 'desc' | SortType[] }`
+
+### Selection
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. |
+| `clickRowToSelect` | `boolean` | `false` | Row click toggles selection. |
+| `disabledRows` | `(item: T) => boolean` | `() => false` | `true` = row cannot be selected. |
+
+### Row click and expansion
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `clickEventType` | `'single' \| 'double'` | `'single'` | Which click fires `clickRow`. |
+| `clickRowToExpand` | `boolean` | `false` | Needs the `expand` slot. |
+| `expandColumn` | `string` | `''` | A header `value`; the expand button is rendered in that column. |
+| `expandTransition` | `boolean` | on when the `expand` slot is used | Animate expanding. |
+| `preventContextMenuRow` | `boolean` | `false` | **Deprecated, no effect.** Call `event.preventDefault()` in `@contextmenu-row`. |
+
+### Extra columns
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `showIndex` | `boolean` | `false` | Leading row-number column (numbers continue across pages). |
+| `showIndexSymbol` | `string` | `'#'` | Its header text. |
+| `indexColumnWidth` | `number` | `60` | px |
+| `checkboxColumnWidth` | `number \| null` | `null` (= 36) | px |
+| `expandColumnWidth` | `number` | `36` | px |
+
+### Fixed / sticky
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `fixedHeader` | `boolean` | `false` | Sticky header while the table scrolls vertically (constrain its height). |
+| `fixedCheckbox` | `boolean` | `false` | Automatic when any header is `fixed`. |
+| `fixedIndex` | `boolean` | `false` | Automatic when any header is `fixed`. |
+| `fixedExpand` | `boolean` | `false` | Automatic when any header is `fixed`. |
+
+### Appearance
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `theme` | built-in color name \| any CSS color | `'indigo'` | Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
+| `mode` | `'light' \| 'dark'` | — | Unset: follows a page `.dark` class, `[data-tia-mode]`, then `prefers-color-scheme`. |
+| `alternating` | `boolean` | `true` | Zebra rows. |
+| `noHover` | `boolean` | `false` | |
+| `borderRow` | `boolean` | `true` | |
+| `borderCell` | `boolean` | `false` | |
+| `hideHeader` | `boolean` | `false` | |
+| `tableNodeId` | `string` | `''` | `id` of `<table>`. |
+
+### Text and i18n
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `locale` | `'en' \| 'zh-TW' \| 'zh-CN'` | `'en'` | |
+| `localeOverrides` | `Partial<DataTableLocale>` | — | Override strings, or pass a full locale for another language. See [i18n](./i18n.md). |
+| `emptyMessage` / `rowsPerPageMessage` / `rowsOfPageSeparatorMessage` | `string` | — | Highest priority; prefer `localeOverrides`. |
+
+### Accessibility and horizontal overflow
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `scrollRegionLabel` | `string` | — | While the table overflows horizontally, the scroll container becomes a focusable `role="region"` with this label (arrow keys scroll it). |
+| `showScrollHint` | `boolean` | `false` | Hint bar above the table while it overflows. |
+
+### Class hooks
+
+`wrapperClassName`, `containerClassName`, `tableClassName`, `headerClassName`, `bodyClassName`,
+`footerClassName`, `mobileFooterClasses`, `desktopFooterClasses`: a class string (default `''`).
+`headerItemClassName` (`(header, columnNumber1Based) => string`), `bodyRowClassName` /
+`bodyExpandRowClassName` (`(item, rowIndex0Based) => string`), `bodyItemClassName`
+(`(columnValue, rowIndex0Based) => string`): a string or a function. Prefer the `.vdt-*` CSS hooks
+(see [Styling](#styling)) for global looks; use these for per-row / per-cell conditions.
+
+## `Header`
+
+```ts
+interface Header {
+  text: string                       // header label
+  value: string                      // row field; dot path allowed ('address.city'); also names slots item-{value} / header-{value}
+  sortable?: boolean                 // default false
+  fixed?: boolean                    // pin while scrolling horizontally; give it a width
+  fixedPosition?: 'left' | 'right'   // default 'left'
+  width?: number                     // px
+  // sortType is managed by the table — do not set it
+}
+```
+
+A column's `value` does not have to exist on the row (e.g. `'actions'`): fill it with a slot.
+Without a slot a cell shows the raw value (arrays are joined with `,`; missing values render empty).
+Avoid the reserved values `checkbox`, `index` and `expand`.
+
+## Events
+
+Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
+
+| Event | Payload | When |
+| --- | --- | --- |
+| `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks on the checkbox or expand button. `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
+| `contextmenuRow` | same as `clickRow` | Right click. |
+| `selectRow` / `deselectRow` | `(row: T)` | A row checkbox toggled. |
+| `selectAll` | — | Header checkbox selected all. |
+| `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
+| `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
+| `updateSort` | `({ sortBy: string, sortType: 'asc' \| 'desc' \| null })` | Sort changed — **client-side mode only**. |
+| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page or sort changed (`v-model:server-options`). |
+| `updatePageItems` | `(rows: T[])` | Rows on the current page changed. |
+| `updateTotalItems` | `(rows: T[])` | Rows after search / filter / sort changed. |
+| `update:hasHorizontalOverflow` | `(value: boolean)` | Overflow state changed. Read-only: listen, do not `v-model`. |
+
+Payload rows are copies: compare by your id, not by object identity.
+
+## Slots
+
+Slot names use the header `value`. Slot props in **bold** are the row itself (typed `T`).
+
+| Slot | Props | Replaces |
+| --- | --- | --- |
+| `item-{value}` | **row** | One column's cell content. `#item-name="row"`. |
+| `item` | `{ column, item }` | Every cell without a column-specific slot. |
+| `header-{value}` | `{ header, index, sortable }` | One header label (sort icon still shown). |
+| `header` | `{ header, index, sortable }` | Every header label. |
+| `expand` | **row** | Expand area content. Using it enables expansion. |
+| `expand-button` | `{ item, expanded, toggle }` | The expand button. |
+| `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. |
+| `body-prepend` / `body-append` | `{ items, pagination, headers }` | Extra `<tr>`s before / after the rows (e.g. a totals row). `pagination` = `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }`. |
+| `body` | `{ items }` | The whole `<tbody>` (render your own `<tbody>`). |
+| `customize-headers` | — | The whole `<thead>`. |
+| `empty-message` | — | Empty state. |
+| `loading` | — | Loading overlay content. |
+| `scroll-hint` | `{ hasHorizontalOverflow }` | Overflow hint text (`showScrollHint`). |
+| `pagination` | `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, buttonsPagination, nextPage, prevPage, updatePage, rawProps }` | Desktop pagination controls. |
+| `pagination-info` | `{ firstIndex, lastIndex, total, separator, rawProps }` | "1–25 of 100". |
+| `rows-per-page` | `{ current, options, message, update, rawProps }` | Rows-per-page selector. |
+| `footer-desktop` / `footer-mobile` | `FooterSlotProps` | One footer layout. |
+| `footer-content` | `FooterContentSlotProps` (pagination state + `items`, `selectedItems`, `headers`) | The whole footer. |
+
+`rawProps` is the full `FooterSlotProps`. More examples: [slots](./slot.md).
+
+## Instance (template ref)
+
+```ts
+import type { DataTableInstance } from '@tiaohsun/vue-datatable'
+const table = ref<DataTableInstance>()
+table.value?.updatePage(1)
+```
+
+| Member | Type |
+| --- | --- |
+| `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based) |
+| `isFirstPage`, `isLastPage` | `boolean` |
+| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
+| `clientItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
+| `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation |
+| `rowsPerPageOptions`, `rowsPerPageActiveOption` | `number[]`, `number` |
+| `updateRowsPerPageActiveOption(n)` | change rows per page |
+| `hasHorizontalOverflow` | `boolean`, read-only |
+
+## Exports
+
+```ts
+import DataTable, { install, createFilter, locales } from '@tiaohsun/vue-datatable'
+import '@tiaohsun/vue-datatable/style.css'
+```
+
+`createFilter` builds typed `filterOptions` entries:
+
+| Call | Matches |
+| --- | --- |
+| `createFilter.string(field, '=' \| '!=', value)` | strict equality |
+| `createFilter.number(field, '>' \| '>=' \| '<' \| '<=', n)` | numeric compare (strings are parsed) |
+| `createFilter.number(field, 'between', [min, max])` | inclusive range |
+| `createFilter.array(field, [a, b])` | value is one of |
+| `createFilter.custom(field, (value, criteria) => boolean, criteria)` | your predicate |
+
+Types: `DataTableProps<T>`, `DataTableInstance`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
+`Header`, `ServerOptions`, `ServerOptionsComputed`, `SortType`, `FilterOption` (+ `NumberFilterOption`,
+`StringFilterOption`, `ArrayFilterOption`, `CustomFilterOption`, `SimpleFilterOption`),
+`ClickRowArgument<T>`, `UpdateSortArgument`, `PaginationInfo`, `DataTableLocale`, `LocaleName`,
+`TailwindColor`, `TextDirection`, `HeaderItemClassNameFunction`, `BodyRowClassNameFunction<T>`,
+`BodyItemClassNameFunction`, `BodyRowDisabledFunction<T>`, `FooterSlotProps`,
+`FooterContentSlotProps<T>`, `FooterPaginationSlotProps`, `FooterPaginationInfoSlotProps`,
+`FooterRowsPerPageSlotProps`, `DataTableSlotFunctions<T>`.
+
+## Styling
+
+- Every part has a stable `.vdt-*` class you can override in plain CSS without `!important`:
+  `.vdt-table-wrapper` (root) › `.vdt-table-container` (scroll box) › `.vdt-table` › `.vdt-thead`,
+  `.vdt-thead-th`, `.vdt-tbody`, `.vdt-tbody-tr`, `.vdt-tbody-td`, `.vdt-expand-row`; `.vdt-empty`,
+  `.vdt-loading-overlay`, `.vdt-footer`, `.vdt-pagination-*`, `.vdt-rows-*`, `.vdt-checkbox`.
+- Colors: set one `--color-vdt-primary` (hover / subtle / ring states derive from it). Neutral
+  colors: `--color-vdt-surface`, `--color-vdt-content`, `--color-vdt-outline`, …
+  Sizes: `--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, … See [theme](./theme.md).
+- The `@tiaohsun/vue-*` family shares `--tia-*` tokens (`--tia-theme-primary`, `[data-tia-mode]`).
+- With Tailwind in your app you can pass utilities to the class props; use the `!` modifier
+  (`'!bg-red-50'`) to beat the defaults.
+
+## Pitfalls
+
+1. **`itemsSelected` must be an array to show checkboxes.** `null` (the default) means "no selection".
+2. **Set `item-key`.** Without it, rows are identified by their content: two identical rows are
+   treated as one, and editing a row's data changes its identity.
+3. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are mount-only.** Use the instance methods
+   (`updatePage`, `updateRowsPerPageActiveOption`) or re-mount with `:key` to reset.
+4. **Server-side mode ignores `searchValue` / `filterOptions`** and needs `loading` to go
+   `true → false` after each fetch, or the page indicator will not update.
+5. **`item-{value}` slot props are the row**, not `{ item }`: `#item-name="row"` → `row.name`.
+   The generic `item` slot is the one with `{ column, item }`.
+6. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
+   `click-row-to-select` or `click-row-to-expand`.
+7. **Event payloads are copies.** Find the original row by id.
+8. **`updateSort` does not fire in server-side mode**; watch `serverOptions` instead.
+9. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
+
+## Not supported
+
+Virtual scrolling (render thousands of rows per page at your own risk; prefer pagination or
+server-side mode), column resizing / reordering, column visibility toggles, inline editing helpers,
+row grouping, export. Build these around the table with slots and your own state.

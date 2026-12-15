@@ -1,5 +1,38 @@
 # Changelog
 
+## [3.2.0] - 2026-12-15
+
+讓使用者與 AI coding agent 不必讀原始碼就能正確使用：列資料型別推導、完整且隨套件出貨的 API 文件，並修正幾個「文件寫的與實際行為不符」的問題。**沒有破壞性變更**：執行時行為只有下列 Bug Fixes 與新增的 slot props，型別層面保留了既有寫法的相容層。
+
+### Features
+
+- **泛型元件 `DataTable<T>`**：列型別由 `items` 推導（`T` 預設 `Item`，未標註型別的使用者不受影響）。`item-{value}`、`item`、`expand`、`selection-checkbox`、`body*`、`footer-content` 等 slot props 與 `clickRow`、`selectRow`、`update:itemsSelected` 等事件 payload 都是 `T`，`row.nmae` 這類錯字會被 `vue-tsc` 擋下。
+  - `DataTableProps`、`DataTableSlots`、`DataTableEmits`、`ClickRowArgument`、`BodyRowClassNameFunction`、`BodyRowDisabledFunction` 改為帶預設值的泛型（`<T extends Item = Item>`），既有不帶型別參數的寫法不變。
+  - 相容層：預設匯出的型別同時保留 `app.component('DataTable', DataTable)` 與 `InstanceType<typeof DataTable>` 的既有用法（見 `src/index.ts` 註解）。
+- **slot 在使用端有型別檢查**：3.1 以前 `DataTableSlots` 寫成「slot 名稱 → props 物件」，vue-tsc 推導不出來，模板裡的 slot props 實際上都是 `any`。新增 `DataTableSlotFunctions<T>` 供 `defineSlots` 使用；`DataTableSlots` 型別名稱與形狀維持不變，仍可用來標註自己的程式。
+- 補齊頁尾 slot 型別：`rows-per-page`、`footer-desktop`、`footer-mobile`、`footer-content`（新匯出 `FooterSlotProps`、`FooterContentSlotProps`、`FooterPaginationSlotProps`、`FooterPaginationInfoSlotProps`、`FooterRowsPerPageSlotProps`），並匯出 `DataTableEmits`。
+- `PaginationInfo`（`body-prepend` / `body-append` 的 `pagination`）新增 `updatePage`；`body-prepend` 執行時也開始提供（原本只有 `body-append` 有）。
+- 公開型別的 JSDoc 改為英文，並補上每個 prop 的 `@default` 與模式說明（`itemsSelected` / `serverOptions` 以 `null` 與否切換模式、哪些 prop 只在掛載時讀取）。
+
+### Bug Fixes
+
+- **`pagination-info` slot 拿不到文件寫的欄位**：文件與型別一直寫 `{ firstIndex, lastIndex, total, separator }`，執行時卻只提供 `currentPageFirstIndex` 等長名稱，照文件寫會得到 `undefined`。現在兩組名稱都提供。
+- **`body` slot 收到的不是陣列**：原本 `v-bind` 一個陣列，slot 實際收到 `{ 0: row, 1: row, … }`，文件範例的 `items.map` 會出錯。現在提供 `{ items }`，並保留數字鍵以相容既有寫法。
+- **列的 vnode key 忽略 `itemKey`**：原本是 `item.key || index`，只設 `itemKey` 時退回索引，排序／篩選後 slot 內有狀態的元件（輸入框等）會對到錯的列；`key` 為 `0` 時也被誤判。改為 `itemKey` 欄位 → `item.key`（含 0）→ 索引。
+- **發布的型別宣告缺檔**：`src/types/internal.d.ts` 是 `.d.ts` 輸入檔，tsc 不會輸出它，但 `dist/types/public.d.ts` 會 import 它。使用端（`skipLibCheck: true` 時）的 `ServerOptionsComputed` 與 `clickEventType` prop 型別因此靜默變成 `any`；`skipLibCheck: false` 時直接報錯。改名為 `internal.ts`，`dist/types/internal.d.ts` 正常輸出。
+- **替換 `disabledRows` 函式後全選狀態不更新**：composable 收到的是 setup 當下的函式快照，表頭全選的三態、全選結果與列 checkbox 仍用舊函式。改為傳 ref。
+
+### Deprecations
+
+- `preventContextMenuRow` 從未被實作（不論設定與否都沒有作用），標註為 deprecated。需要阻止瀏覽器右鍵選單時，請在 `@contextmenu-row` 處理函式呼叫 `event.preventDefault()`。
+
+### Docs
+
+- 新增 **`docs/api/reference.md`**：完整、自給自足的英文 API 參考（所有 props 的型別與預設值、`Header`、事件、slot、實例成員、`createFilter`、樣式 hook、常見情境範例、常見錯誤、不支援的功能）。
+- **`docs/api/` 與 `CHANGELOG.md` 隨 npm 套件出貨**（`files` 加入兩者），安裝後可在 `node_modules/@tiaohsun/vue-datatable/docs/api/` 離線閱讀。
+- README 中英文重寫：先講用途與快速開始，新增「給 AI coding agent」段落與可貼進使用端 `AGENTS.md` 的範本、「從 vue3-easy-data-table 轉過來」差異清單；fork 歷史移到文末。移除「完整 Props 請見原專案文件站」的外部連結（該站已停止維護）。
+- `docs/api/slot.md` 補上頁尾 slot 與 3.2.0 的 slot 修正說明；內建色名數量改為不寫死數字（實際 26 個）。
+
 ## [3.1.0] - 2026-09-14
 
 水平溢出偵測與可及性。**新 API 全部 opt-in**：未傳新 props 時，除了下列「右側固定欄陰影」修正之外，外觀與行為不變。唯一的相容性要求是 `vue` 需 ≥ 3.5（見 Peer Dependencies）。

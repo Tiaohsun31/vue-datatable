@@ -1,7 +1,7 @@
 import {
     type Ref, computed, type ComputedRef, type WritableComputedRef
 } from 'vue';
-import type { Item } from '../types/public';
+import type { BodyRowDisabledFunction, Item } from '../types/public';
 import type { MultipleSelectStatus } from '../types/internal';
 import { getItemKey } from '../utils/itemKey';
 
@@ -15,7 +15,8 @@ export interface UsePageItemsOptions {
     showIndex: Ref<boolean>;
     totalItems: ComputedRef<Item[]>;
     totalItemsLength: ComputedRef<number>;
-    disabledRows: (item: Item) => boolean;
+    /** 傳 ref：父層替換 disabledRows 函式時需即時生效 */
+    disabledRows: Ref<BodyRowDisabledFunction | undefined>;
     itemKey: Ref<string | undefined>;
 }
 
@@ -24,6 +25,7 @@ export default function usePageItems(options: UsePageItemsOptions) {
         currentPaginationNumber, isMultipleSelectable, isServerSideMode, items, rowsPerPageRef,
         selectItemsComputed, showIndex, totalItems, totalItemsLength, disabledRows, itemKey,
     } = options;
+    const isDisabled = (item: Item): boolean => disabledRows.value?.(item) ?? false;
     // 當前頁第一筆 / 最後一筆的索引
     const currentPageFirstIndex = computed((): number =>
         (currentPaginationNumber.value - 1) * rowsPerPageRef.value + 1
@@ -59,7 +61,7 @@ export default function usePageItems(options: UsePageItemsOptions) {
     // 表頭全選的三態
     const multipleSelectStatus = computed((): MultipleSelectStatus => {
         if (selectItemsComputed.value.length === 0) return 'noneSelected';
-        const selectable = totalItems.value.filter(item => !disabledRows(item));
+        const selectable = totalItems.value.filter(item => !isDisabled(item));
         if (selectable.length === 0) return 'noneSelected';
         const keys = selectedKeys.value;
         const allSelected = selectable.every(item => keys.has(getItemKey(item, itemKey.value)));
@@ -72,7 +74,7 @@ export default function usePageItems(options: UsePageItemsOptions) {
         const keys = selectedKeys.value;
         return itemsWithIndex.value.map(item => ({
             ...item,
-            checkbox: keys.has(getItemKey(item, itemKey.value)) && !disabledRows(item),
+            checkbox: keys.has(getItemKey(item, itemKey.value)) && !isDisabled(item),
         }));
     });
 

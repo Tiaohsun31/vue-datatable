@@ -1,16 +1,30 @@
 import './styles/theme.css'
-import type { App } from 'vue'
-import DataTable from './core/DataTable.vue'
+import type { App, Component, ComponentOptions, ComponentPublicInstance } from 'vue'
+import type { DataTableInstance, DataTableProps } from './types/public'
+import DataTableComponent from './core/DataTable.vue'
 export { createFilter } from './utils/filter'
 export { locales } from './i18n'
 
-// 導出組件本身
-export default DataTable
-
 // 導出插件安裝函數
 export const install = (app: App) => {
-    app.component('DataTable', DataTable)
+    // 泛型元件的型別是函式簽章，與 app.component 的 Component 參數不相容；執行時就是元件本身
+    app.component('DataTable', DataTableComponent as unknown as Component)
 }
+
+/**
+ * 對外元件型別 = 泛型簽章 + 兩個相容層（3.2.0 改為泛型元件時加入，避免型別層面的破壞性變更）：
+ * - `ComponentOptions`：讓既有的 `app.component('DataTable', DataTable)` 通過型別檢查。
+ * - 抽象建構子：讓既有的 `InstanceType<typeof DataTable>` 仍取得實例型別。用 `abstract new`
+ *   而非 `new`，是因為 vue-tsc 看到一般建構子會改走 DefineComponent 路徑，模板就推導不出列型別 T。
+ */
+type DataTableComponentType = typeof DataTableComponent
+    & ComponentOptions
+    & (abstract new () => ComponentPublicInstance<DataTableProps> & Omit<DataTableInstance, 'props'>)
+    & { install: typeof install }
+
+// 導出組件本身：保留泛型簽章（<DataTable :items="users"> 推導列型別），並掛上 install
+const DataTable = Object.assign(DataTableComponent, { install }) as DataTableComponentType
+export default DataTable
 
 // 導出類型
 export type {
@@ -57,10 +71,16 @@ export type {
 } from './types/public'
 
 // 插槽型別（供外部標註）
-export type { DataTableSlots } from './types/slot'
+export type {
+    DataTableSlots,
+    DataTableSlotFunctions,
+    FooterSlotProps,
+    FooterContentSlotProps,
+    FooterPaginationSlotProps,
+    FooterPaginationInfoSlotProps,
+    FooterRowsPerPageSlotProps,
+} from './types/slot'
 
-// update:serverOptions 事件 payload 型別
-export type { ServerOptionsComputed } from './types/internal'
+// 事件型別；update:serverOptions 事件 payload 型別
+export type { DataTableEmits, ServerOptionsComputed } from './types/internal'
 
-
-DataTable.install = install

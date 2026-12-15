@@ -14,7 +14,7 @@ v3 起，元件出貨**自包含樣式表**（免裝 Tailwind），主題以 CSS
 
 - 解析規則：**內建色名**（如 `'indigo'`）→ 查表取基準色；**hex / rgb / oklch / 任意合法 CSS 顏色** → 原樣採用。
 - v3 起**不再吸附最近的 Tailwind 色階** —— 你給什麼色就用什麼色。
-- 內建 22 個色名：`slate`、`gray`、`zinc`、`neutral`、`stone`、`red`、`orange`、`amber`、`yellow`、`lime`、`green`、`emerald`、`teal`、`cyan`、`sky`、`blue`、`indigo`、`violet`、`purple`、`fuchsia`、`pink`、`rose`、`taupe`、`mauve`、`olive`、`mist`。其他請傳 hex / rgb / oklch。
+- 內建色名：`slate`、`gray`、`zinc`、`neutral`、`stone`、`red`、`orange`、`amber`、`yellow`、`lime`、`green`、`emerald`、`teal`、`cyan`、`sky`、`blue`、`indigo`、`violet`、`purple`、`fuchsia`、`pink`、`rose`、`taupe`、`mauve`、`olive`、`mist`。其他請傳 hex / rgb / oklch。
 - 開發模式（`import.meta.env.DEV`）下，若傳入「既非內建色名、`CSS.supports('color', …)` 亦為 false」的值，會 `console.warn` 提醒，避免靜默失效。
 
 ### 2. 透過 CSS 變數（全域）

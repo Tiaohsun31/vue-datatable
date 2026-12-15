@@ -3,14 +3,20 @@
 > 本檔為 v3.0.0 之後的**漸進式增強清單**（living document）。每項標註是否破壞性與大致工作量（S / M / L）。
 > 非破壞性項目可在 minor 版本逐步加入；破壞性項目集中到下一個 major。
 
-## 型別 / DX
+## 下一個 major（v4）候選　—　破壞性
 
-### 泛型 `DataTable<T>`　—　非破壞性，建議優先
-- **現況**：列資料型別固定為 `Item`（= `{ [key: string]: any; key? }`），所以 slot / event 裡的 `item.xxx` 都是 `any`。
-- **目標**：讓元件接受使用者的列型別 `T`，`items: T[]`，並把 `T` 串到 slot props 與事件 payload。`<template #item="{ item }">` 的 `item` 直接是 `T`，`item.name` 會是 `string` 而非 `any`。
-- **為何非破壞**：Vue 3.3+ 支援泛型元件 `<script setup lang="ts" generic="T extends Record<string, any> = Item">`；`T` 預設為 `Item`，**既有未指定型別的使用者完全不受影響**。
-- **工作量**：M–L —— 需把 `T` 串過相關 composable 與 `DataTableSlots` / `DataTableEmits` 型別；Vue 泛型元件在部分 IDE / vue-tsc 版本有邊角案例，需實測。
-- 對應決策：原 REFACTOR_PLAN「決策 4：泛型延後」，此為解除延後的後續增量。
+> 3.2.0 討論「Agent 為何不選用本套件」時整理：以下都是從 vue3-easy-data-table 繼承、不讀原始碼就猜不到的慣例。
+> 3.2.0 先以文件（`docs/api/reference.md` 的 Pitfalls）與型別說明；v4 是否動手、動哪些，先以使用端實驗結果決定。
+
+- **模式開關改為明確 prop**：`itemsSelected: null` 與 `[]` 意義不同、`serverOptions: null` 切換 client／server。可改為 `selectable` / `server` 之類明確 prop。工作量 M。
+- **掛載後才改的 prop 不生效**：`currentPage`、`rowsPerPage`、`sortBy`、`sortType` 只在掛載時讀取。改為可受控（`v-model:page` 等）。工作量 M。
+- **className props 收斂**：十幾個 `*ClassName` / `*Classes` 收斂為單一 class map，或只保留 `.vdt-*` hook。工作量 M。
+- **`Header` 擴充**：`align`、`format`（顯示格式化，排序仍用原值）、`class`。非破壞性部分可提前到 3.x。工作量 S–M。
+- **移除寫在使用者資料上的魔法欄位**：`item.expandLoading`（展開列 loading）改為 prop 或事件回呼。工作量 S。
+- **`preventContextMenuRow`**：3.2.0 標為 deprecated（從未實作），v4 移除。工作量 S。
+- **事件命名一致化**：`clickRow` / `update:itemsSelected` / `updatePageItems` 混用 camelCase 與 `update:` 前綴。工作量 S（但影響面廣，需 migration 說明）。
+
+## 型別 / DX
 
 ### 收緊 `SimpleFilterOption`　—　破壞性（下個 major）
 - `SimpleFilterOption`（`comparison: string`）過鬆，會弱化整個 `FilterOption` union 的型別檢查。v3 為相容刻意保留。
@@ -50,7 +56,7 @@
 
 ## 測試 / 品質
 
-- 目前 27 測試。可擴充覆蓋：server-side 模式、分頁邊界、展開 / disabledRows 互動、fixed columns、深淺模式 render 斷言、a11y 自動化（如 jest-axe）。工作量 M。
+- 目前 63 測試（3.2.0）。可擴充覆蓋：server-side 模式、分頁邊界、展開 / disabledRows 互動、fixed columns、深淺模式 render 斷言、a11y 自動化（如 jest-axe）。工作量 M。
 
 ## 工具 / 文件
 

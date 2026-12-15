@@ -1,8 +1,8 @@
 {
   "name": "@tiaohsun/vue-datatable",
   "author": "tiaohsun",
-  "version": "3.1.0",
-  "description": "A self-contained Vue 3 data table (Tailwind 4-styled, no Tailwind install required) with dark mode, i18n, sorting and selection.",
+  "version": "3.2.0",
+  "description": "Self-contained Vue 3 data table with typed rows: sorting, pagination, search, filters, selection, expandable rows, fixed columns, server-side mode, dark mode and i18n. No Tailwind required.",
   "license": "MIT",
   "type": "module",
   "sideEffects": [
@@ -36,7 +36,9 @@
   },
   "style": "./dist/vue-datatable.css",
   "files": [
-    "dist"
+    "dist",
+    "docs/api",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "vue3",

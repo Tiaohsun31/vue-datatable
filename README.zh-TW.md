@@ -1,224 +1,165 @@
 # @tiaohsun/vue-datatable
 
-## Introduction
+[English](README.md) | [繁體中文](README.zh-TW.md)
 
-本專案來自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table) 客製化版本，並基於原始設計進行了大幅修改與擴展。
+自包含的 Vue 3 資料表元件：排序、分頁、搜尋與篩選、列選取、展開列、固定欄、固定表頭、
+server-side 模式、深淺模式與 i18n，slot 與事件皆有型別。出貨自己的樣式表：**不需要安裝
+Tailwind 或任何 CSS 框架。**
 
-新增功能與修改部分由 tiaohsun 開發，並保留所有權利。
+- **完整 API 參考：[docs/api/reference.md](docs/api/reference.md)**（props、事件、slot、常見情境、常見錯誤；英文）
+- 需要 Vue 3.5 以上
 
-專案僅為客製化版本，相關修改請詳閱下方文件，重構時並未充分測試原有功能，若出現BUG，請透過 Discussions 留言給我。
-
-版本說明：
-
-- **v3+**：套件改名為 **`@tiaohsun/vue-datatable`**（舊的 `@tiaohsun/vue-datatable-tailwind` 已停止維護）；自包含樣式表 —— **不再需要安裝 Tailwind CSS** 即可使用本元件。
-- **v2**：基於 Tailwind 4（套件名 `@tiaohsun/vue-datatable-tailwind`）。
-- **v1**：適用 Tailwind 3。
-
-完整 v3 遷移說明請見 [CHANGELOG](CHANGELOG.md)。
-
-### README
-
-- en [English](README.md)
-- zh_TW [繁體中文](README.zh-TW.md)
-
-## Refactoring and customization
-
-- 重構程式碼結構。
-- 移除了原始 SCSS，改用 TailwindCSS。
-- 修改 `usePageItems`，使用緩存的 key 比較，提高效能以解決大數據選擇時卡頓問題。
-- 新增 `expandColumn`，提供自訂義展開欄位。
-- 新增 `filterOption` 輔助方法 `createFilter`。
-- 修改部分預設值。
-- 預設 Mobile 僅剩上下頁切換。
-- 新增 `clickRowToSelect`，點擊表格行可以進行選擇。
-- 新增 selection-checkbox slot，可以客製化選擇框，透過客製化控制框，可以由外部控制disabled等屬性。
-- 新增 `disabledRows` 禁用 `clickRowToSelect` 點擊事件。
-- 重新命名，`tableClassName` > `wrapperClassName`，`tableClassName`現在位於`<table :class=[tableClassName]>`
-- 新增 `containerClassName`、`footerClassName`
-- 新增穩定的 `.vdt-*` class hook（`.vdt-table-wrapper`、`.vdt-table-container`、`.vdt-table`、`.vdt-thead`、`.vdt-thead-tr`、`.vdt-thead-th`、`.vdt-tbody`、`.vdt-tbody-tr`、`.vdt-tbody-td`、`.vdt-expand-row`、`.vdt-footer`、`.vdt-pagination`…）。**v3 起這些 class 已承載元件預設樣式，可直接覆寫。**
-- 移除`headerTextDirection`，請改用`headerClassName`統一控制，預設為`text-left`
-- 移除`bodyTextDirection`，新增`bodyClassName`、`footerClassName`。
-- 新增`expandTransition`，用來啟用擴展列過渡效果。
-- 新增`mode`，可設置dark或light，預設為`light`。
-
-### v3 重點
-
-- **自包含樣式表** —— 不再需要 Tailwind CSS；只要 `import '.../style.css'`。
-- **`theme`** 改為直接採用你的顏色（不再吸附最近的 Tailwind 色階）；狀態色由單一 `--color-vdt-primary` 經 `color-mix()` 衍生（舊的 50–950 色階變數已移除）。
-- 新增 **`itemKey`**，用於穩定的列識別（選取／展開／比對）。
-- 新增 **i18n**：`locale`（`en` / `zh-TW` / `zh-CN`）與 `localeOverrides`。
-- 新增 **`searchType`**（預設 `'contains'`，或 `'regex'`）；搜尋預設改為不分大小寫子字串包含。
-- 新增 Tailwind 色名 `taupe`、`mauve`、`mist`、`olive`。
-- **移除** 批次選取（`batchSelectionThreshold` prop、`updateSelectionStatus` 事件）。
-
-## Usage suggestions
-
-1. 需要 Vue 3.5 以上（v3.1.0 起）；若專案使用 Tailwind，建議 Tailwind CSS 4 以上版本
-2. 如果使用較舊版本，請注意以下幾點：
-   - 檢查間距和對齊是否正確
-   - 某些新特性可能不可用
-   - 可能需要手動調整某些樣式
-3. 如果發現樣式問題，可以：
-   - 更新到建議的版本
-   - 使用自定義樣式覆蓋
-   - 參考相容性指南進行調整
-
-## Install
-
-請確定您已安裝 Node.js。**自 v3 起不再需要安裝 Tailwind CSS** —— 套件已出貨自包含樣式表。
+## 安裝
 
 ```bash
-// npm install
-npm install @tiaohsun/vue-datatable
-// pnpm add
 pnpm add @tiaohsun/vue-datatable
+# 或：npm install @tiaohsun/vue-datatable
 ```
 
-```Typescript
-// 全域使用main.ts中註冊 or 組件中使用
+```ts
+// main.ts
 import DataTable from '@tiaohsun/vue-datatable'
 import '@tiaohsun/vue-datatable/style.css'
 
-app.component('DataTable', DataTable)
+app.component('DataTable', DataTable) // 或 app.use(DataTable)，或在使用處直接 import
 ```
 
-> **v3 遷移：** 舊版本需在 Tailwind 設定加入 `@source '.../@tiaohsun/vue-datatable-tailwind/dist/**'`（Tailwind 3 則為對應的 `content` 設定）。**現在已不需要** —— 只要 `import 'style.css'` 即可。完整 v3 變更請見 [CHANGELOG](CHANGELOG.md)。
-
-## Theme
-
-### v3（目前版本）
-
-只需提供單一主色 —— 狀態色（hover / subtle / ring）會由 `color-mix()` 自動衍生。
-
-- 透過 `theme` prop：
-  - `theme="indigo"`（內建 Tailwind 色名）
-  - `theme="#6366f1"`
-  - `theme="oklch(64.5% 0.246 16.439)"`
-- 或全域覆寫 CSS 變數：
-  ```css
-  :root {
-    --color-vdt-primary: oklch(0.65 0.25 130); /* 衍生狀態色會自動更新 */
-  }
-  ```
-- 色名 shorthand 支援 22 個內建色名；其他請傳 hex / rgb / oklch。
-- 深淺模式：使用 `mode` prop（`'light'` | `'dark'`）或設定 `[data-vdt-mode]`；未設定則跟隨系統 `prefers-color-scheme`。
-- 尺寸 token（`--vdt-text-sm`、`--vdt-space-*`、`--vdt-radius`…）可覆寫以調整間距 / 字級。
-
-> **從 v2 遷移：** 舊的 50–950 色階（`--color-vdt-500` … 搭配 `!important`）已改為單一 `--color-vdt-primary` + `color-mix()` 模型。
-
-### version 1.x.x
-
-- `theme:'indigo'`
-- `theme:'#6366f1'`
-- `:theme:{ color:'indigo', variant: 'DEFAULT' }`
-
-## 自訂樣式
-
-自 v3 起，`.vdt-*` class 已承載元件預設樣式，並作為穩定的覆寫 hook —— 可直接在你自己的 CSS 覆寫（不需 `!important`），或透過 `--color-vdt-*` / `--vdt-*` CSS 變數重新配色。
-
-className 類 props（`bodyRowClassName`、`headerClassName`…）仍接受任意 class 字串。若你的專案有用 Tailwind，可傳入 Tailwind utility；`!` 修飾符可強制蓋過預設樣式：
-
-1. 使用 Tailwind 的 `!` 修飾符來強制應用樣式
-
-```typescript
-const bodyRowClassNameFunction: BodyRowClassNameFunction = (
-  item: Item,
-  rowNumber: number,
-): string => {
-  if (item.gender === '男') return '!bg-blue-100'
-  return '!bg-red-100'
-}
-```
-
-2. 修改奇偶行的樣式
-
-```typescript
-const bodyRowClassNameFunction: BodyRowClassNameFunction = (
-  item: Item,
-  rowNumber: number,
-): string => {
-  const isEven = rowNumber % 2 === 0
-  if (item.gender === '男') {
-    return isEven ? 'even:!bg-blue-100 odd:bg-blue-100' : 'odd:!bg-blue-100 even:bg-blue-100'
-  }
-  return isEven ? 'even:!bg-red-100 odd:bg-red-100' : 'odd:!bg-red-100 even:bg-red-100'
-}
-```
-
-## Props
-
-除了原本的[Props](https://hc200ok.github.io/vue3-easy-data-table-doc/props/common-props.html)外，新增下面Props
-
-| **Name**         | **Required** | **Type**                                                              | **Default** | **Description**                                                                     |
-| ---------------- | ------------ | --------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| expand-column    | false        | string                                                                | ''          | 指定某 Column 欄位可以擴展。                                                        |
-| theme            | false        | string \| TailwindColor (ex: 'indigo'、'rose')                        | 'indigo'    | 主色。可填入內建色名、HEX（`#42b883`）、rgb 或 oklch；狀態色由 `color-mix()` 衍生。 |
-| mode             | false        | 'light' \| 'dark'                                                     | —           | 強制淺色或深色；未設定則跟隨系統 `prefers-color-scheme`。                           |
-| itemKey          | false        | string                                                                | —           | 列的唯一識別欄位（選取／展開／比對用）；未指定則用 `item.key`，再退回內容比對。     |
-| searchType       | false        | 'contains' \| 'regex'                                                 | 'contains'  | 不分大小寫子字串包含（預設）或正規表達式。                                          |
-| locale           | false        | 'en' \| 'zh-TW' \| 'zh-CN'                                            | 'en'        | 內建語系（頁尾／空資料提示）。                                                      |
-| localeOverrides  | false        | Partial\<DataTableLocale\>                                            | —           | 覆寫個別語系字串，或傳入完整自訂語系物件。                                          |
-| clickRowToSelect | false        | boolean                                                               | false       | 點擊列，是否選擇項目。                                                              |
-| disabledRows     | false        | BodyRowDisabledFunction = (item: Item, rowNumber?: number) => boolean | —           | 禁止特定行被選取。                                                                  |
-| expandTransition | false        | boolean                                                               | true        | 如果有設置擴展列，預設啟用擴展列過渡效果。                                          |
-| scrollRegionLabel | false       | string                                                                | —           | _3.1.0_ 捲動區域的無障礙名稱。有傳入**且**表格水平溢出時，容器加上 `tabindex="0"`、`role="region"`、`aria-label`。 |
-| showScrollHint   | false        | boolean                                                               | false       | _3.1.0_ 表格水平溢出時在上方顯示提示列（文字來自 `locale.horizontalScrollHint` 或 `scroll-hint` slot）。 |
-
-## 水平溢出與無障礙
-
-_3.1.0 起提供，全部 opt-in。_ 表格以 `ResizeObserver` 同時觀察容器與 `<table>`，量測內容是否比容器寬（`scrollWidth - clientWidth > 1`），items / headers / 分頁變動後也會重量。沒有 `ResizeObserver`（或 SSR）時安全降級。
+## 快速開始
 
 ```vue
-<DataTable
-  ref="table"
-  :headers="headers"
-  :items="items"
-  scroll-region-label="商品清單"
-  show-scroll-hint
-  locale="zh-TW"
-  @update:has-horizontal-overflow="(value) => (overflowing = value)"
-/>
-```
+<script setup lang="ts">
+import { ref } from 'vue'
+import DataTable, { type Header } from '@tiaohsun/vue-datatable'
 
-- **`scrollRegionLabel`**：溢出時 `.vdt-table-container` 成為可聚焦、有名稱的 `role="region"`，鍵盤使用者可用 Tab 聚焦後以方向鍵左右捲動；沒有溢出時不加 `tabindex`，避免多一個沒用的 Tab 停留點。`:focus-visible` 外框使用 `--color-vdt-primary`。
-- **`showScrollHint`**：溢出時在表格上方渲染 `.vdt-scroll-hint`，並以 `aria-describedby` 連到容器。文字可用 `localeOverrides.horizontalScrollHint` 覆寫，或以 [`scroll-hint`](./docs/api/slot.md#scroll-hint) slot 完全自訂。
-- **`hasHorizontalOverflow`**：唯讀，透過元件實例取得（`table.value.hasHorizontalOverflow`）。變動時也會 emit `update:hasHorizontalOverflow`，請用 `@update:has-horizontal-overflow` 監聽（沒有對應 prop，不要用 `v-model`）。
-- **固定欄陰影**：右側固定欄的陰影改為「右邊還有未顯示內容」時出現；左側固定欄維持「已離開最左側」時出現。捲動與尺寸變動時都會重算。新增 class hook：`.vdt-table-container--shadow-left` / `--shadow-right`。
+interface User { id: number; name: string; email: string; age: number }
 
-使用端原本以 `querySelector('.vdt-table-container')` 自行量測溢出、讓外層 div 可聚焦並攔截方向鍵的寫法，可改為上述 props，不再依賴套件內部 DOM。
+const headers: Header[] = [
+  { text: '姓名', value: 'name', sortable: true },
+  { text: 'Email', value: 'email' },
+  { text: '年齡', value: 'age', sortable: true },
+  { text: '', value: 'actions', width: 100 },
+]
+const users = ref<User[]>([
+  { id: 1, name: 'Alice', email: 'alice@example.com', age: 31 },
+  { id: 2, name: 'Bob', email: 'bob@example.com', age: 27 },
+])
+const search = ref('')
+const selected = ref<User[]>([]) // 傳陣列才會出現勾選欄
 
-### 放在固定高度 flex 版面中
+function edit(id: number) { /* 開啟編輯 */ }
+</script>
 
-根元素 `.vdt-table-wrapper` 為直向 flex。讓表格吃掉 flex 欄位剩餘高度，內部容器就會自行（雙向）捲動、頁尾維持可見，外層不會多出第二條捲軸：
-
-```vue
 <template>
-  <div class="flex h-screen flex-col">
-    <header class="shrink-0">…</header>
-
-    <!-- 必須加 min-h-0：flex 子項預設 min-height: auto，不加會被內容撐開 -->
-    <DataTable class="min-h-0 flex-1" fixed-header :headers="headers" :items="items"
-      scroll-region-label="商品清單" show-scroll-hint locale="zh-TW" />
-  </div>
+  <input v-model="search" placeholder="搜尋…" />
+  <DataTable
+    v-model:items-selected="selected"
+    :headers="headers" :items="users" item-key="id" locale="zh-TW"
+    :search-value="search" :rows-per-page="10"
+  >
+    <!-- item-{value} 的 slot props 就是該列，型別為 User -->
+    <template #item-actions="user">
+      <button type="button" @click.stop="edit(user.id)">編輯</button>
+    </template>
+  </DataTable>
 </template>
 ```
 
-不使用 Tailwind 時：`.page { display: flex; flex-direction: column; height: 100vh }`、`.table { flex: 1 1 auto; min-height: 0 }`。容器仍保有 `min-height: 180px`；未限制高度時排版與先前完全相同。
+## 功能
 
-## API 文件
+| 需求 | 用法 |
+| --- | --- |
+| 排序 | header 設 `sortable: true`；多欄排序用 `multi-sort` |
+| 分頁 | 內建；`rows-per-page`、`rows-items`、頁尾 slot |
+| 搜尋／篩選 | `search-value`、`search-field`、`filter-options` + `createFilter` |
+| 選取 | `v-model:items-selected`、`disabled-rows`、`click-row-to-select` |
+| 展開列 | `#expand` slot、`click-row-to-expand`、`expand-column` |
+| 自訂儲存格／表頭 | `#item-{value}`、`#header-{value}` slot |
+| Server 端資料 | `v-model:server-options`、`server-items-length`、`loading` |
+| 寬表格 | header 的 `fixed` / `fixedPosition`、`fixed-header`、`scroll-region-label`、`show-scroll-hint` |
+| 外觀 | `theme`、`mode`、`.vdt-*` class、`--color-vdt-*` / `--vdt-*` 變數 |
+| 語系 | `locale`（`en`、`zh-TW`、`zh-CN`）、`locale-overrides` |
 
-- [Slot](./docs/api/slot.md)
-- [Filter Options](./docs/api/filterOptions.md)
-- [Theme（主題與顏色）](./docs/api/theme.md)
-- [i18n（多語系）](./docs/api/i18n.md)
-- [itemKey（列識別）](./docs/api/itemKey.md)
-- [Roadmap / 後續增強](./docs/ROADMAP.md)
+所有 props、事件、slot 的預設值與範例：**[API 參考](docs/api/reference.md)**。
+主題頁：[slot](docs/api/slot.md) · [篩選](docs/api/filterOptions.md) ·
+[主題與顏色](docs/api/theme.md) · [i18n](docs/api/i18n.md) · [itemKey](docs/api/itemKey.md) ·
+[Roadmap](docs/ROADMAP.md) · [CHANGELOG](CHANGELOG.md)
 
-## Acknowledgements
+## 給 AI coding agent
 
-本專案基於 HC 的 vue3-easy-data-table。
+專案已安裝本套件時，表格類的列表／後台頁面請使用 `<DataTable>`，不要自己手寫 `<table>`
+再實作排序、分頁、選取。請先讀 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`
+（隨套件出貨），尤其是 **Pitfalls** 段落；型別在 `node_modules/@tiaohsun/vue-datatable/dist/types/`。
 
-原專案：
-https://github.com/HC200ok/vue3-easy-data-table
+使用端專案可以把下面這段加進 `AGENTS.md` / `CLAUDE.md`：
 
-感謝原作者創建並維護了該元件的基礎架構。
+```md
+## Tables
+- Build list / admin tables with `<DataTable>` from `@tiaohsun/vue-datatable`; don't hand-roll
+  sorting, pagination or selection.
+- API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
+- Always set `item-key`. Selection = `v-model:items-selected` with an array.
+  Server data = `v-model:server-options` + `server-items-length` + `loading`.
+```
+
+## 主題與樣式
+
+```vue
+<DataTable theme="emerald" mode="dark" … />          <!-- 內建色名 -->
+<DataTable theme="#6366f1" … />                       <!-- 或任何 CSS 顏色 -->
+```
+
+```css
+:root { --color-vdt-primary: oklch(0.65 0.25 130); } /* hover / subtle / ring 由主色衍生 */
+.vdt-thead-th { text-transform: uppercase; }          /* .vdt-* class 可直接覆寫 */
+```
+
+- 內建色名：`slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`。
+- 未設定 `mode` 時，跟隨頁面的 `.dark` class、`[data-tia-mode]`，最後是系統的 `prefers-color-scheme`。
+- 尺寸也是 token（`--vdt-text-sm`、`--vdt-space-3`、`--vdt-radius` …）。詳見 [主題與顏色](docs/api/theme.md)。
+- 專案本身有用 Tailwind 的話，可以把 utility 傳給 class 類 props（`body-row-class-name` 等）；
+  用 `!` modifier（`'!bg-blue-100'`）蓋過預設樣式。
+
+## 水平溢出與無障礙
+
+```vue
+<!-- 放在滿高的 flex 直欄中：表格吃掉剩餘高度並在內部捲動 -->
+<div class="flex h-screen flex-col">
+  <header class="shrink-0">…</header>
+  <DataTable class="min-h-0 flex-1" fixed-header :headers="headers" :items="items"
+    scroll-region-label="商品清單" show-scroll-hint locale="zh-TW"
+    @update:has-horizontal-overflow="onOverflow" />
+</div>
+```
+
+- `scroll-region-label`：表格水平溢出時，捲動容器成為可聚焦、有名稱的 `role="region"`，鍵盤使用者可用方向鍵捲動。
+- `show-scroll-hint`：溢出時在表格上方顯示提示列（文字來自 `localeOverrides.horizontalScrollHint` 或 `scroll-hint` slot）。
+- `hasHorizontalOverflow` 公開在元件實例上，並以 `update:hasHorizontalOverflow` emit（唯讀，不要用 `v-model`）。
+- 不使用 Tailwind 時：`.page { display: flex; flex-direction: column; height: 100vh }`、`.table { flex: 1 1 auto; min-height: 0 }`。
+
+另外內建：可排序表頭有 `aria-sort` 並支援 Enter / Space、展開鈕有 `aria-expanded`、全選框有半選狀態。
+
+## 版本
+
+- **v3**（目前）：`@tiaohsun/vue-datatable`，自包含 CSS，需 Vue 3.5+。3.2 起列資料有型別（泛型元件）。
+- **v2**：`@tiaohsun/vue-datatable-tailwind`，需要 Tailwind 4（已停止維護）。
+- **v1**：Tailwind 3。
+
+遷移說明見 [CHANGELOG](CHANGELOG.md)。
+
+### 從 vue3-easy-data-table 轉過來
+
+本套件 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)，大部分
+prop 與 slot 名稱沿用，差異如下：
+
+- 要 import `@tiaohsun/vue-datatable/style.css`；樣式改用 `theme` / `mode`、`.vdt-*` class 與 CSS 變數，取代原本的 SCSS 與顏色 props。
+- `tableClassName` 現在套用在 `<table>`；根元素改用 `wrapperClassName`。移除 `headerTextDirection` / `bodyTextDirection`，改用 `headerClassName` / `bodyClassName`（預設靠左）。
+- 搜尋預設為不分大小寫的子字串比對（要用正規表達式請設 `search-type="regex"`）。
+- 新增：`itemKey`、列型別推導、`expandColumn`、`expandTransition`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、`containerClassName`、`footerClassName`、水平溢出相關 props。
+- 手機版頁尾只有上一頁／下一頁。
+
+## 致謝
+
+本專案基於 HC 的 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)（MIT），
+感謝原作者打下的基礎。新功能與修改由 tiaohsun 開發。問題與建議請透過 GitHub Issues 或 Discussions 回報。
+
+授權：[MIT](LICENSE)
