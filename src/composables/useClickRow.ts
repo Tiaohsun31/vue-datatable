@@ -45,8 +45,43 @@ export default function useClickRow(options: UseClickRowOptions) {
 		return rowData
 	}
 
+	// selection-checkbox slot 的自訂 checkbox 不會阻止冒泡，同一次點擊會同時觸發 toggleSelectItem 與
+	// 點列選取。以下兩個變數讓一次點擊只切換一次，並保留「checkbox 只顯示狀態、靠點列選取」的用法。
+	let checkboxToggleEvent: Event | undefined // 已由 checkbox 切換的 click
+	let rowToggleTarget: EventTarget | null = null // 已由點列切換的 click 目標
+
+	/** checkbox（內建或 selection-checkbox slot）切換選取 */
+	const handleCheckboxToggle = (item: Item) => {
+		if (isItemDisabled(item)) return
+
+		// slot 的 toggleSelectItem 不帶參數，只能由 window.event 得知目前的事件
+		const event = window.event
+		// 原生 checkbox 的 change 在 click 冒泡到列之後才觸發，該次點擊已由點列切換
+		const isNativeChange = event?.type === 'change' || event?.type === 'input'
+		const isAlreadyToggled = isNativeChange && event.target === rowToggleTarget
+		rowToggleTarget = null
+		if (isAlreadyToggled) return
+
+		checkboxToggleEvent = event
+		toggleSelectItem(item)
+	}
+
+	/** 點在 checkbox 欄的 label：瀏覽器會再對它的控制項觸發一次 click，由那一次處理 */
+	const willForwardClick = (event: MouseEvent): boolean => {
+		const target = event.target as HTMLElement
+		if (event.defaultPrevented || !target.closest('[data-vdt-checkbox-cell]')) return false
+		const control = target.closest('label')?.control
+		return !!control && !control.contains(target) && !(control as HTMLInputElement).disabled
+	}
+
+	const toggleSelectByRow = (event: MouseEvent, item: Item) => {
+		if (isItemDisabled(item) || event === checkboxToggleEvent || willForwardClick(event)) return
+		rowToggleTarget = event.target
+		toggleSelectItem(item)
+	}
+
 	const handleRowClick = (event: MouseEvent, item: Item, index: number) => {
-		// 如果點擊的是 checkbox 或展開按鈕，則不觸發點擊事件
+		// 內建 checkbox 與展開鈕已自行阻止冒泡；這裡保留給以這兩個 class 標記自訂元素的使用端
 		if ((event.target as HTMLElement).closest('.checkbox, .expand-button')) {
 			return
 		}
@@ -57,8 +92,8 @@ export default function useClickRow(options: UseClickRowOptions) {
 		}
 
 		// 處理點擊選擇
-		if (clickRowToSelect.value && !isItemDisabled(item)) {
-			toggleSelectItem(item)
+		if (clickRowToSelect.value) {
+			toggleSelectByRow(event, item)
 		}
 
 		// 觸發點擊事件
@@ -84,5 +119,6 @@ export default function useClickRow(options: UseClickRowOptions) {
 		handleRowClick,
 		handleRowDoubleClick,
 		handleRowContextMenu,
+		handleCheckboxToggle,
 	}
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.2.1] - 2026-12-16
+
+修正六個既有缺陷，沒有新增 API。
+
+**升級前請確認**：如果你在 `:root` 設過 `--color-vdt-primary` 或 `--tia-theme-primary`，又沒有傳 `theme`，表格主色會從 indigo 變成你設定的顏色（先前設了沒有作用）。兩者都沒設的話，顏色不變。
+
+### Bug Fixes
+
+- **在 `:root` 設定的主色沒有作用**：`theme` 的預設值 `'indigo'` 讓每個表格都寫入 inline 的 `--color-vdt-primary`，蓋掉 README 教的全域換色。現在沒傳 `theme` 時不寫 inline style，改由 CSS 變數決定（預設仍是 indigo）；有傳 `theme` 的表格不受影響。`footer-content` slot 的 `theme` 在沒傳時因此是 `undefined`（型別原本就是選填）。
+- **第 2 頁起，展開的列無法收合**：展開鈕與 `clickRowToExpand` 都受影響。`expandRow` 事件的內容不變。同時修正沒有 `itemKey`／`key` 且兩列內容相同時，點後一列卻展開前一列。
+- **搜尋中切換 `searchField` 仍比對舊欄位**：現在會以新欄位重新搜尋，並回到第 1 頁（與 `searchValue` 改變時相同）。沒有搜尋字串時不換頁；傳入內容相同的新陣列（模板寫 `:search-field="['name']"`）也不換頁。
+- **自訂 checkbox 搭配 `clickRowToSelect` 時，一次點擊切換兩次**：`selection-checkbox` slot 裡的元素若沒有自行 `@click.stop`，點擊會同時觸發 `toggleSelectItem` 與點列選取，等於沒選到。現在一次點擊只切換一次，涵蓋 `@click`、原生 checkbox 的 `@change` 與 `<label>`；只用來顯示狀態的 checkbox 仍可靠點列選取。`clickRow` 事件照舊觸發。
+- **橫向捲動時頁尾的陰影沒有出現**：原本用 Tailwind 的 `shadow-sm`，出貨的 CSS 沒有這個 class。改為 `.vdt-footer--shadow`，與表格容器的陰影相同。
+- **沒有 CSS reset 的頁面，頁尾會超出表格右邊**：樣式以 `border-box` 設計，卻依賴使用端的 reset（例如 Tailwind preflight）。現在套件自己的 `.vdt-*` 元素都設為 `box-sizing: border-box`，checkbox 與頁碼按鈕在這類頁面多出的 2px 也一併修正。已有 `border-box` reset 的頁面外觀不變；slot 內使用端自己的元素不受影響。
+
 ## [3.2.0] - 2026-12-16
 
 讓使用者與 AI coding agent 不必讀原始碼就能正確使用：列資料型別推導、完整且隨套件出貨的 API 文件，並修正幾個「文件寫的與實際行為不符」的問題。**沒有破壞性變更**：執行時行為只有下列 Bug Fixes 與新增的 slot props，型別層面保留了既有寫法的相容層。

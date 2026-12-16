@@ -4,6 +4,7 @@
 		class="vdt-tbody-td"
 		:class="[{ 'vdt-tbody-td--clickable': column === 'expand' && expandColumn === '' }, ...fixedColumnClasses, cellClassName]"
 		:style="cellStyle"
+		:data-vdt-checkbox-cell="column === 'checkbox' ? '' : undefined"
 		@click="handleCellClick">
 		<!-- Selection Checkbox -->
 		<template v-if="column === 'checkbox'">

@@ -1,6 +1,6 @@
 <!-- TableFooter.vue - 優化的響應式設計 -->
 <template>
-	<div class="vdt-footer" :class="[{ 'shadow-sm': showShadow }, footerClassName]">
+	<div class="vdt-footer" :class="[{ 'vdt-footer--shadow': showShadow }, footerClassName]">
 		<!-- Mobile View -->
 		<slot name="footer-mobile" v-bind="slotProps">
 			<div class="vdt-footer-mobile" :class="mobileFooterClasses">

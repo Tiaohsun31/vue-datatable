@@ -357,7 +357,7 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `theme` | built-in color name \| any CSS color | `'indigo'` | Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
+| `theme` | built-in color name \| any CSS color | `undefined` (indigo, from CSS) | Overrides `--color-vdt-primary` for this table only. Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
 | `mode` | `'light' \| 'dark'` | — | Unset: dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode. |
 | `alternating` | `boolean` | `true` | Zebra rows. |
 | `noHover` | `boolean` | `false` | |
@@ -506,7 +506,8 @@ Types: `DataTableProps<T>`, `DataTableInstance`, `DataTableSlots<T>`, `DataTable
   `.vdt-table-wrapper` (root) › `.vdt-table-container` (scroll box) › `.vdt-table` › `.vdt-thead`,
   `.vdt-thead-th`, `.vdt-tbody`, `.vdt-tbody-tr`, `.vdt-tbody-td`, `.vdt-expand-row`; `.vdt-empty`,
   `.vdt-loading-overlay`, `.vdt-footer`, `.vdt-pagination-*`, `.vdt-rows-*`, `.vdt-checkbox`.
-- Colors: set one `--color-vdt-primary` (hover / subtle / ring states derive from it). Neutral
+- Colors: set one `--color-vdt-primary` on `:root` (hover / subtle / ring states derive from it). Load
+  your CSS after the package's `style.css`, or its `:root` default wins. The `theme` prop overrides it. Neutral
   colors: `--color-vdt-surface`, `--color-vdt-content`, `--color-vdt-outline`, …
   Sizes: `--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, … See [theme](./theme.md).
 - The `@tiaohsun/vue-*` family shares `--tia-*` tokens (`--tia-theme-primary`, `[data-tia-mode]`).

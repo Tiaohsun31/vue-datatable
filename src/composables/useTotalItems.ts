@@ -41,10 +41,16 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 	} = options
 	const isDisabled = (item: Item): boolean => disabledRows.value?.(item) ?? false
 	// 搜索邏輯
-	const searchTargetCache = new WeakMap<Item, string>()
+	// 以內容比較欄位：使用端在模板寫 :search-field="['name']" 時，每次重繪都會傳入新陣列
+	const searchFieldKey = computed((): string => JSON.stringify(searchField.value))
+	// 搜尋目標字串由 searchField 決定，欄位改變時換一份新的快取
+	const searchTargetCache = computed(() => {
+		void searchFieldKey.value
+		return new WeakMap<Item, string>()
+	})
 
 	const getSearchTarget = (item: Item): string => {
-		let target = searchTargetCache.get(item)
+		let target = searchTargetCache.value.get(item)
 		if (!target) {
 			if (typeof searchField.value === 'string' && searchField.value !== '') {
 				target = String(getItemValue(searchField.value, item))
@@ -53,7 +59,7 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 			} else {
 				target = Object.values(item).map(String).join(' ')
 			}
-			searchTargetCache.set(item, target)
+			searchTargetCache.value.set(item, target)
 		}
 		return target
 	}
@@ -210,6 +216,7 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 	}
 
 	return {
+		searchFieldKey,
 		totalItems,
 		selectItemsComputed,
 		totalItemsLength,

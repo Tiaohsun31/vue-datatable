@@ -3,7 +3,7 @@
 > **狀態：現行**。〈零〉是主題系統、樣式出貨、列識別與選取、搜尋、i18n、水平溢出、型別宣告產出**目前的規則**；修改這些功能前先讀對應決策，要推翻時依 [plans/README.md](README.md)〈調整計畫書〉。
 > 適用範圍：`src/styles/`、`src/composables/`、`src/utils/`、`src/i18n/`、`src/core/DataTable.vue`、`tsconfig.build.json`
 > grilling：無（本計畫早於目前的流程）
-> 歷程：v3.0.0 發布（2026-06-15）→ 3.0.2 補充 [D1] → 3.1.0 追加 [D9] → 3.2.0 變更 [D4]、補充 [D11] → 2026-12-16 逐項對照程式碼，5 項落差列在〈待決事項〉。
+> 歷程：v3.0.0 發布（2026-06-15）→ 3.0.2 補充 [D1] → 3.1.0 追加 [D9] → 3.2.0 變更 [D4]、補充 [D11] → 2026-12-16 逐項對照程式碼，發現 5 項落差 → 3.2.1 修正 [D1]、[D2a]、[D6] 的落差（[D6] 另發現一項），其餘列在〈待決事項〉。
 >
 > 原檔名 `docs/REFACTOR_PLAN.md`，逐項勾選清單與各 Phase 細節見 commit `7f148f5` 的該檔案。
 
@@ -99,15 +99,13 @@
 
 ### 實作與〈零〉不符（決策維持，待修程式碼）
 
-2026-12-16 對照 3.2.0 程式碼發現，細節、位置與建議做法都在 [todo.md](../todo.md)：
+2026-12-16 對照程式碼發現、尚未修正的項目；細節、位置與建議做法都在 [todo.md](../todo.md)：
 
 | 決策 | 落差 |
 | --- | --- |
-| [D1] | `theme` 有預設值 `'indigo'`，每個實例都寫入 inline 主色，使用端在 `:root` 設的 `--color-vdt-primary`（以及 `--tia-theme-primary`）不會生效 |
 | [D2] | 出貨 CSS 有一段套用到整個頁面的 `* { border-color }`，會影響使用端自己的元素 |
-| [D2a] | 頁尾仍用 Tailwind 的 `shadow-sm`，出貨 CSS 沒有這個 class，陰影不會出現 |
 | [D3] | 單列勾選會移除使用者自己的 `index`／`checkbox` 欄位；這兩個暫時欄位也會出現在部分 slot 與事件裡 |
-| [D6] | 切換 `searchField` 後仍用舊欄位的快取比對 |
+| [D6] | 就地修改 item 後，搜尋仍比對快取的舊內容 |
 
 ### 未排程
 
@@ -120,7 +118,7 @@
 | --- | --- |
 | 0 清理與明確 bug | 監聽器洩漏、server 多欄排序就地改動 props、搜尋特殊字元 crash（[D6]）、死碼與註解碼清理、`sideEffects` |
 | 1a 主題引擎 | [D1] token 模型、`useTheme` 宣告式重寫、刪 themeManager / colorUtils、移除 tailwindcss peer |
-| 1b 語義 class | [D2a] 全元件 `.vdt-*` 結構化與深色模式校正；停用 playground 的 Tailwind 後截圖驗證 dist CSS 自包含（當時漏掉的 `shadow-sm` 見〈待決事項〉） |
+| 1b 語義 class | [D2a] 全元件 `.vdt-*` 結構化與深色模式校正；停用 playground 的 Tailwind 後截圖驗證 dist CSS 自包含（當時漏掉的 `shadow-sm` 於 3.2.1 修正） |
 | 1.5 i18n | [D8] |
 | 2 列識別與選取解耦 | [D3]、[D7] |
 | 3 composable 接線 | [D5]、多鍵排序改單次穩定比較、`provide` 改具型別 `InjectionKey` |

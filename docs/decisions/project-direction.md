@@ -11,16 +11,17 @@
 | 項目 | 狀態 | 位置 / 依據 |
 | --- | --- | --- |
 | 3.2.0（泛型、出貨 API 參考、7 個缺陷修正、server 模式文件） | 已發布（2026-12-16）：npm `latest`、tag `v3.2.0` | [CHANGELOG](../../CHANGELOG.md) 3.2.0 |
+| 3.2.1（修正 6 個既有缺陷） | 程式碼與文件完成，**尚未發布** | [CHANGELOG](../../CHANGELOG.md) 3.2.1 |
 | 使用端實驗 | 已做完（2026-12-16，含文件修正後重測） | 下方〈實驗結果〉；重做方法見 [guides/agent-experiment.md](../guides/agent-experiment.md) |
 | 階段二 A：內部結構調整與測試補齊 | **下一步**，規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
 | 階段二 B：v4 公開 API | 不做整體重新設計，逐項評估摩擦點；尚無排程 | [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
 
 ### 階段二 A 的範圍（規劃 session 的輸入）
 
-- 全部**不破壞相容性**，以 3.2.0 為基準，用 3.x 逐步發布。**不含** v4 的公開 API 變更。
+- 全部**不破壞相容性**，以 3.2.1 為基準，用 3.x 逐步發布。**不含** v4 的公開 API 變更。
 - **既有缺陷**：[todo.md](../todo.md) 的項目。哪些先獨立修正發 patch、哪些併入重構，由規劃 session 提案、使用者決定。
 - **結構**：`src/core/DataTable.vue`（約 660 行）的職責與 composable 邊界、slot 轉發寫法、「選取渲染狀態解耦」（[ROADMAP](../ROADMAP.md)〈內部重構〉）。`checkbox`／`index` 暫時欄位目前會出現在部分 slot 與事件裡，要先決定是否視為公開行為。
-- **測試**：目前 75 個。server 模式的基本行為已有測試；仍缺分頁邊界、展開列、`disabledRows` 與跨頁選取、固定欄、i18n、`createFilter` 整合，以及型別層級的自動化測試（泛型推導、`app.component`／`InstanceType` 相容層，目前靠 [guides/verification.md](../guides/verification.md) 的手動探針）。
+- **測試**：目前 95 個。server 模式的基本行為、展開與收合、`searchField` 切換、點列選取已有測試；仍缺分頁邊界、`disabledRows` 與跨頁選取、固定欄、i18n、`createFilter` 整合，以及型別層級的自動化測試（泛型推導、`app.component`／`InstanceType` 相容層，目前靠 [guides/verification.md](../guides/verification.md) 的手動探針）。
 - **grilling**：若有調整既有預設行為或對外可見的資料形狀，依 AGENTS.md 的標準屬於「建議進行」；純內部重構可略過。由規劃 session 建議、使用者決定。
 
 ## 決定

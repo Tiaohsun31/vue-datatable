@@ -105,6 +105,8 @@ Customize the selection checkbox. The slot exposes `isSelected` (whether this ro
 </template>
 ```
 
+With `clickRowToSelect`, one click on your checkbox toggles the row once; no `@click.stop` needed (3.2.1+). `clickRow` still fires for that click.
+
 ## Expansion Slots
 
 ### `expand`

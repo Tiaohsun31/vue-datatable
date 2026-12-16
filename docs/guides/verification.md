@@ -89,6 +89,7 @@ Object.fromEntries(Object.entries(inst.type.props).map(([k, v]) => [k, v.type]))
 - [ ] 固定欄（左、右）與陰影、橫向捲動、`scroll-region-label` 的 Tab 聚焦與方向鍵
 - [ ] sticky header、放在固定高度 flex 版面中的捲動
 - [ ] 手機寬度（< 640px）的頁尾
+- [ ] 改到尺寸或版面時：在沒有 CSS reset 的頁面再看一次（playground 有 Tailwind preflight，看不出對 reset 的依賴；3.2.1 的頁尾超出就是這樣漏掉的）
 - [ ] console 沒有錯誤（注意分辨「from an earlier page load」的舊紀錄）
 
 ## 5. Code review

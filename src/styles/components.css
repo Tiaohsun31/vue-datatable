@@ -4,6 +4,13 @@
    - 可覆蓋：使用者可直接針對這些 class 名稱覆寫樣式，或覆寫 theme.css 的 --vdt-* 設計 token。
    - 本檔含三段橋接 utility（交替列 / hover）、固定列陰影、scrollbar 樣式（原 tailwind.utilities.css）。 */
 
+/* ===== 尺寸計算 =====
+   尺寸都以 border-box 設計；使用端沒有 CSS reset 時也要成立，否則頁尾會超出表格。
+   只套用在本套件的元素，不影響 slot 內使用端自己的內容；:where() 不增加權重。 */
+:where(.vdt-table-wrapper, .vdt-table-wrapper [class^='vdt-'], .vdt-table-wrapper [class*=' vdt-']) {
+	box-sizing: border-box;
+}
+
 /* ===== 容器結構 ===== */
 /* 直向 flex：未限制高度時排版與 block 相同；放進固定高度的 flex 版面
    （使用端傳 class="min-h-0 flex-1"）時，容器吃掉剩餘高度並自行捲動，不會撐出外層捲軸。 */
@@ -127,6 +134,11 @@
 	background-color: var(--color-vdt-surface);
 	border: 1px solid var(--color-vdt-outline);
 	border-top: 0;
+}
+
+/* 與 .vdt-table-container--shadow 同時出現（表格已離開最左側） */
+.vdt-footer--shadow {
+	box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
 .vdt-footer-mobile {

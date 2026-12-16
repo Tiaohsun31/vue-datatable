@@ -86,7 +86,7 @@
 							@dblclick="handleRowDoubleClick($event, item, index)"
 							@contextmenu="handleRowContextMenu($event, item)"
 							@toggle-expand="handleExpandToggle(index, item, $event)"
-							@toggle-select="handleToggleSelect(item)">
+							@toggle-select="handleCheckboxToggle(item)">
 							<template v-for="(_, name) in $slots" #[name]="slotData">
 								<slot :name="name" v-bind="slotData"></slot>
 							</template>
@@ -239,7 +239,6 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	expandTransition: undefined,
 	showScrollHint: false,
 
-	theme: () => 'indigo',
 	searchType: 'contains',
 	items: () => [],
 	headers: () => [],
@@ -434,7 +433,7 @@ const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage } = useRows({
 	rowsPerPage,
 })
 
-const { totalItems, selectItemsComputed, totalItemsLength, toggleSelectAll, toggleSelectItem } = useTotalItems({
+const { searchFieldKey, totalItems, selectItemsComputed, totalItemsLength, toggleSelectAll, toggleSelectItem } = useTotalItems({
 	clientSortOptions,
 	filterOptions,
 	isServerSideMode,
@@ -488,9 +487,7 @@ const {
 	updateExpandingItemIndexList: handleExpandToggle,
 	clearExpandingItemIndexList,
 } = useExpandableRow({
-	items: pageItems,
 	prevPageEndIndex,
-	itemKey,
 	emits,
 })
 
@@ -576,12 +573,7 @@ const areAllVisibleRowsDisabled = computed(() => {
 	return pageItems.value.every((item) => isItemDisabled(item))
 })
 
-const handleToggleSelect = (item: Item) => {
-	if (isItemDisabled(item)) return
-	toggleSelectItem(item)
-}
-
-const { handleRowClick, handleRowDoubleClick, handleRowContextMenu } = useClickRow({
+const { handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
 	clickEventType,
 	isMultipleSelectable,
 	showIndex,
@@ -613,6 +605,13 @@ watch(rowsPerPageRef, (value) => {
 
 watch([searchValue, filterOptions], () => {
 	if (!isServerSideMode.value) {
+		updatePage(1)
+	}
+})
+
+// 搜尋中切換欄位會換一批結果，與 searchValue 改變相同
+watch(searchFieldKey, () => {
+	if (!isServerSideMode.value && searchValue.value !== '') {
 		updatePage(1)
 	}
 })

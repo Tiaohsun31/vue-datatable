@@ -285,7 +285,10 @@ export interface DataTableProps<T extends Item = Item> {
 	fixedExpand?: boolean
 
 	// ── Appearance ──────────────────────────────────────────
-	/** Primary color: a built-in color name (autocompleted) or any CSS color (`'#6366f1'`, `'oklch(…)'`). @default 'indigo' */
+	/**
+	 * Primary color: a built-in color name (autocompleted) or any CSS color (`'#6366f1'`, `'oklch(…)'`).
+	 * Overrides `--color-vdt-primary` for this table only. @default undefined (uses the CSS variable, indigo)
+	 */
 	theme?: TailwindColor | (string & {})
 	/**
 	 * Force light or dark. Unset follows a page-level `.dark` class, `[data-tia-mode]` or the OS

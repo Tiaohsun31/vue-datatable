@@ -8,7 +8,7 @@
 
 | 計畫書 | 狀態 | 管哪些規則 | 對應程式碼 | 未排程的事項 |
 | --- | --- | --- | --- | --- |
-| [v3-refactor.md](v3-refactor.md) | 現行 | 主題與顏色、CSS 出貨、列識別與選取、composable 接線、搜尋、i18n、水平溢出、型別宣告產出 | `src/styles/`、`src/composables/`、`src/utils/`、`src/i18n/`、`src/core/DataTable.vue`、`tsconfig.build.json` | 有 5 項實作與決策不符的缺陷，見該檔〈待決事項〉 |
+| [v3-refactor.md](v3-refactor.md) | 現行 | 主題與顏色、CSS 出貨、列識別與選取、composable 接線、搜尋、i18n、水平溢出、型別宣告產出 | `src/styles/`、`src/composables/`、`src/utils/`、`src/i18n/`、`src/core/DataTable.vue`、`tsconfig.build.json` | 有 3 項實作與決策不符的缺陷，見該檔〈待決事項〉 |
 
 新增計畫書時加一列；狀態、範圍或未排程事項改變時，本表與計畫書開頭一起更新。還沒寫成計畫書的下一步工作，見 [decisions/project-direction.md](../decisions/project-direction.md)〈目前進度與下一步〉。
 
