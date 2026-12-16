@@ -111,23 +111,23 @@ AI coding agent 普及後，即使專案已安裝本套件，agent 仍常自己�
 
 ## 目前進度與下一步
 
-> 狀態改變時更新本節（日期 + 一句話），不要另開進度文件。最後更新：2026-12-16（使用端實驗完成）。
+> 狀態改變時更新本節（日期 + 一句話），不要另開進度文件。最後更新：2026-12-16（3.2.0 已發布）。
 
 | 項目 | 狀態 | 位置 / 依據 |
 | --- | --- | --- |
-| 3.2.0（泛型、出貨 API 參考、7 個缺陷修正） | 已合併到本機 `main`，**未 push、未打 tag、未發布**（npm `latest` 仍是 3.1.0） | commit `9ec2aea`；[CHANGELOG](../../CHANGELOG.md) 3.2.0 |
-| 多 session 工作流程與 docs 分類 | 已合併到本機 `main`，未 push | commit `5dbc739`；[AGENTS.md](../../AGENTS.md)〈大型工作的多 session 流程〉 |
-| 開發工具：套件升級、oxlint / oxfmt 取代 ESLint / Prettier | 已合併到本機 `main`，未 push（不影響出貨內容） | commit `2aba2d5`～`66695d5` |
-| 發布 3.2.0 | **可發布**：文件已補、重測通過（見〈文件修正後重測〉）；等使用者決定時機 | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
+| 3.2.0（泛型、出貨 API 參考、7 個缺陷修正、server 模式文件） | **已發布（2026-12-16）**：npm `latest`、tag `v3.2.0` | 發布 commit `49e8b6e`；[CHANGELOG](../../CHANGELOG.md) 3.2.0 |
+| 多 session 工作流程與 docs 分類 | 已推送 | commit `5dbc739`；[AGENTS.md](../../AGENTS.md)〈大型工作的多 session 流程〉 |
+| 開發工具：套件升級、oxlint / oxfmt 取代 ESLint / Prettier | 已推送（不影響出貨內容） | commit `2aba2d5`～`66695d5` |
+| 發布 3.2.0 | **完成（2026-12-16）** | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
 | 使用端實驗（上文〈v4 的判斷依據〉） | **完成（2026-12-16，含文件修正後重測）**，見〈實驗結果〉；實驗專案 `VueTests/shop-admin` 已刪除（2026-12-16），各組產出的程式碼不保留，結論以本文件為準 | **發布前**以 `npm pack` 的 tarball（本 repo `.experiment/`，不進版控）安裝到使用端，不用 `pnpm link`。步驟、三種條件的提示詞與觀察表：[guides/agent-experiment.md](../guides/agent-experiment.md) |
-| 階段二 A：內部結構調整與測試補齊 | **下一步**（可與實驗同時進行）：規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
+| 階段二 A：內部結構調整與測試補齊 | **下一步**：規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
 | 階段二 B：v4 公開 API | 實驗不支持大改；依〈實驗結果〉結論 4 逐項評估摩擦點 | 候選清單在 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
 
 ### 階段二 A 的範圍（規劃 session 的輸入）
 
 - 全部**不破壞相容性**，以 3.x 逐步發布；不需等實驗結果；grilling 依規則通常可略過（由規劃 session 建議、使用者決定）。
 - 結構：`src/core/DataTable.vue`（約 680 行）的職責與 composable 邊界、slot 轉發寫法、內部仍注入 `checkbox` / `index` 暫時欄位的「選取渲染狀態解耦」（[ROADMAP](../ROADMAP.md)〈內部重構〉）。
-- 測試：目前 66 個（`src/**/__tests__/`）。缺 server-side 模式、分頁邊界、展開列、`disabledRows` 與跨頁選取、固定欄、i18n、`createFilter` 整合，以及型別層級的自動化測試（泛型推導、`app.component` / `InstanceType` 相容層；目前靠 [guides/verification.md](../guides/verification.md) 的手動探針）。
+- 測試：目前 75 個（`src/**/__tests__/`；server-side 模式的基本行為已由 `DataTable.serverMode.test.ts` 覆蓋）。缺 分頁邊界、展開列、`disabledRows` 與跨頁選取、固定欄、i18n、`createFilter` 整合，以及型別層級的自動化測試（泛型推導、`app.component` / `InstanceType` 相容層；目前靠 [guides/verification.md](../guides/verification.md) 的手動探針）。
 - [todo.md](../todo.md) 的兩項：`useClickRow` 失效的選擇器；`pnpm type-check` 未涵蓋 `tsconfig.app.json` 與測試檔、`DataTable.vue` 的 3 個 TS7053。
 - **不含** v4 的公開 API 變更。
 
