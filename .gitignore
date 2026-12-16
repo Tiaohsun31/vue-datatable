@@ -29,3 +29,5 @@ coverage
 *.tsbuildinfo
 
 dist/
+# 使用端實驗用的 tarball（見 docs/guides/agent-experiment.md）
+.experiment/

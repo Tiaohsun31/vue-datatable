@@ -67,9 +67,10 @@ AI coding agent 普及後，即使專案已安裝本套件，agent 仍常自己�
 | --- | --- | --- |
 | 3.2.0（泛型、出貨 API 參考、7 個缺陷修正） | 已合併到本機 `main`，**未 push、未打 tag、未發布**（npm `latest` 仍是 3.1.0） | commit `9ec2aea`；[CHANGELOG](../../CHANGELOG.md) 3.2.0 |
 | 多 session 工作流程與 docs 分類 | 已合併到本機 `main`，未 push | commit `5dbc739`；[AGENTS.md](../../AGENTS.md)〈大型工作的多 session 流程〉 |
-| 發布 3.2.0 | 未開始，等使用者決定時機 | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
-| 使用端實驗（上文〈v4 的判斷依據〉） | 未開始 | 需要使用端能裝到 3.2.0：先發布，或在使用端安裝 `npm pack` 產生的 tarball |
-| 階段二 A：內部結構調整與測試補齊 | **下一步**：規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
+| 開發工具：套件升級、oxlint / oxfmt 取代 ESLint / Prettier | 已合併到本機 `main`，未 push（不影響出貨內容） | commit `2aba2d5`～`66695d5` |
+| 發布 3.2.0 | **等使用端實驗結果**：依結果修正文件、重新打包後再發布 | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
+| 使用端實驗（上文〈v4 的判斷依據〉） | **準備完成（2026-12-16），待執行**；使用端專案由使用者選定 | **發布前**以 `npm pack` 的 tarball（本 repo `.experiment/`，不進版控）安裝到使用端，不用 `pnpm link`。步驟、三種條件的提示詞與觀察表：[guides/agent-experiment.md](../guides/agent-experiment.md) |
+| 階段二 A：內部結構調整與測試補齊 | **下一步**（可與實驗同時進行）：規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
 | 階段二 B：v4 公開 API | 等使用端實驗結果 | 候選清單在 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
 
 ### 階段二 A 的範圍（規劃 session 的輸入）

@@ -24,6 +24,6 @@
 | --- | --- | --- |
 | [plans/](plans/README.md) | 計畫書（多 session 工作、公開 API 變更） | [v3-refactor.md](plans/v3-refactor.md)（現行） |
 | [decisions/](decisions/) | 不屬於單一計畫的決策（方向、選型、暫緩） | [project-direction.md](decisions/project-direction.md) |
-| [guides/](guides/) | 開發時查的操作手冊 | [verification.md](guides/verification.md)、[release.md](guides/release.md) |
+| [guides/](guides/) | 開發時查的操作手冊 | [verification.md](guides/verification.md)、[release.md](guides/release.md)、[agent-experiment.md](guides/agent-experiment.md) |
 | `verifications/` | 只在多 session 實作期間存在，收尾時收斂進計畫書後刪除 | — |
 | [todo.md](todo.md) | 不適合當下處理的缺陷與待改項目 | — |
