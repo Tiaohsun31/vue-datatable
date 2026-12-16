@@ -40,7 +40,7 @@ export type DataTableEmits<T extends Item = Item> = {
 	updateSort: [arg: UpdateSortArgument]
 	/** Selection changed (`v-model:items-selected`). */
 	'update:itemsSelected': [items: T[]]
-	/** Page, rows-per-page or sort changed in server-side mode (`v-model:server-options`); fetch new data. */
+	/** Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed; fetch new data. Not emitted on mount. */
 	'update:serverOptions': [options: ServerOptionsComputed | null]
 	/** Rows of the current page changed. */
 	updatePageItems: [items: T[]]

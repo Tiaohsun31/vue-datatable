@@ -100,6 +100,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
+- No dark theme in this app: set `mode="light"`.
 ```
 
 ## Theme and styling
@@ -115,7 +116,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 ```
 
 - Built-in color names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`.
-- Without `mode`, the table follows a page-level `.dark` class, `[data-tia-mode]`, or the OS `prefers-color-scheme`.
+- Without `mode`, the table follows a page-level `.dark` class, `[data-tia-mode]`, or the OS `prefers-color-scheme`. **If your app has no dark theme, set `mode="light"`**, or the table turns dark for users whose OS is in dark mode.
 - Sizes are tokens too (`--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, …). Details: [theme](docs/api/theme.md).
 - Using Tailwind in your app? Pass utilities to the class props (`body-row-class-name`, …); the `!`
   modifier (`'!bg-blue-100'`) beats the defaults.

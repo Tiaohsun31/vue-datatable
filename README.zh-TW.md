@@ -99,6 +99,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
+- No dark theme in this app: set `mode="light"`.
 ```
 
 ## 主題與樣式
@@ -114,7 +115,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 ```
 
 - 內建色名：`slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`。
-- 未設定 `mode` 時，跟隨頁面的 `.dark` class、`[data-tia-mode]`，最後是系統的 `prefers-color-scheme`。
+- 未設定 `mode` 時，跟隨頁面的 `.dark` class、`[data-tia-mode]`，最後是系統的 `prefers-color-scheme`。**宿主沒有深色主題時請設 `mode="light"`**，否則作業系統為深色模式的使用者會看到單獨變暗的表格。
 - 尺寸也是 token（`--vdt-text-sm`、`--vdt-space-3`、`--vdt-radius` …）。詳見 [主題與顏色](docs/api/theme.md)。
 - 專案本身有用 Tailwind 的話，可以把 utility 傳給 class 類 props（`body-row-class-name` 等）；
   用 `!` modifier（`'!bg-blue-100'`）蓋過預設樣式。

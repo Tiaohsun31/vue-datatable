@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.2.0] - 2026-12-15
+## [3.2.0] - 2026-12-16
 
 讓使用者與 AI coding agent 不必讀原始碼就能正確使用：列資料型別推導、完整且隨套件出貨的 API 文件，並修正幾個「文件寫的與實際行為不符」的問題。**沒有破壞性變更**：執行時行為只有下列 Bug Fixes 與新增的 slot props，型別層面保留了既有寫法的相容層。
 
@@ -32,6 +32,9 @@
 - **`docs/api/` 與 `CHANGELOG.md` 隨 npm 套件出貨**（`files` 加入兩者），安裝後可在 `node_modules/@tiaohsun/vue-datatable/docs/api/` 離線閱讀。
 - README 中英文重寫：先講用途與快速開始，新增「給 AI coding agent」段落與可貼進使用端 `AGENTS.md` 的範本、「從 vue3-easy-data-table 轉過來」差異清單；fork 歷史移到文末。移除「完整 Props 請見原專案文件站」的外部連結（該站已停止維護）。
 - `docs/api/slot.md` 補上頁尾 slot 與 3.2.0 的 slot 修正說明；內建色名數量改為不寫死數字（實際 26 個）。
+- **server-side 模式的行為寫清楚**（`reference.md`、JSDoc），並以測試鎖住：掛載時不 emit `update:serverOptions`（首次請求由使用端發出）；切換每頁筆數回到第 1 頁、排序**保留**目前頁碼；`rowsItems` 須包含 `serverOptions.rowsPerPage`（server 模式不會自動加入）；全選只選本頁；`itemsSelected` 不會被表格清除；清除排序後 emit 的 `sortBy` / `sortType` 是 `null`。行為皆未改變，只是過去沒有記載。
+- **深色模式提醒**：未指定 `mode` 時表格會跟隨作業系統的深色模式；宿主沒有深色主題時應設 `mode="light"`（README、`reference.md` Pitfalls、`theme.md`、README 的 agent 範本）。
+- 註明 client 端排序以字元碼比較字串（中文不是依筆畫或注音），以及需要語系排序時的做法。
 
 ## [3.1.0] - 2026-09-14
 

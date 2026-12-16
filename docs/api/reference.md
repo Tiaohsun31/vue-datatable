@@ -131,8 +131,9 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
 ```
 
 - Always set `item-key` when selecting; without it rows are matched by content.
-- The header checkbox selects every selectable row across **all pages** (after search / filter),
-  and shows an indeterminate state when only some are selected.
+- Client-side mode: the header checkbox selects every selectable row across **all pages** (after
+  search / filter). Server-side mode: it selects the selectable rows of the **current page** only
+  (the rows you passed in `items`). It shows an indeterminate state when only some are selected.
 - `selected` holds your rows or shallow copies of them (the table never mutates your objects): compare by id.
 
 ### Expandable rows
@@ -156,37 +157,67 @@ inside an existing column instead; `click-row-to-expand` toggles on row click. `
 import { ref, watch } from 'vue'
 import DataTable, { type Header, type ServerOptions } from '@tiaohsun/vue-datatable'
 
-const serverOptions = ref<ServerOptions>({ page: 1, rowsPerPage: 25, sortBy: 'createdAt', sortType: 'desc' })
+const serverOptions = ref<ServerOptions>({ page: 1, rowsPerPage: 20, sortBy: 'createdAt', sortType: 'desc' })
 const items = ref<Order[]>([])
 const total = ref(0)
 const loading = ref(false)
+const keyword = ref('')
+const selected = ref<Order[]>([])
 
+let latest = 0
 async function load() {
+  const requestId = ++latest
   loading.value = true
   try {
-    const res = await api.orders(serverOptions.value) // { page, rowsPerPage, sortBy, sortType }
+    const { page, rowsPerPage, sortBy, sortType } = serverOptions.value
+    const res = await api.orders({ page, pageSize: rowsPerPage, sortBy, sortType, keyword: keyword.value })
+    if (requestId !== latest) return // a newer request is on its way
     items.value = res.rows
     total.value = res.total
   } finally {
-    loading.value = false // the displayed page number syncs on this true → false transition
+    if (requestId === latest) loading.value = false // the page number in the footer syncs on true → false
   }
 }
-watch(serverOptions, load, { immediate: true, deep: true })
+
+// The table never emits on mount: `immediate` makes the first request.
+watch(serverOptions, () => { selected.value = []; load() }, { immediate: true, deep: true })
+// Search is yours to send. Going back to page 1 triggers the watcher above; on page 1, load directly.
+watch(keyword, () => {
+  if (serverOptions.value.page === 1) load()
+  else serverOptions.value = { ...serverOptions.value, page: 1 }
+})
 </script>
 
 <template>
+  <input v-model.lazy="keyword" type="search" />
   <DataTable
     v-model:server-options="serverOptions"
+    v-model:items-selected="selected"
     :server-items-length="total"
     :items="items" :loading="loading"
+    :rows-items="[20, 50, 100]"
     :headers="headers" item-key="id"
   />
 </template>
 ```
 
-In server-side mode the table does not sort, search or filter locally: `searchValue` /
-`filterOptions` are ignored. Send your search term to the API and reset `serverOptions.page` to 1
-yourself when it changes. `sortBy` / `sortType` become `null` when the user clears the sort.
+What the table does in server-side mode (it never fetches; it only changes `serverOptions`):
+
+| User action | `update:serverOptions` emits | Notes |
+| --- | --- | --- |
+| Mount | nothing | Make the first request yourself (`immediate: true` above). |
+| Next / previous / page button | `page` ± 1 / that page | Blocked while `loading` is `true`. |
+| Change rows per page | `{ page: 1, rowsPerPage: n }` | Back to page 1. |
+| Click a sortable header | new `sortBy` / `sortType`, **same `page`** | The table does not go back to page 1; set `page: 1` yourself if you want that. With the default `mustSort: true` the column cycles asc ↔ desc; with `mustSort: false` the third click clears it (`sortBy` / `sortType` become `null`). |
+
+Also in server-side mode:
+
+- **`rowsItems` must contain `serverOptions.rowsPerPage`.** Client-side mode adds a missing `rowsPerPage` to the options; server-side mode does not, so with the default `[25, 50, 100]` and `rowsPerPage: 20` the selector shows 20 but does not list it, and once the user switches to another size, 20 cannot be chosen again.
+- `searchValue`, `searchField`, `filterOptions`, `currentPage` and `rowsPerPage` are ignored: send search and filters to your API, and set the initial page and size in `serverOptions`.
+- The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes, so rows from other pages stay selected until you clear them (as the watcher above does).
+- The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
+- `updateSort` is not emitted; watch `serverOptions`.
+- After the user clears a sort (`mustSort: false`), the emitted `sortBy` / `sortType` are `null`, as typed in `ServerOptionsComputed` (the `ServerOptions` type only says optional). If your API expects `undefined`, convert before sending: `sortBy ?? undefined`.
 
 ### Wide tables: pinned columns, sticky header, fill the page height
 
@@ -215,8 +246,13 @@ take the remaining height and scroll inside, keeping the footer visible. Give ev
 ### Theme, dark mode, language
 
 ```vue
-<DataTable theme="emerald" mode="dark" locale="zh-TW" :locale-overrides="{ emptyMessage: 'No orders yet' }" … />
+<DataTable theme="emerald" mode="light" locale="zh-TW" :locale-overrides="{ emptyMessage: 'No orders yet' }" … />
 ```
+
+Without `mode`, the table turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`,
+**or when the operating system is in dark mode** (`prefers-color-scheme`). If your app has no dark
+theme, set `mode="light"`, otherwise users with a dark OS setting get a dark table inside a light
+page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'light'"`.
 
 ## Props
 
@@ -236,8 +272,8 @@ templates (`itemKey` ↔ `item-key`). "Mount only" props are read once; changing
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `currentPage` | `number` | `1` | Mount only. Use the instance's `updatePage()` to change pages later. |
-| `rowsPerPage` | `number` | `25` | Mount only. Added to `rowsItems` if missing (client-side). |
-| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. |
+| `rowsPerPage` | `number` | `25` | Mount only. Client-side: added to `rowsItems` if missing. Server-side: ignored, use `serverOptions.rowsPerPage`. |
+| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. Server-side: must contain `serverOptions.rowsPerPage` (not added automatically). |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | |
 | `hideRowsPerPage` | `boolean` | `false` | |
@@ -252,9 +288,11 @@ templates (`itemKey` ↔ `item-key`). "Mount only" props are read once; changing
 | `multiSort` | `boolean` | `false` | Sort by several columns; set `sortBy` / `sortType` to arrays (`[]` for none). |
 | `mustSort` | `boolean` | `true` | `true`: a sorted column toggles asc ↔ desc and never returns to unsorted. `false`: none → asc → desc → none. |
 
-Only headers with `sortable: true` are clickable. Sorting compares raw values with `<`; missing
-(`null` / `undefined`) values are treated as `''`. Sort a formatted column by keeping a raw field in
-`value` and formatting in the slot.
+Only headers with `sortable: true` are clickable. Client-side sorting compares raw values with `<`;
+missing (`null` / `undefined`) values are treated as `''`. Strings are therefore ordered by character
+code, not by language (Chinese names are not in stroke or zhuyin order); for language-aware order,
+sort on the server or pass `items` already sorted with `Intl.Collator` and leave the column unsortable.
+Sort a formatted column by keeping a raw field in `value` and formatting in the slot.
 
 ### Search and filters (client-side mode only)
 
@@ -271,7 +309,7 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `serverOptions` | `ServerOptions \| null` | `null` | An object enables server-side mode. Use `v-model:server-options`. |
+| `serverOptions` | `ServerOptions \| null` | `null` | An object enables server-side mode. Use `v-model:server-options`. See [Server-side paging and sorting](#server-side-paging-and-sorting) for what it emits. |
 | `serverItemsLength` | `number` | `0` | Total rows on the server. |
 | `loading` | `boolean` | `false` | Loading overlay; pagination is blocked while `true`. |
 
@@ -281,7 +319,7 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. |
+| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. Never cleared by the table (not on page change, search or reload). |
 | `clickRowToSelect` | `boolean` | `false` | Row click toggles selection. |
 | `disabledRows` | `(item: T) => boolean` | `() => false` | `true` = row cannot be selected. |
 
@@ -382,7 +420,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
 | `updateSort` | `({ sortBy: string, sortType: 'asc' \| 'desc' \| null })` | Sort changed — **client-side mode only**. |
-| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page or sort changed (`v-model:server-options`). |
+| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed. Not emitted on mount. |
 | `updatePageItems` | `(rows: T[])` | Rows on the current page changed. |
 | `updateTotalItems` | `(rows: T[])` | Rows after search / filter / sort changed. |
 | `update:hasHorizontalOverflow` | `(value: boolean)` | Overflow state changed. Read-only: listen, do not `v-model`. |
@@ -479,17 +517,23 @@ Types: `DataTableProps<T>`, `DataTableInstance`, `DataTableSlots<T>`, `DataTable
 1. **`itemsSelected` must be an array to show checkboxes.** `null` (the default) means "no selection".
 2. **Set `item-key`.** Without it, rows are identified by their content: two identical rows are
    treated as one, and editing a row's data changes its identity.
-3. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are mount-only.** Use the instance methods
+3. **No dark theme in your app? Set `mode="light"`.** Without `mode` the table follows the OS dark
+   mode and turns dark inside a light page.
+4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are mount-only.** Use the instance methods
    (`updatePage`, `updateRowsPerPageActiveOption`) or re-mount with `:key` to reset.
-4. **Server-side mode ignores `searchValue` / `filterOptions`** and needs `loading` to go
-   `true → false` after each fetch, or the page indicator will not update.
-5. **`item-{value}` slot props are the row**, not `{ item }`: `#item-name="row"` → `row.name`.
+5. **Server-side mode** ([details](#server-side-paging-and-sorting)): the table never fetches and
+   does not emit on mount (make the first request yourself); `rowsItems` must include
+   `serverOptions.rowsPerPage`; sorting keeps the current page; `searchValue` / `filterOptions` are
+   ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.
+6. **Selection is never cleared by the table.** Clear `itemsSelected` yourself after a batch action,
+   or on page change if selection should be per page (server-side mode).
+7. **`item-{value}` slot props are the row**, not `{ item }`: `#item-name="row"` → `row.name`.
    The generic `item` slot is the one with `{ column, item }`.
-6. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
+8. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
    `click-row-to-select` or `click-row-to-expand`.
-7. **Event payloads are copies.** Find the original row by id.
-8. **`updateSort` does not fire in server-side mode**; watch `serverOptions` instead.
-9. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
+9. **Event payloads are copies.** Find the original row by id.
+10. **`updateSort` does not fire in server-side mode**; watch `serverOptions` instead.
+11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
 
 ## Not supported
 

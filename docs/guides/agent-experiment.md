@@ -33,7 +33,7 @@ pnpm add <本 repo 的完整路徑>\.experiment\tiaohsun-vue-datatable-3.2.0.tgz
 
 - 確認 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md` 存在、`package.json` 的 version 是要測的版本。
 - 先在這個分支 commit「安裝 tarball」，之後每個條件都從這個 commit 開始（`git reset --hard <commit>` 或各開一個分支），互不影響。
-- 本 repo 重新打包後，使用端要**再執行一次 `pnpm add <tgz>`**，並確認 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md` 是新內容：同名同版本的 tarball 可能沿用快取。
+- 本 repo 重新打包後（同名同版本），使用端**一定要** `rm -rf node_modules` 再 `pnpm install --force`，並確認 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md` 是新內容。2026-12-16 實測：只複製新 tarball 再 `pnpm install`，pnpm 沿用了舊內容。
 
 ## 3. 三種條件
 
@@ -54,6 +54,7 @@ pnpm add <本 repo 的完整路徑>\.experiment\tiaohsun-vue-datatable-3.2.0.tgz
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
+- No dark theme in this app: set `mode="light"`.
 ```
 
 **條件 A 的提示詞不能提到 `DataTable` 或本套件**，否則就不是「現況」。
@@ -113,7 +114,18 @@ pnpm add <本 repo 的完整路徑>\.experiment\tiaohsun-vue-datatable-3.2.0.tgz
 - **API 本身難用**（文件寫清楚了仍一再用錯）：記入 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」，作為 v4 規劃的輸入，3.2.0 不處理。
 - 結果滿意後，依 [release.md](release.md) 發布 3.2.0。
 
-## 7. 收尾（在使用端專案）
+## 7. 第一次實驗（2026-12-16）的實作經驗
+
+結果見 [decisions/project-direction.md](../decisions/project-direction.md)〈實驗結果〉。重做時沿用：
+
+- **場地**：已經在用 `<DataTable>` 的頁面測不出「會不會選用」。改用乾淨的仿宿主專案（`VueTests/shop-admin`：git repo，每個條件 × 任務一個 worktree，條件 B／C 從加了 Tables 段落的 `guided` 分支開出）。
+- **避免洩漏**：資料夾、套件名稱不要出現 datatable；tarball 複製到宿主的 `vendor/`（`file:vendor/…tgz`），不要用指向本 repo 的絕對路徑，否則 agent 可能循線讀到本 repo 的 `AGENTS.md` 與原始碼。
+- **對照組**：一定要有同條件、裝 npm 現行版本的對照組，否則無法分辨效果來自新文件還是情境本身。
+- **開 session**：每個 session 用 `start_session` 的 `cwd` 指向該 worktree、`context: fresh`，提示詞逐字相同，背景說明保持中性（不提實驗、不提 DataTable）。新資料夾第一次開 session 需要桌面 app 信任，**只能在使用者自己的回合**詢問；session 完成後自動接續的回合開不了新資料夾的 session。
+- **評分**：不要只看 session 的自我回報。讀程式碼、重跑 type-check，用同一套瀏覽器腳本實測每一頁；dev server 可暫時加進本 repo 的 `.claude/launch.json`（`pnpm --dir <worktree> exec vite --port <n> --strictPort`），驗完還原。
+- **看它怎麼學的**：對話紀錄在 `~/.claude/projects/<編碼後的資料夾路徑>/<session id>.jsonl`，統計 tool_use 裡碰到 `node_modules/@tiaohsun/vue-datatable` 的檔案（`reference.md`、README、`dist/index.js`、`.d.ts`）與輸出 token。**讀壓縮後的 `dist/index.js` 就是文件不足的訊號**，它搜尋的關鍵字指出缺了什麼。
+
+## 8. 收尾（在使用端專案）
 
 ```powershell
 git switch <原本的分支>

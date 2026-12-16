@@ -58,6 +58,8 @@ export interface Item {
  * Server-side mode state. Passing a non-null `serverOptions` switches the table to
  * server-side mode: it stops sorting / paginating locally and emits
  * `update:serverOptions` instead; fetch the page yourself and pass `items` + `serverItemsLength`.
+ * Nothing is emitted on mount (make the first request yourself). Changing rows per page emits page 1;
+ * sorting keeps the current page. `rowsItems` must contain `rowsPerPage`.
  */
 export interface ServerOptions {
 	/** 1-based page number. */
@@ -176,9 +178,12 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Pagination ──────────────────────────────────────────
 	/** Initial page (client-side mode; read once on mount). @default 1 */
 	currentPage?: number
-	/** Initial rows per page (read once on mount). @default 25 */
+	/** Initial rows per page (read once on mount). Server-side mode ignores it: use `serverOptions.rowsPerPage`. @default 25 */
 	rowsPerPage?: number
-	/** Options of the rows-per-page selector. @default [25, 50, 100] */
+	/**
+	 * Options of the rows-per-page selector. Client-side mode adds a missing `rowsPerPage`;
+	 * server-side mode does not, so include `serverOptions.rowsPerPage` yourself. @default [25, 50, 100]
+	 */
 	rowsItems?: number[]
 	/** Hide the whole footer (pagination, rows-per-page, info). @default false */
 	hideFooter?: boolean
@@ -222,7 +227,10 @@ export interface DataTableProps<T extends Item = Item> {
 	filterOptions?: FilterOption[] | null
 
 	// ── Server-side mode ────────────────────────────────────
-	/** Non-null enables server-side mode (see `ServerOptions`). Use with `v-model:server-options`. @default null */
+	/**
+	 * Non-null enables server-side mode (see `ServerOptions`). Use with `v-model:server-options`.
+	 * Not emitted on mount; rows-per-page changes emit page 1; sorting keeps the page. @default null
+	 */
 	serverOptions?: ServerOptions | null
 	/** Total row count on the server (server-side mode). @default 0 */
 	serverItemsLength?: number
@@ -230,7 +238,10 @@ export interface DataTableProps<T extends Item = Item> {
 	loading?: boolean
 
 	// ── Selection ───────────────────────────────────────────
-	/** Selected rows. An array (even `[]`) adds a checkbox column; `null` disables selection. Use `v-model:items-selected`. @default null */
+	/**
+	 * Selected rows. An array (even `[]`) adds a checkbox column; `null` disables selection. Use `v-model:items-selected`.
+	 * The table never clears it. Header select-all: all pages (client-side) / current page (server-side). @default null
+	 */
 	itemsSelected?: T[] | null
 	/** Clicking anywhere on a row toggles its selection. @default false */
 	clickRowToSelect?: boolean
@@ -276,7 +287,10 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Appearance ──────────────────────────────────────────
 	/** Primary color: a built-in color name (autocompleted) or any CSS color (`'#6366f1'`, `'oklch(…)'`). @default 'indigo' */
 	theme?: TailwindColor | (string & {})
-	/** Force light or dark; unset follows `prefers-color-scheme`, a page-level `.dark` class or `[data-tia-mode]`. */
+	/**
+	 * Force light or dark. Unset follows a page-level `.dark` class, `[data-tia-mode]` or the OS
+	 * `prefers-color-scheme`: set `'light'` if your app has no dark theme.
+	 */
 	mode?: 'light' | 'dark'
 	/** Zebra-striped rows. @default true */
 	alternating?: boolean

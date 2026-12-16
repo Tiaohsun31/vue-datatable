@@ -59,19 +59,69 @@ AI coding agent 普及後，即使專案已安裝本套件，agent 仍常自己�
 
 實驗結果寫回本文件（新增〈實驗結果〉一節），再開 v4 的規劃 session。
 
+## 實驗結果（2026-12-16）
+
+### 做法
+
+- **場地**：不在 eShop 做。eShop CMS 的商品列表、會員列表兩頁已經用 `<DataTable>`（另有 9 頁），agent 會照抄既有寫法，測不出「讀文件後會不會選用、寫不寫得對」；CMS 也需要 .NET 後端與登入，無法實機驗證。改在 `VueTests/shop-admin` 建乾淨的仿 CMS 專案（側欄版面、mock API、兩個空白頁），需求照 eShop 這兩頁設計。
+- **避免洩漏**：專案名稱中性（不含 datatable）；tarball 放在宿主自己的 `vendor/`，`package.json` 看不到套件原始碼 repo 的路徑。
+- **任務**：T1 商品列表（client：排序、分頁、搜尋、多選、已封存不可選、批次下架、編輯按鈕不可影響選取）；T2 會員列表（server：後端分頁排序搜尋、每頁筆數、避免重複請求、本頁多選、已停權不可選、批次停權）。
+- **條件**：A／B／C 如上，另加**對照組 D**：同 A，但安裝 npm 上的 3.1.0（沒有 `docs/api/`）。
+- 每個條件 × 任務各一個**全新的 Claude Code session**（Opus 5.5），提示詞逐字相同；結束後由規劃 session 讀程式碼、重跑 type-check、用同一套腳本在瀏覽器實測，並讀對話紀錄統計它查了哪些檔案。
+
+### 結果
+
+| | 選用 DataTable | 讀 `reference.md` | 讀壓縮後的 `dist/index.js` | 輸出 token | type-check | 實機 |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 / A2（3.2，無指引） | ✅ / ✅ | ✅ / ✅（自己找到） | 0 / 5 次 | 23k / 50k | ✅ | 全部通過 |
+| B1 / B2（3.2，AGENTS 指引） | ✅ / ✅ | ✅ / ✅ | 0 / 2 次 | 22k / 51k | ✅ | 全部通過 |
+| C1 / C2（3.2，指定文件） | ✅ / ✅ | ✅ / ✅ | 0 / 4 次 | 27k / 40k | ✅ | 全部通過 |
+| D1 / D2（3.1.0 對照） | ✅ / ✅ | — / —（不存在） | 4 / 5 次 | 38k / 53k | ✅ | 全部通過 |
+
+- 8 組都正確使用 `item-key`、陣列綁 `v-model:items-selected`、`disabled-rows`；server 端 4 組都正確組合 `v-model:server-options` + `server-items-length` + `loading`。實測：client 全選 26 筆（扣 6 筆封存）、編輯鈕不選列；server 全選本頁 18 筆、換頁清除選取、第 2 頁搜尋回第 1 頁、批次操作後狀態正確；console 無錯誤。
+- **8 組全部手動加了 `mode="light"`**：未指定時表格跟著 OS 深色模式變暗，宿主版面卻只有淺色。
+
+### 結論
+
+1. **「agent 不選用」在乾淨專案中沒有重現，連 3.1.0 也會選用**（8/8）。套件已安裝且已引入 `style.css` 時，agent 會去 `node_modules` 找用法。原本在 eShop 觀察到的現象，較可能來自**專案內的既有寫法**（CMS 有十餘處手寫 `<table>` 可模仿）或任務型態（簡單明細表不需要排序分頁），而不是套件本身；這部分未在本實驗驗證。對策是使用端 `AGENTS.md` 的指引（條件 B 的段落），不是改 API。
+2. **3.2 的文件有效，但只在 client 端**：client 任務 3.2 三組都沒讀壓縮碼、輸出 token 約 22–27k；3.1 對照組讀了 4 次壓縮碼、38k（多 40–75%）。
+3. **server 模式文件不足**：server 任務不分版本都去讀壓縮碼（搜尋 `serverOptions`、`rowsItems`、`isServerSideMode`、`selectAll`），token 用量與 3.1 相近。實測確認的未記載行為：
+   - server 模式**不會**把 `serverOptions.rowsPerPage` 自動加進 `rowsItems`（初始筆數不在選項裡時選單選不到）。
+   - 排序**不會**回到第 1 頁（第 3 頁排序 emit 的仍是 `page: 3`）。
+   - 全選在 server 模式只選**本頁**。
+   - 掛載時**不會** emit `update:serverOptions`，首次取資料由使用端自己呼叫。（eShop `UserListView` 註解說「掛載時會自行 emit 一次」，3.2 實測未重現，原因未查。）
+4. **API 本身沒有被用錯**：8 組都一次寫對，本實驗**不支持**以「API 難用」為由進行 v4 大改。v4 候選應依具體摩擦點逐項評估：深色預設（8/8）、server 排序不回第 1 頁、中文排序依字元碼（D1 回報：「亞」排在「保」前）。
+
+### 限制
+
+- 每個條件只跑一次（n=1），同一個模型；乾淨專案沒有既有寫法的干擾，與 eShop 的真實情境不同。
+- session 的背景說明有一句「依照專案的 AGENTS.md 與既有慣例完成」，可能讓 agent 比平常更主動查看專案內容。
+
+### 文件修正後重測（2026-12-16）
+
+依結論 3 補文件（`reference.md` 新增 server 模式行為表與 Pitfalls、JSDoc、深色預設提醒；行為以 `src/__tests__/DataTable.serverMode.test.ts` 鎖住），重新打包後只重跑 server 任務的 A、C 兩組：
+
+| | 讀壓縮後的 `dist/index.js` | 輸出 token | 實機 |
+| --- | --- | --- | --- |
+| A2 → A2′（無指引） | 5 → **0** 次 | 50k → **33k**（−35%） | 全部通過 |
+| C2 → C2′（指定文件） | 4 → **0** 次 | 40k → **28k**（−29%） | 全部通過 |
+
+- 兩組都依文件「排序保留頁碼」主動在排序時回到第 1 頁（實測：第 3 頁排序後顯示 1–20）。
+- 新發現的型別摩擦：`update:serverOptions` 的 payload 是 `ServerOptionsComputed`（`sortBy` / `sortType` 可為 `null`），宿主若以 `ref<ServerOptions>`（`sortBy?: string`）接 `v-model`，執行時會拿到型別沒寫的 `null`。A2′ 因此改用 `:server-options` + `@update:server-options` 自行轉換。已記入 [ROADMAP](../ROADMAP.md)。
+
 ## 目前進度與下一步
 
-> 狀態改變時更新本節（日期 + 一句話），不要另開進度文件。最後更新：2026-12-16。
+> 狀態改變時更新本節（日期 + 一句話），不要另開進度文件。最後更新：2026-12-16（使用端實驗完成）。
 
 | 項目 | 狀態 | 位置 / 依據 |
 | --- | --- | --- |
 | 3.2.0（泛型、出貨 API 參考、7 個缺陷修正） | 已合併到本機 `main`，**未 push、未打 tag、未發布**（npm `latest` 仍是 3.1.0） | commit `9ec2aea`；[CHANGELOG](../../CHANGELOG.md) 3.2.0 |
 | 多 session 工作流程與 docs 分類 | 已合併到本機 `main`，未 push | commit `5dbc739`；[AGENTS.md](../../AGENTS.md)〈大型工作的多 session 流程〉 |
 | 開發工具：套件升級、oxlint / oxfmt 取代 ESLint / Prettier | 已合併到本機 `main`，未 push（不影響出貨內容） | commit `2aba2d5`～`66695d5` |
-| 發布 3.2.0 | **等使用端實驗結果**：依結果修正文件、重新打包後再發布 | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
-| 使用端實驗（上文〈v4 的判斷依據〉） | **準備完成（2026-12-16），待執行**；使用端專案由使用者選定 | **發布前**以 `npm pack` 的 tarball（本 repo `.experiment/`，不進版控）安裝到使用端，不用 `pnpm link`。步驟、三種條件的提示詞與觀察表：[guides/agent-experiment.md](../guides/agent-experiment.md) |
+| 發布 3.2.0 | **可發布**：文件已補、重測通過（見〈文件修正後重測〉）；等使用者決定時機 | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
+| 使用端實驗（上文〈v4 的判斷依據〉） | **完成（2026-12-16，含文件修正後重測）**，見〈實驗結果〉；實驗專案 `VueTests/shop-admin` 已刪除（2026-12-16），各組產出的程式碼不保留，結論以本文件為準 | **發布前**以 `npm pack` 的 tarball（本 repo `.experiment/`，不進版控）安裝到使用端，不用 `pnpm link`。步驟、三種條件的提示詞與觀察表：[guides/agent-experiment.md](../guides/agent-experiment.md) |
 | 階段二 A：內部結構調整與測試補齊 | **下一步**（可與實驗同時進行）：規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
-| 階段二 B：v4 公開 API | 等使用端實驗結果 | 候選清單在 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
+| 階段二 B：v4 公開 API | 實驗不支持大改；依〈實驗結果〉結論 4 逐項評估摩擦點 | 候選清單在 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
 
 ### 階段二 A 的範圍（規劃 session 的輸入）
 
