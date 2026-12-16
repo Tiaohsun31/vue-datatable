@@ -131,13 +131,33 @@ docs/               分類與索引見 docs/README.md
   - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src` 與 `tests/e2e/`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
   - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt src/ tests/`（設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。
-- 改完至少跑 `pnpm format`、`pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。各種驗證的做法（型別探針、打包後探針、執行期 props 檢查、playground 清單）見 [docs/guides/verification.md](docs/guides/verification.md)。
-- CI（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行格式、lint、單元測試、build、打包檢查，以及三種瀏覽器的 e2e。
-- **行為有改動就要有測試**：邏輯用 vitest；版面、CSS、真實點擊順序等 jsdom 測不到的用 Playwright，能用 vitest 測的不要寫成 e2e。寫完後故意改壞實作一次，確認測試真的會失敗。
-- 修 bug 先寫重現的測試；單元測試放 `tests/units/` 的對應目錄，以 `@/` 匯入 `src`（位置與姊妹套件 `@tiaohsun/vue-datepicker` 相同）；`src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；目前還有兩個檔案沒做到，見 [docs/todo.md](docs/todo.md)）。
-- **改到 UI、CSS 或瀏覽器行為時，跑 e2e，並在 playground 實機確認**（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
+- `src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；目前還有兩個檔案沒做到，見 [docs/todo.md](docs/todo.md)）。
 - `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。
 - README 有中英兩份（`README.md` / `README.zh-TW.md`），**改一份就同步另一份**。
+
+## 測試與驗證
+
+各種驗證的做法（型別探針、打包後探針、執行期 props 檢查、playground 清單）見 [docs/guides/verification.md](docs/guides/verification.md)；本節規定什麼時候必須做。
+
+- 每次改完至少跑 `pnpm format`、`pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`。
+- 改到公開型別、`src/index.ts` 或建置設定：再跑 `pnpm build` 確認 `dist/` 輸出。
+- 改到公開型別或泛型：做使用端型別探針（驗證手冊第 2 節），確認 slot props／事件 payload 寫錯欄位會報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 仍通過。發布前另做打包後探針（第 2b 節）。
+- 改到 UI、CSS 或瀏覽器行為：跑 `pnpm test:e2e`，並在 playground 實機確認（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
+- **行為有改動就要有測試**：
+  - 修 bug 先寫重現的測試。
+  - 寫完後故意改壞實作一次，確認測試真的會失敗。
+  - 能用 vitest 測的不要寫成 e2e。
+- 測試集中在 `tests/`，不放進 `src/`（位置與姊妹套件 `@tiaohsun/vue-datepicker` 相同）：
+
+  | 位置 | 放什麼 |
+  | --- | --- |
+  | `tests/units/<對應 src 的目錄>/` | 邏輯與元件行為（vitest + jsdom），以 `@/` 匯入 `src` |
+  | `tests/units/core/DataTable.<主題>.test.ts` | 掛載整個 `DataTable` 才測得到的行為 |
+  | `tests/e2e/` | jsdom 測不到的版面、CSS、真實點擊順序與觸控（Playwright）。`test`、`expect` 從 `./fixtures` 匯入；手機尺寸的放 `mobile.spec.ts`；情境頁是 `playground/Bare.vue` |
+
+- e2e 遇到未捕捉的例外、`console.error` 或 Vue 警告就會失敗。修正原因，不要過濾訊息。
+- 已確認但還沒修的缺陷，測試照正確的預期行為寫，以 `test.fail`（vitest 為 `it.fails`）標記並註明 `docs/todo.md`，不要用 `skip`。修好後測試會變紅，提醒移除標記。
+- CI（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行格式、lint、單元測試、build、打包檢查，以及三種瀏覽器與手機尺寸的 e2e。CI 的 `PNPM_VERSION` 要與本機開發使用的 pnpm 版本一致。
 
 ## Git 與分支
 
@@ -200,7 +220,6 @@ docs/               分類與索引見 docs/README.md
 
 - 加功能前先問：會不會改變既有使用者的預設行為？會不會帶入基礎設施依賴或情境假設？是否需要使用者裝 Tailwind 才能運作？任一為「會」就重新設計（例如改成 opt-in prop）。
 - 新增 prop／slot／事件 → 型別（含英文 JSDoc 與 `@default`）、`docs/api/reference.md`、README 中英兩份、`docs/api/` 其他頁、`CHANGELOG.md` 一起補。
-- 改到公開型別或泛型時，做使用端型別探針（[docs/guides/verification.md](docs/guides/verification.md) 第 2 節）確認：slot props／事件 payload 寫錯欄位會報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 仍通過。發布前另做打包後探針（第 2b 節）。
 - 新增 UI 文字 → `DataTableLocale`（選填）+ 三語系 + `docs/api/i18n.md` 一起補。
 - 改樣式 → `.vdt-*` class + token，不在模板寫 utility、不寫死顏色、不混第三方 icon。
 - 指南只改 `AGENTS.md`；`CLAUDE.md` 維持只有 `@AGENTS.md` 一行。

@@ -1,11 +1,11 @@
 # 驗證手冊
 
-改完程式後怎麼證明它是對的。規則（什麼時候必須做哪一項）寫在 [AGENTS.md](../../AGENTS.md)；本檔是做法。
+改完程式後怎麼證明它是對的。規則（什麼時候必須做哪一項）寫在 [AGENTS.md](../../AGENTS.md)〈測試與驗證〉；本檔是做法。
 
 ## 1. 自動檢查（每次）
 
 ```sh
-pnpm format          # oxfmt，會改寫 src/ 的格式
+pnpm format          # oxfmt，會改寫 src/ 與 tests/ 的格式
 pnpm lint            # oxlint，只報告
 pnpm test:unit --run
 pnpm type-check
@@ -13,7 +13,7 @@ pnpm type-check
 
 動到公開型別、`src/index.ts` 或建置設定時，再跑 `pnpm build`。
 
-`pnpm type-check` 只檢查根 `tsconfig.json`（`src`，`noImplicitAny: false`），**不含 playground 與測試檔**，也**驗不到使用端模板的型別推導**——所以有第 2 節。
+`pnpm type-check` 只檢查根 `tsconfig.json`（`src`，`noImplicitAny: false`）與 `tests/e2e/`，**不含 playground 與單元測試**，也**驗不到使用端模板的型別推導**——所以有第 2 節。
 
 ## 2. 使用端型別探針（改到公開型別、泛型、slot、事件時）
 
