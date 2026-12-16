@@ -1,0 +1,10 @@
+{
+  // e2e 測試與 Playwright 設定的型別檢查；不載入 src，以公開的 DOM 行為為準
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "include": ["tests/e2e/**/*.ts", "playwright.config.ts"],
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    "types": ["node"]
+  }
+}

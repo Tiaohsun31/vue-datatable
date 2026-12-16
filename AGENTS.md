@@ -42,8 +42,10 @@ src/
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
 tests/units/        vitest 單元測試（jsdom），目錄對應 src/（core、composables、utils）；不進 build、不隨 npm 發布
+tests/e2e/          Playwright 測試，只測 jsdom 測不到的瀏覽器行為；一律從 fixtures.ts 匯入 test（頁面有錯誤或 Vue 警告即失敗）
 scripts/            建置用腳本：check-dist.mjs 在打包前檢查 dist 是否缺檔（prepack）；不隨 npm 發布
-playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布
+playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布。
+                    bare.html 是 e2e 的情境頁，沒有 Tailwind 與 CSS reset，對應只 import 套件樣式的使用端
 docs/               分類與索引見 docs/README.md
   api/              使用者 API 文件（README 連結進來，隨 npm 出貨）；reference.md 是完整 API 參考
   plans/            計畫書（索引 plans/README.md）；decisions/ 跨計畫決策；guides/ 操作手冊
@@ -125,12 +127,15 @@ docs/               分類與索引見 docs/README.md
 - scripts：
   - `pnpm dev`：playground（Claude Code 用 `.claude/launch.json` 的 `playground` 預覽）。
   - `pnpm test:unit`：vitest + jsdom（預設 watch；agent 執行請用 `pnpm test:unit --run`）。
-  - `pnpm type-check`：`vue-tsc --build --force`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
+  - `pnpm test:e2e`：Playwright，自動在專用埠 3218 啟動 playground。沒有安裝 Playwright 瀏覽器時，用本機 Chrome：`PW_CHANNEL=chrome pnpm test:e2e --project=chromium --project=mobile-chrome`。
+  - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src` 與 `tests/e2e/`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
   - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt src/ tests/`（設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。
 - 改完至少跑 `pnpm format`、`pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。各種驗證的做法（型別探針、打包後探針、執行期 props 檢查、playground 清單）見 [docs/guides/verification.md](docs/guides/verification.md)。
+- CI（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行格式、lint、單元測試、build、打包檢查，以及三種瀏覽器的 e2e。
+- **行為有改動就要有測試**：邏輯用 vitest；版面、CSS、真實點擊順序等 jsdom 測不到的用 Playwright，能用 vitest 測的不要寫成 e2e。寫完後故意改壞實作一次，確認測試真的會失敗。
 - 修 bug 先寫重現的測試；單元測試放 `tests/units/` 的對應目錄，以 `@/` 匯入 `src`（位置與姊妹套件 `@tiaohsun/vue-datepicker` 相同）；`src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；目前還有兩個檔案沒做到，見 [docs/todo.md](docs/todo.md)）。
-- **改到 UI、CSS 或瀏覽器行為時，在 playground 實機確認**（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
+- **改到 UI、CSS 或瀏覽器行為時，跑 e2e，並在 playground 實機確認**（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
 - `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。
 - README 有中英兩份（`README.md` / `README.zh-TW.md`），**改一份就同步另一份**。
 
