@@ -6,6 +6,8 @@ const scrollTo = (container: Locator, left: number, top = 0) =>
 	container.evaluate((el, position) => el.scrollTo({ ...position, behavior: 'instant' }), { left, top })
 
 test.describe('固定欄與捲動', () => {
+	// 預期失敗而不是略過：缺陷修好後這裡會變紅，提醒移除標記
+	test.fail(({ browserName }) => browserName === 'webkit', 'WebKit 忽略 <col> 的 min-width，表格不會溢出（docs/todo.md）')
 	test.beforeEach(({ page }) => openBare(page))
 
 	test('左右固定欄與 sticky header 在捲動後留在原位，且不透出底下內容', async ({ page }) => {

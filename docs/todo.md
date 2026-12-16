@@ -110,3 +110,11 @@
 - 位置：`src/styles/components.css`。
 - 建議：`.vdt-rows-select` 設 `color: var(--color-vdt-content)`，套件的按鈕設 `font-family: inherit`。`tests/e2e/self-contained.spec.ts` 補檢查。
 - 暫時繞過：使用端加上 `button { color: inherit; font-family: inherit }`。
+
+## Safari 不理會 `Header.width`，欄位被壓縮而不是橫向捲動（3.2.3 第一項）
+
+- 發現：2026-12-16，CI 的 WebKit 測試失敗（以 macOS 的 WebKit 實測確認）
+- 問題：欄寬只設在 `<col>` 的 `width`／`min-width`，WebKit 忽略 `<col>` 的 `min-width`。欄位總寬超過容器時，欄位會被壓縮到內容寬度：498px 的容器內，宣告 120、260、260、80 的欄位實際為 90、171、126、59，表格不溢出。捲動提示、`scrollRegionLabel` 的可聚焦區域也跟著不出現；多個固定欄的位置以宣告寬度計算，推測會對不準（未實測）。Chromium 與 Firefox 正常。
+- 位置：`src/core/DataTable.vue` 的 `getColStyle`。
+- 建議：儲存格也設定 `min-width`。已在測試頁把它加到 `<th>`，WebKit 的欄寬變得與 Chromium 一致，Chromium 不變。`hideHeader`、`customize-headers` 與 `body` slot 沒有內建的表頭或資料儲存格，要另外處理。修好後移除 `tests/e2e/scroll.spec.ts` 的 `test.fail`。
+- 暫時繞過：使用端以 CSS 為表頭儲存格設定 `min-width`。
