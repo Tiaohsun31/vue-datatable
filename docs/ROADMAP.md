@@ -1,12 +1,13 @@
 # Roadmap / 後續增強
 
-> 本檔為 v3.0.0 之後的**漸進式增強清單與功能構想**（living document），README 對外連結到這裡。還沒決定要做的構想也記在這裡；決定要做且範圍大的，另寫 [計畫書](plans/README.md) 並在此連結。每項標註是否破壞性與大致工作量（S / M / L）。
+> **還沒排程的增強項目與功能構想**，README 對外連結到這裡。決定要做且範圍大的，另寫 [計畫書](plans/README.md) 並在此連結；做完的移除，以 CHANGELOG 為準。現有功能的缺陷記在 [todo.md](todo.md)。每項標註是否破壞性與大致工作量（S / M / L）。
+> 目前的方向與下一步見 [decisions/project-direction.md](decisions/project-direction.md)。
 > 非破壞性項目可在 minor 版本逐步加入；破壞性項目集中到下一個 major。
 
 ## 下一個 major（v4）候選　—　破壞性
 
-> 3.2.0 討論「Agent 為何不選用本套件」時整理：以下都是從 vue3-easy-data-table 繼承、不讀原始碼就猜不到的慣例。
-> 3.2.0 先以文件（`docs/api/reference.md` 的 Pitfalls）與型別說明；v4 是否動手、動哪些，先以使用端實驗結果決定。
+> 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
+> 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，目前沒有排程。標「實驗」的是實驗中實際遇到的摩擦點，優先考慮。
 
 - **模式開關改為明確 prop**：`itemsSelected: null` 與 `[]` 意義不同、`serverOptions: null` 切換 client／server。可改為 `selectable` / `server` 之類明確 prop。工作量 M。
 - **掛載後才改的 prop 不生效**：`currentPage`、`rowsPerPage`、`sortBy`、`sortType` 只在掛載時讀取。改為可受控（`v-model:page` 等）。工作量 M。
@@ -14,9 +15,9 @@
   - v3 時已發現的命名不一致：`footerClassName` 與 `mobileFooterClasses` / `desktopFooterClasses`（單複數與後綴不同）。
 - **預設值調整**（v3 重構時評估、未執行，見 [plans/v3-refactor.md](plans/v3-refactor.md)）：`mustSort` 預設 `true → false`（可排序欄位能回到不排序，符合慣例）；`checkboxColumnWidth` 預設 `null → 36`（移除內部 `?? 36`）。工作量 S。
 - **`Header` 擴充**：`align`、`format`（顯示格式化，排序仍用原值）、`class`。非破壞性部分可提前到 3.x。工作量 S–M。
-- **深色模式預設改為不跟隨系統**（使用端實驗 8/8 都手動加 `mode="light"`，見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：未指定 `mode` 時目前跟隨 `prefers-color-scheme`，宿主沒有深色模式時表格會單獨變暗。可改為預設淺色、宿主以 `mode="auto"` 或 `.dark` / `[data-tia-mode]` 開啟。破壞性（改變預設外觀）。3.x 先在 `reference.md` Pitfalls 說明。工作量 S。
-- **server 模式排序時回到第 1 頁**：目前排序保留原頁碼（第 3 頁排序 emit 的仍是 `page: 3`），使用端 agent 多半自行補上。改變 `update:serverOptions` 的內容，屬行為變更。工作量 S。
-- **`ServerOptions` 型別與 `update:serverOptions` 的 payload 對齊**：清除排序後 emit 的 `sortBy` / `sortType` 是 `null`（`ServerOptionsComputed`），但 `ServerOptions` 宣告為 `sortBy?: string`；以 `ref<ServerOptions>` 接 `v-model:server-options` 時執行期會出現型別沒寫的 `null`（使用端實驗重測時 agent 為此改用 prop + 事件自行轉換）。可讓 `ServerOptions` 接受 `null`，或清除排序時 emit `undefined`。型別或行為層面的破壞性變更。工作量 S。
+- **（實驗）深色模式預設改為不跟隨系統**（8/8 都手動加 `mode="light"`，見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：未指定 `mode` 時目前跟隨 `prefers-color-scheme`，宿主沒有深色模式時表格會單獨變暗。可改為預設淺色、宿主以 `mode="auto"` 或 `.dark` / `[data-tia-mode]` 開啟。破壞性（改變預設外觀）。3.x 先在 `reference.md` Pitfalls 說明。工作量 S。
+- **（實驗）server 模式排序時回到第 1 頁**：目前排序保留原頁碼（第 3 頁排序 emit 的仍是 `page: 3`），使用端 agent 多半自行補上。改變 `update:serverOptions` 的內容，屬行為變更。工作量 S。
+- **（實驗）`ServerOptions` 型別與 `update:serverOptions` 的 payload 對齊**：清除排序後 emit 的 `sortBy` / `sortType` 是 `null`（`ServerOptionsComputed`），但 `ServerOptions` 宣告為 `sortBy?: string`；以 `ref<ServerOptions>` 接 `v-model:server-options` 時執行期會出現型別沒寫的 `null`（使用端實驗重測時 agent 為此改用 prop + 事件自行轉換）。可讓 `ServerOptions` 接受 `null`，或清除排序時 emit `undefined`。型別或行為層面的破壞性變更。工作量 S。
 - **移除寫在使用者資料上的魔法欄位**：`item.expandLoading`（展開列 loading）改為 prop 或事件回呼。工作量 S。
 - **`preventContextMenuRow`**：3.2.0 標為 deprecated（從未實作），v4 移除。工作量 S。
 - **事件命名一致化**：`clickRow` / `update:itemsSelected` / `updatePageItems` 混用 camelCase 與 `update:` 前綴。工作量 S（但影響面廣，需 migration 說明）。
@@ -64,7 +65,8 @@
 
 ## 測試 / 品質
 
-- 目前 63 測試（3.2.0）。可擴充覆蓋：server-side 模式、分頁邊界、展開 / disabledRows 互動、fixed columns、深淺模式 render 斷言、a11y 自動化（如 jest-axe）。工作量 M。
+- 主要缺口（分頁邊界、展開、`disabledRows`、固定欄、i18n、型別測試）已排入階段二 A，見 [decisions/project-direction.md](decisions/project-direction.md)〈階段二 A 的範圍〉。
+- 另可考慮：深淺模式 render 斷言、a11y 自動化（如 jest-axe）。工作量 S–M。
 
 ## 工具 / 文件
 
@@ -76,6 +78,6 @@
 
 ## 內部重構（可維護性）
 
-### 選取渲染狀態徹底解耦　—　非破壞性（內部）
-- 目前 render 複本仍注入 `checkbox` / `index` 暫時欄位（由 `omitUiFields` 清理）。
+### 選取渲染狀態徹底解耦　—　是否破壞性待決定
+- 已排入階段二 A。目前 render 複本仍注入 `checkbox` / `index` 暫時欄位；選取與 `clickRow` 事件會清掉，但 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 仍帶有這兩個欄位，移除前要先決定是否視為公開行為（見 [todo.md](todo.md)）。
 - 可改為以 `getItemKey` 為鍵的獨立 render-state map，完全不碰使用者物件，邏輯更集中。順帶讓 `selection-checkbox` slot 的 `isSelected` 不再依賴 `item.checkbox`。工作量 M。

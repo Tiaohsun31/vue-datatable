@@ -1,15 +1,15 @@
 # v3 重構
 
-> **狀態：現行**（v3.0.0 於 2026-06-15 發布；[D9] 於 3.1.0 追加；[D4] 於 3.2.0 變更）
-> grilling：無（本計畫早於 [docs/plans/README.md](README.md) 的流程）
+> **狀態：現行**。〈零〉是主題系統、樣式出貨、列識別與選取、搜尋、i18n、水平溢出、型別宣告產出**目前的規則**；修改這些功能前先讀對應決策，要推翻時依 [plans/README.md](README.md)〈調整計畫書〉。
+> 適用範圍：`src/styles/`、`src/composables/`、`src/utils/`、`src/i18n/`、`src/core/DataTable.vue`、`tsconfig.build.json`
+> grilling：無（本計畫早於目前的流程）
+> 歷程：v3.0.0 發布（2026-06-15）→ 3.0.2 補充 [D1] → 3.1.0 追加 [D9] → 3.2.0 變更 [D4]、補充 [D11] → 2026-12-16 逐項對照程式碼，5 項落差列在〈待決事項〉。
 >
-> 原檔名 `docs/REFACTOR_PLAN.md`，2026-12-15 搬到本路徑並收斂：逐項勾選清單與各 Phase 細節見 commit `7f148f5` 的 `docs/REFACTOR_PLAN.md`。
->
-> 〈零〉是主題系統、樣式出貨、列識別與選取、i18n、水平溢出**目前的規則**。修改這些功能前先讀對應決策；要推翻時在該項註明「已變更（日期）」與新做法。
+> 原檔名 `docs/REFACTOR_PLAN.md`，逐項勾選清單與各 Phase 細節見 commit `7f148f5` 的該檔案。
 
 ## 背景
 
-重構範圍 2.3.2 → 3.0.0（允許合理破壞性變更）。來源是 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)（MIT）並改用 Tailwind 4 的 v2。要一次清掉三類問題：
+（歷史背景：以下是 v2 當時的問題，v3 已解決。）重構範圍 2.3.2 → 3.0.0（允許合理破壞性變更）。來源是 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)（MIT）並改用 Tailwind 4 的 v2。要一次清掉三類問題：
 
 1. 主題系統過度工程化（themeManager 單例 + setTimeout + DOM 偵測 + 280 行手刻顏色轉換）。
 2. CSS 混血（模板撒 utility + 另外手刻 300 行假 utility CSS），導致 README 需要 `!important` workaround，且使用者必須裝 Tailwind。
@@ -47,8 +47,9 @@
 
 ### [D5] composable 接線：options 物件，不做聚合器
 
-- 所有 composable 改傳單一 options 物件（原 `useHeaders` 有 21 個位置參數）。
+- 所有 composable 改傳單一 options 物件（原 `useHeaders` 有 21 個位置參數）。唯一例外是只有兩個參數的 `useTheme(theme, mode)`。
 - **不做** `useDataTable(props, emit)` 聚合器：高 churn、會藏起資料流，對此規模屬過度設計。`DataTable.vue` 是薄協調層。
+- 重新考慮的時機：階段二 A 調整 `DataTable.vue`（約 660 行）的職責時，若拆分後協調程式仍難以閱讀或測試。
 
 ### [D6] 搜尋預設改為不分大小寫的子字串比對
 
@@ -96,7 +97,22 @@
 
 ## 待決事項
 
-無。v3 當時評估過、尚未處理的對外 props 調整（`mustSort` 預設值、`checkboxColumnWidth` 預設值、`selectable` 開關、頁尾 class props 命名）已移到 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」。
+### 實作與〈零〉不符（決策維持，待修程式碼）
+
+2026-12-16 對照 3.2.0 程式碼發現，細節、位置與建議做法都在 [todo.md](../todo.md)：
+
+| 決策 | 落差 |
+| --- | --- |
+| [D1] | `theme` 有預設值 `'indigo'`，每個實例都寫入 inline 主色，使用端在 `:root` 設的 `--color-vdt-primary`（以及 `--tia-theme-primary`）不會生效 |
+| [D2] | 出貨 CSS 有一段套用到整個頁面的 `* { border-color }`，會影響使用端自己的元素 |
+| [D2a] | 頁尾仍用 Tailwind 的 `shadow-sm`，出貨 CSS 沒有這個 class，陰影不會出現 |
+| [D3] | 單列勾選會移除使用者自己的 `index`／`checkbox` 欄位；這兩個暫時欄位也會出現在部分 slot 與事件裡 |
+| [D6] | 切換 `searchField` 後仍用舊欄位的快取比對 |
+
+### 未排程
+
+- [D9] 的方向鍵捲動只在 Chromium 實測過，Firefox 與 Safari 未驗證。
+- v3 當時評估過、未執行的對外 props 調整（`mustSort`、`checkboxColumnWidth` 預設值、`selectable` 開關、頁尾 class props 命名），見 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」。
 
 ## 實作紀錄
 
@@ -104,7 +120,7 @@
 | --- | --- |
 | 0 清理與明確 bug | 監聽器洩漏、server 多欄排序就地改動 props、搜尋特殊字元 crash（[D6]）、死碼與註解碼清理、`sideEffects` |
 | 1a 主題引擎 | [D1] token 模型、`useTheme` 宣告式重寫、刪 themeManager / colorUtils、移除 tailwindcss peer |
-| 1b 語義 class | [D2a] 全元件 `.vdt-*` 結構化與深色模式校正；停用 playground 的 Tailwind 後截圖驗證 dist CSS 自包含 |
+| 1b 語義 class | [D2a] 全元件 `.vdt-*` 結構化與深色模式校正；停用 playground 的 Tailwind 後截圖驗證 dist CSS 自包含（當時漏掉的 `shadow-sm` 見〈待決事項〉） |
 | 1.5 i18n | [D8] |
 | 2 列識別與選取解耦 | [D3]、[D7] |
 | 3 composable 接線 | [D5]、多鍵排序改單次穩定比較、`provide` 改具型別 `InjectionKey` |

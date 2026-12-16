@@ -21,5 +21,6 @@
 
 ## 發布後
 
+- 更新 [decisions/project-direction.md](../decisions/project-direction.md)〈目前進度與下一步〉。
 - 到 npm 套件頁確認 README 正常顯示、相對連結被改寫成 GitHub 連結。
 - 需要淘汰舊套件或舊版本時用 `npm deprecate`（同樣要使用者同意）。

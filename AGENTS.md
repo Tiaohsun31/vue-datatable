@@ -46,7 +46,7 @@ playground/         本地實機測試頁（pnpm dev，由根目錄 index.html �
 docs/               分類與索引見 docs/README.md
   api/              使用者 API 文件（README 連結進來，隨 npm 出貨）；reference.md 是完整 API 參考
   plans/            計畫書（索引 plans/README.md）；decisions/ 跨計畫決策；guides/ 操作手冊
-  ROADMAP.md        後續增強與功能構想；todo.md 待辦缺陷
+  ROADMAP.md        還沒排程的增強與功能構想；todo.md 待辦缺陷
 ```
 
 ## 公開 API（`src/index.ts`）
@@ -86,7 +86,7 @@ docs/               分類與索引見 docs/README.md
 ### 列識別（`utils/itemKey.ts`）
 
 - `getItemKey` 優先序：`itemKey` 欄位 → `item.key` → 內容 key（以 WeakMap 快取）。選取以 key 的 `Set` 管理。
-- **禁止用 `JSON.stringify` 做身分比對、禁止 `delete` 使用者 item 上的欄位**。render 複本會注入暫時欄位 `checkbox` / `index`，回傳給使用者前一律經 `omitUiFields` 清掉（徹底解耦列在 ROADMAP）。
+- **禁止用 `JSON.stringify` 做身分比對、禁止 `delete` 使用者 item 上的欄位**。render 複本會注入暫時欄位 `checkbox` / `index`，選取結果經 `omitUiFields` 清掉，`clickRow`／`contextmenuRow` 另行移除；但 `item-{value}` 等 slot props、`expandRow`、`updatePageItems` **目前仍帶有這兩個欄位**（見 [docs/todo.md](docs/todo.md)，解耦已排入階段二 A）。新增會把列交給使用者的 slot 或事件時，不要再多帶出這兩個欄位。
 
 ### 樣式（`styles/components.css`）
 
@@ -143,7 +143,7 @@ docs/               分類與索引見 docs/README.md
 
 ### 待辦事項（docs/todo.md）與功能構想（docs/ROADMAP.md）
 
-- 發現需要修改、但**不適合在當下 session 處理**的項目（超出範圍、需另行決策、風險較高），例如建議改善、文件錯誤、潛在缺陷，一律寫入 [docs/todo.md](docs/todo.md)，不要順手修改，並在回覆中告知使用者已記錄。屬於某份計畫書範圍的，改記在該計畫書的〈待決事項〉或驗證紀錄。
+- 發現需要修改、但**不適合在當下 session 處理**的項目（超出範圍、需另行決策、風險較高），例如建議改善、文件錯誤、潛在缺陷，一律寫入 [docs/todo.md](docs/todo.md)，不要順手修改，並在回覆中告知使用者已記錄。屬於某份「進行中」計畫書範圍的，改記在該計畫書的〈待決事項〉或驗證紀錄；「現行」計畫書的實作缺陷仍記在 todo.md，註明牴觸哪一項 [D#]，並在該計畫書〈待決事項〉留一行連結。
 - 每項包含：發現日期與來源 session、問題、位置（檔案與段落）、建議做法；有暫時繞過方式時一併寫上。
 - 寫入前先確認沒有重複項目。處理完成的項目從檔案移除，以 git 歷史封存。
 - **功能構想與中長期規劃**（還沒決定要做、不是現有功能的缺陷）記在 [docs/ROADMAP.md](docs/ROADMAP.md)，標註是否破壞性與工作量（S / M / L）；README 對外連結到它，維持原名。決定要做且範圍大的，另寫計畫書並在 ROADMAP 該項連結過去。
@@ -151,8 +151,8 @@ docs/               分類與索引見 docs/README.md
 ### 文件放置（docs/）
 
 - 依**文件類型**分資料夾，索引與各文件狀態見 [docs/README.md](docs/README.md)，計畫書另有 [docs/plans/README.md](docs/plans/README.md)；新增、搬移、刪除文件或狀態改變時同步更新索引。
-  - `api/`：使用者文件，**隨 npm 出貨，路徑是公開的**（README 與 `reference.md` 連結），英文。改名或搬動要同步所有連結。
-  - `plans/`：計畫書，不論實作進度都放這裡、**不搬資料夾**：程式碼註解與文件以「見 docs/plans/<主題>.md 的 [D1]」引用決策，路徑必須固定。狀態只用「未開始／進行中／現行／已取代」，**不用「已完成」「封存」**（定義見 [docs/plans/README.md](docs/plans/README.md)）。
+  - `api/`：使用者文件，**隨 npm 出貨，路徑是公開的**（README 與 `reference.md` 連結），英文（其中四頁目前仍是中文，見 [docs/todo.md](docs/todo.md)）。改名或搬動要同步所有連結。
+  - `plans/`：計畫書，不論實作進度都放這裡、**不搬資料夾**：程式碼註解與文件以「見 docs/plans/<主題>.md 的 [D1]」引用決策，路徑必須固定。狀態只用「未開始／進行中／現行／已取代」，**不用「已完成」「封存」**（定義見 [docs/plans/README.md](docs/plans/README.md)〈狀態的意思〉）。
   - `decisions/`：不屬於單一計畫的決策（專案方向、選型、暫緩）。
   - `guides/`：開發時查的操作手冊（驗證、發布）。
   - `verifications/`：只在多 session 實作期間存在（見下節）。
@@ -184,7 +184,11 @@ docs/               分類與索引見 docs/README.md
 3. **回到規劃 session 驗證**：親自重跑測試與探針、用 playground 重走情境，不只看驗證紀錄。讀〈零〉在這次實作期間的 diff，確認每項變更都經使用者核准。結果寫進同一份驗證紀錄的〈規劃 session 複驗〉，分「必須修正」與「不阻擋的觀察」；有必須修正時〈實作進度〉改「待修正」並提供補修用的提示詞，全部通過才改「已驗證」，下一個 session 才開始。對話很長時建議使用者開新的規劃 session，決定與進度都在 repo 的文件裡。
 4. **收尾**：全部 session 驗證完成、合併回 `main` 前，把驗證紀錄收斂進計畫書的〈實作紀錄〉，刪除 `docs/verifications/`，計畫書開頭與索引的狀態改為「現行」。要發布時依 [docs/guides/release.md](docs/guides/release.md)。
 
-**計畫完成之後**：「現行」計畫書的〈零〉仍是該範圍目前的規則。修改相關功能前，先從[計畫書索引](docs/plans/README.md)找到對應計畫書，讀〈零〉再動手；推翻決策時在該項註明「已變更（日期）」與新做法。整份規則不再適用時，狀態改為「已取代」並連到取代它的文件。
+**計畫完成之後**：計畫書是長期有效的規則，不是做完就結束的工作單，「現行」計畫書的〈零〉就是該範圍目前的規則。
+
+- 修改功能前，先用[計畫書索引](docs/plans/README.md)的「對應程式碼」找到計畫書，讀〈零〉再動手。
+- 程式碼與〈零〉不符、或想改變決策時，依 [docs/plans/README.md](docs/plans/README.md)〈調整計畫書〉判斷是缺陷、補充還是推翻，以及由誰決定。**推翻或新增決策一律由使用者決定**：先提出原決定的理由、現在有什麼不同（附證據）、選項與建議、相容性影響，核准後才改〈零〉，註明「已變更（日期）」並保留原決定。
+- `docs/decisions/` 的決定用同一套做法調整。
 
 ## 修改本套件時的守則
 

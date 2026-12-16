@@ -4,7 +4,7 @@
 
 ## 1. 自動檢查（每次）
 
-```powershell
+```sh
 pnpm format          # oxfmt，會改寫 src/ 的格式
 pnpm lint            # oxlint，只報告
 pnpm test:unit --run
@@ -39,7 +39,7 @@ const table = ref<InstanceType<typeof DataTable>>() // 既有寫法必須通過
 </script>
 ```
 
-```powershell
+```sh
 node_modules/.bin/vue-tsc -p tsconfig.app.json --noEmit
 ```
 
@@ -53,7 +53,7 @@ node_modules/.bin/vue-tsc -p tsconfig.app.json --noEmit
 
 1. `pnpm build`，然後 `npm pack --pack-destination <暫存資料夾>/pack`。
 2. **在 repo 外**建立使用端資料夾。不能放在 repo 內：套件 self-reference 會讓 `@tiaohsun/vue-datatable` 解析到 repo 自己的 `dist`。
-3. 把 tarball 解到 `<使用端>/node_modules/@tiaohsun/vue-datatable`（`tar -xzf … --strip-components=1`），並把 `node_modules/vue` 建成指向本 repo `node_modules/vue` 的 junction（不需連網安裝）。
+3. 把 tarball 解到 `<使用端>/node_modules/@tiaohsun/vue-datatable`（`tar -xzf … --strip-components=1`），並把 `node_modules/vue` 連結到本 repo 的 `node_modules/vue`（macOS 用 `ln -s`，Windows 用 junction；不需連網安裝）。
 4. `tsconfig.json` 設 `strict: true`、`skipLibCheck: false`、`moduleResolution: "bundler"`，放：
    - `main.ts`：`app.component('DataTable', DataTable)`、`app.use(DataTable)`、`InstanceType<typeof DataTable>`、各個匯出型別的使用。
    - `Probe.vue`：同 2a，但 import 自 `'@tiaohsun/vue-datatable'`。

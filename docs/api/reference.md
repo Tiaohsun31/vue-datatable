@@ -214,7 +214,7 @@ Also in server-side mode:
 
 - **`rowsItems` must contain `serverOptions.rowsPerPage`.** Client-side mode adds a missing `rowsPerPage` to the options; server-side mode does not, so with the default `[25, 50, 100]` and `rowsPerPage: 20` the selector shows 20 but does not list it, and once the user switches to another size, 20 cannot be chosen again.
 - `searchValue`, `searchField`, `filterOptions`, `currentPage` and `rowsPerPage` are ignored: send search and filters to your API, and set the initial page and size in `serverOptions`.
-- The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes, so rows from other pages stay selected until you clear them (as the watcher above does).
+- The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does). If you keep rows from other pages selected, note that the header checkbox **replaces** the whole selection: checking it leaves only the current page's rows, unchecking it empties the selection.
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
 - `updateSort` is not emitted; watch `serverOptions`.
 - After the user clears a sort (`mustSort: false`), the emitted `sortBy` / `sortType` are `null`, as typed in `ServerOptionsComputed` (the `ServerOptions` type only says optional). If your API expects `undefined`, convert before sending: `sortBy ?? undefined`.
@@ -250,7 +250,8 @@ take the remaining height and scroll inside, keeping the footer visible. Give ev
 ```
 
 Without `mode`, the table turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`,
-**or when the operating system is in dark mode** (`prefers-color-scheme`). If your app has no dark
+**or when the operating system is in dark mode** (`prefers-color-scheme`); a page-level
+`[data-tia-mode="light"]` does not prevent the latter. If your app has no dark
 theme, set `mode="light"`, otherwise users with a dark OS setting get a dark table inside a light
 page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'light'"`.
 
@@ -319,7 +320,7 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. Never cleared by the table (not on page change, search or reload). |
+| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. Not cleared on page change, search or reload. Server-side: the header checkbox replaces it with the current page's rows. |
 | `clickRowToSelect` | `boolean` | `false` | Row click toggles selection. |
 | `disabledRows` | `(item: T) => boolean` | `() => false` | `true` = row cannot be selected. |
 
@@ -357,7 +358,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `theme` | built-in color name \| any CSS color | `'indigo'` | Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
-| `mode` | `'light' \| 'dark'` | — | Unset: follows a page `.dark` class, `[data-tia-mode]`, then `prefers-color-scheme`. |
+| `mode` | `'light' \| 'dark'` | — | Unset: dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode. |
 | `alternating` | `boolean` | `true` | Zebra rows. |
 | `noHover` | `boolean` | `false` | |
 | `borderRow` | `boolean` | `true` | |
@@ -425,7 +426,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `updateTotalItems` | `(rows: T[])` | Rows after search / filter / sort changed. |
 | `update:hasHorizontalOverflow` | `(value: boolean)` | Overflow state changed. Read-only: listen, do not `v-model`. |
 
-Payload rows are copies: compare by your id, not by object identity.
+Payload rows may be copies: compare by your id, not by object identity.
 
 ## Slots
 
@@ -525,13 +526,14 @@ Types: `DataTableProps<T>`, `DataTableInstance`, `DataTableSlots<T>`, `DataTable
    does not emit on mount (make the first request yourself); `rowsItems` must include
    `serverOptions.rowsPerPage`; sorting keeps the current page; `searchValue` / `filterOptions` are
    ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.
-6. **Selection is never cleared by the table.** Clear `itemsSelected` yourself after a batch action,
-   or on page change if selection should be per page (server-side mode).
+6. **Selection is not cleared on page change, search or reload.** Clear `itemsSelected` yourself after
+   a batch action, or on page change if selection should be per page (server-side mode). In server-side
+   mode the header checkbox replaces the whole selection, including rows from other pages.
 7. **`item-{value}` slot props are the row**, not `{ item }`: `#item-name="row"` → `row.name`.
    The generic `item` slot is the one with `{ column, item }`.
 8. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
    `click-row-to-select` or `click-row-to-expand`.
-9. **Event payloads are copies.** Find the original row by id.
+9. **Rows in event payloads may be copies.** Find the original row by id.
 10. **`updateSort` does not fire in server-side mode**; watch `serverOptions` instead.
 11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
 

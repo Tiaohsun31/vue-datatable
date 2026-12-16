@@ -1,6 +1,6 @@
 # Filter Options（`filterOptions`）
 
-透過 `filterOptions` prop 傳入篩選條件陣列。可直接寫物件（簡單方式），或用 `createFilter` 取得具型別的 `FilterOption`。
+透過 `filterOptions` prop 傳入篩選條件陣列，**全部符合**的列才會顯示。只在 client 模式有效，server 模式請把條件送到 API。可直接寫物件（簡單方式），或用 `createFilter` 取得具型別的 `FilterOption`。
 
 ```typescript
 import { createFilter } from '@tiaohsun/vue-datatable'

@@ -149,7 +149,10 @@ Customize the pagination section.
     updatePage,
   }"
 >
-  <CustomPagination v-bind="props" />
+  <button :disabled="isFirstPage" @click="prevPage">Prev</button>
+  <button :disabled="currentPaginationNumber === 1" @click="updatePage(1)">First</button>
+  {{ currentPaginationNumber }} / {{ maxPaginationNumber }}
+  <button :disabled="isLastPage" @click="nextPage">Next</button>
 </template>
 ```
 

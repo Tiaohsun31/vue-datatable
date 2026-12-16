@@ -14,7 +14,7 @@
 | [api/theme.md](api/theme.md) | 主題、深淺模式、CSS 變數 |
 | [api/i18n.md](api/i18n.md) | 語系 |
 | [api/itemKey.md](api/itemKey.md) | 列識別 |
-| [ROADMAP.md](ROADMAP.md) | 後續增強與功能構想（README 有連結；不隨 npm 出貨） |
+| [ROADMAP.md](ROADMAP.md) | 還沒排程的增強與功能構想、v4 候選（README 有連結；不隨 npm 出貨） |
 
 `api/` 底下的檔案改名或搬動，等同改變使用者文件的網址，README 與 `api/reference.md` 的連結要一起改。
 
@@ -22,8 +22,8 @@
 
 | 資料夾 / 檔案 | 內容 | 目前文件 |
 | --- | --- | --- |
-| [plans/](plans/README.md) | 計畫書（多 session 工作、公開 API 變更） | [v3-refactor.md](plans/v3-refactor.md)（現行） |
-| [decisions/](decisions/) | 不屬於單一計畫的決策（方向、選型、暫緩） | [project-direction.md](decisions/project-direction.md) |
+| [plans/](plans/README.md) | 計畫書：各功能目前的規則與決策理由。**修改功能或推翻決策前先讀**；調整的做法與判斷依據見該索引〈調整計畫書〉 | [v3-refactor.md](plans/v3-refactor.md)（現行） |
+| [decisions/](decisions/) | 不屬於單一計畫的決策（方向、選型、暫緩） | [project-direction.md](decisions/project-direction.md)（現行；含目前進度） |
 | [guides/](guides/) | 開發時查的操作手冊 | [verification.md](guides/verification.md)、[release.md](guides/release.md)、[agent-experiment.md](guides/agent-experiment.md) |
 | `verifications/` | 只在多 session 實作期間存在，收尾時收斂進計畫書後刪除 | — |
-| [todo.md](todo.md) | 不適合當下處理的缺陷與待改項目 | — |
+| [todo.md](todo.md) | 還沒處理的缺陷與待改項目，處理完就移除 | — |
