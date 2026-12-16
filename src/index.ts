@@ -1,14 +1,15 @@
 import './styles/theme.css'
 import type { App, Component, ComponentOptions, ComponentPublicInstance } from 'vue'
-import type { DataTableInstance, DataTableProps } from './types/public'
+
 import DataTableComponent from './core/DataTable.vue'
+import type { DataTableInstance, DataTableProps } from './types/public'
 export { createFilter } from './utils/filter'
 export { locales } from './i18n'
 
 // 導出插件安裝函數
 export const install = (app: App) => {
-    // 泛型元件的型別是函式簽章，與 app.component 的 Component 參數不相容；執行時就是元件本身
-    app.component('DataTable', DataTableComponent as unknown as Component)
+	// 泛型元件的型別是函式簽章，與 app.component 的 Component 參數不相容；執行時就是元件本身
+	app.component('DataTable', DataTableComponent as unknown as Component)
 }
 
 /**
@@ -17,10 +18,9 @@ export const install = (app: App) => {
  * - 抽象建構子：讓既有的 `InstanceType<typeof DataTable>` 仍取得實例型別。用 `abstract new`
  *   而非 `new`，是因為 vue-tsc 看到一般建構子會改走 DefineComponent 路徑，模板就推導不出列型別 T。
  */
-type DataTableComponentType = typeof DataTableComponent
-    & ComponentOptions
-    & (abstract new () => ComponentPublicInstance<DataTableProps> & Omit<DataTableInstance, 'props'>)
-    & { install: typeof install }
+type DataTableComponentType = typeof DataTableComponent &
+	ComponentOptions &
+	(abstract new () => ComponentPublicInstance<DataTableProps> & Omit<DataTableInstance, 'props'>) & { install: typeof install }
 
 // 導出組件本身：保留泛型簽章（<DataTable :items="users"> 推導列型別），並掛上 install
 const DataTable = Object.assign(DataTableComponent, { install }) as DataTableComponentType
@@ -28,59 +28,58 @@ export default DataTable
 
 // 導出類型
 export type {
-    // 核心類型
-    DataTableProps,
-    DataTableInstance,
+	// 核心類型
+	DataTableProps,
+	DataTableInstance,
 
-    // 主題相關
-    TailwindColor,
+	// 主題相關
+	TailwindColor,
 
-    // i18n
-    DataTableLocale,
-    LocaleName,
+	// i18n
+	DataTableLocale,
+	LocaleName,
 
-    // 資料相關類型
-    Item,
-    Header,
-    ServerOptions,
+	// 資料相關類型
+	Item,
+	Header,
+	ServerOptions,
 
-    // 功能相關類型
-    SortType,
-    FilterOption,
-    TextDirection,
+	// 功能相關類型
+	SortType,
+	FilterOption,
+	TextDirection,
 
-    // 功能性類型
-    HeaderItemClassNameFunction,
-    BodyRowClassNameFunction,
-    BodyItemClassNameFunction,
-    BodyRowDisabledFunction,
+	// 功能性類型
+	HeaderItemClassNameFunction,
+	BodyRowClassNameFunction,
+	BodyItemClassNameFunction,
+	BodyRowDisabledFunction,
 
-    // 分頁資訊（pagination slot / 事件處理用）
-    PaginationInfo,
+	// 分頁資訊（pagination slot / 事件處理用）
+	PaginationInfo,
 
-    // 過濾器相關類型
-    NumberFilterOption,
-    StringFilterOption,
-    ArrayFilterOption,
-    CustomFilterOption,
-    SimpleFilterOption,
+	// 過濾器相關類型
+	NumberFilterOption,
+	StringFilterOption,
+	ArrayFilterOption,
+	CustomFilterOption,
+	SimpleFilterOption,
 
-    // 事件相關類型
-    ClickRowArgument,
-    UpdateSortArgument
+	// 事件相關類型
+	ClickRowArgument,
+	UpdateSortArgument,
 } from './types/public'
 
 // 插槽型別（供外部標註）
 export type {
-    DataTableSlots,
-    DataTableSlotFunctions,
-    FooterSlotProps,
-    FooterContentSlotProps,
-    FooterPaginationSlotProps,
-    FooterPaginationInfoSlotProps,
-    FooterRowsPerPageSlotProps,
+	DataTableSlots,
+	DataTableSlotFunctions,
+	FooterSlotProps,
+	FooterContentSlotProps,
+	FooterPaginationSlotProps,
+	FooterPaginationInfoSlotProps,
+	FooterRowsPerPageSlotProps,
 } from './types/slot'
 
 // 事件型別；update:serverOptions 事件 payload 型別
 export type { DataTableEmits, ServerOptionsComputed } from './types/internal'
-

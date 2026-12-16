@@ -1,91 +1,91 @@
 @import './components.css';
 
 :root {
-    /* ===== 共用設計基元（@tiaohsun/vue-* 家族共用層） =====
+	/* ===== 共用設計基元（@tiaohsun/vue-* 家族共用層） =====
        設一次即可整組調整（含姊妹套件 vue-datepicker 等）；各元件 token 引用這層。 */
-    --tia-theme-primary: oklch(58.5% 0.233 277.117);
-    /* 家族預設主色：indigo */
-    --tia-text-xs: 0.75rem;
-    --tia-text-sm: 0.875rem;
-    --tia-leading-sm: 1.25rem;
-    --tia-space-1: 0.25rem;
-    --tia-space-1_5: 0.375rem;
-    --tia-space-2: 0.5rem;
-    --tia-space-3: 0.75rem;
-    --tia-space-4: 1rem;
-    --tia-radius-sm: 0.125rem;
-    --tia-radius: 0.375rem;
-    --tia-radius-full: 9999px;
-    --tia-font-medium: 500;
-    --tia-font-semibold: 600;
+	--tia-theme-primary: oklch(58.5% 0.233 277.117);
+	/* 家族預設主色：indigo */
+	--tia-text-xs: 0.75rem;
+	--tia-text-sm: 0.875rem;
+	--tia-leading-sm: 1.25rem;
+	--tia-space-1: 0.25rem;
+	--tia-space-1_5: 0.375rem;
+	--tia-space-2: 0.5rem;
+	--tia-space-3: 0.75rem;
+	--tia-space-4: 1rem;
+	--tia-radius-sm: 0.125rem;
+	--tia-radius: 0.375rem;
+	--tia-radius-full: 9999px;
+	--tia-font-medium: 500;
+	--tia-font-semibold: 600;
 
-    /* ===== 本元件設計 token：引用共用基元，帶字面 fallback（單獨安裝也可運作） =====
+	/* ===== 本元件設計 token：引用共用基元，帶字面 fallback（單獨安裝也可運作） =====
        要只調整本元件、不動家族層時，覆寫這些 --vdt-* 即可。 */
-    --vdt-text-xs: var(--tia-text-xs, 0.75rem);
-    --vdt-text-sm: var(--tia-text-sm, 0.875rem);
-    --vdt-leading-sm: var(--tia-leading-sm, 1.25rem);
-    --vdt-space-1: var(--tia-space-1, 0.25rem);
-    --vdt-space-1_5: var(--tia-space-1_5, 0.375rem);
-    --vdt-space-2: var(--tia-space-2, 0.5rem);
-    --vdt-space-3: var(--tia-space-3, 0.75rem);
-    --vdt-space-4: var(--tia-space-4, 1rem);
-    --vdt-radius-sm: var(--tia-radius-sm, 0.125rem);
-    --vdt-radius: var(--tia-radius, 0.375rem);
-    --vdt-radius-full: var(--tia-radius-full, 9999px);
-    --vdt-font-medium: var(--tia-font-medium, 500);
-    --vdt-font-semibold: var(--tia-font-semibold, 600);
+	--vdt-text-xs: var(--tia-text-xs, 0.75rem);
+	--vdt-text-sm: var(--tia-text-sm, 0.875rem);
+	--vdt-leading-sm: var(--tia-leading-sm, 1.25rem);
+	--vdt-space-1: var(--tia-space-1, 0.25rem);
+	--vdt-space-1_5: var(--tia-space-1_5, 0.375rem);
+	--vdt-space-2: var(--tia-space-2, 0.5rem);
+	--vdt-space-3: var(--tia-space-3, 0.75rem);
+	--vdt-space-4: var(--tia-space-4, 1rem);
+	--vdt-radius-sm: var(--tia-radius-sm, 0.125rem);
+	--vdt-radius: var(--tia-radius, 0.375rem);
+	--vdt-radius-full: var(--tia-radius-full, 9999px);
+	--vdt-font-medium: var(--tia-font-medium, 500);
+	--vdt-font-semibold: var(--tia-font-semibold, 600);
 
-    /* ===== 主題主色：預設引用共用基元；指定 theme prop 時由 useTheme 以 inline style 覆蓋（per-instance） ===== */
-    --color-vdt-primary: var(--tia-theme-primary, oklch(58.5% 0.233 277.117));
-    /* indigo 預設 */
+	/* ===== 主題主色：預設引用共用基元；指定 theme prop 時由 useTheme 以 inline style 覆蓋（per-instance） ===== */
+	--color-vdt-primary: var(--tia-theme-primary, oklch(58.5% 0.233 277.117));
+	/* indigo 預設 */
 
-    /* 由主色衍生的狀態色（-hover/-strong/-subtle/-border/-ring）改宣告在元件 wrapper（見下方 .vdt-table-wrapper），
+	/* 由主色衍生的狀態色（-hover/-strong/-subtle/-border/-ring）改宣告在元件 wrapper（見下方 .vdt-table-wrapper），
        才能依各實例有效的 --color-vdt-primary（theme prop 的 inline 覆蓋）重新代換；
        若放在 :root，var(--color-vdt-primary) 會在 :root 以家族色代換完、子層只繼承結果，
        導致 per-instance theme 無法驅動衍生色（ring/subtle 等）。 */
-    --color-vdt-on-primary: white;
+	--color-vdt-on-primary: white;
 
-    /* ===== 中性語義色 - 淺色模式（自包含，不依賴外部 Tailwind 變數） ===== */
-    --color-vdt-light-surface: white;
-    --color-vdt-light-surface-secondary: oklch(98.5% 0.002 247.839);
-    --color-vdt-light-surface-elevated: white;
-    --color-vdt-light-content: oklch(21% 0.034 264.665);
-    --color-vdt-light-content-secondary: oklch(37.2% 0.044 257.287);
-    --color-vdt-light-content-muted: oklch(55.4% 0.046 257.417);
-    --color-vdt-light-outline: oklch(92.8% 0.006 264.531);
-    --color-vdt-light-outline-strong: oklch(75.2% 0.01 258.338);
-    --color-vdt-light-outline-stronger: oklch(65.7% 0.022 261.325);
-    --color-vdt-light-interactive-hover: oklch(96.7% 0.003 264.542);
-    --color-vdt-light-interactive-active: oklch(87.2% 0.01 258.338);
+	/* ===== 中性語義色 - 淺色模式（自包含，不依賴外部 Tailwind 變數） ===== */
+	--color-vdt-light-surface: white;
+	--color-vdt-light-surface-secondary: oklch(98.5% 0.002 247.839);
+	--color-vdt-light-surface-elevated: white;
+	--color-vdt-light-content: oklch(21% 0.034 264.665);
+	--color-vdt-light-content-secondary: oklch(37.2% 0.044 257.287);
+	--color-vdt-light-content-muted: oklch(55.4% 0.046 257.417);
+	--color-vdt-light-outline: oklch(92.8% 0.006 264.531);
+	--color-vdt-light-outline-strong: oklch(75.2% 0.01 258.338);
+	--color-vdt-light-outline-stronger: oklch(65.7% 0.022 261.325);
+	--color-vdt-light-interactive-hover: oklch(96.7% 0.003 264.542);
+	--color-vdt-light-interactive-active: oklch(87.2% 0.01 258.338);
 
-    /* ===== 中性語義色 - 深色模式 ===== */
-    --color-vdt-dark-surface: oklch(20% 0.034 264.665);
-    --color-vdt-dark-surface-secondary: oklch(25% 0.033 256.848);
-    --color-vdt-dark-surface-elevated: oklch(32% 0.033 256.848);
-    --color-vdt-dark-content: oklch(96.7% 0.003 264.542);
-    --color-vdt-dark-content-secondary: oklch(87.2% 0.01 258.338);
-    --color-vdt-dark-content-muted: oklch(87.2% 0.01 258.338);
-    --color-vdt-dark-outline: oklch(45.3% 0.034 259.733);
-    --color-vdt-dark-outline-strong: oklch(52.6% 0.03 256.802);
-    --color-vdt-dark-outline-stronger: oklch(66.1% 0.027 264.364);
-    --color-vdt-dark-interactive-hover: oklch(35.3% 0.034 259.733);
-    --color-vdt-dark-interactive-active: oklch(44.6% 0.03 256.802);
+	/* ===== 中性語義色 - 深色模式 ===== */
+	--color-vdt-dark-surface: oklch(20% 0.034 264.665);
+	--color-vdt-dark-surface-secondary: oklch(25% 0.033 256.848);
+	--color-vdt-dark-surface-elevated: oklch(32% 0.033 256.848);
+	--color-vdt-dark-content: oklch(96.7% 0.003 264.542);
+	--color-vdt-dark-content-secondary: oklch(87.2% 0.01 258.338);
+	--color-vdt-dark-content-muted: oklch(87.2% 0.01 258.338);
+	--color-vdt-dark-outline: oklch(45.3% 0.034 259.733);
+	--color-vdt-dark-outline-strong: oklch(52.6% 0.03 256.802);
+	--color-vdt-dark-outline-stronger: oklch(66.1% 0.027 264.364);
+	--color-vdt-dark-interactive-hover: oklch(35.3% 0.034 259.733);
+	--color-vdt-dark-interactive-active: oklch(44.6% 0.03 256.802);
 
-    /* ===== 套用：預設淺色 ===== */
-    --color-vdt-surface: var(--color-vdt-light-surface);
-    --color-vdt-surface-secondary: var(--color-vdt-light-surface-secondary);
-    --color-vdt-surface-elevated: var(--color-vdt-light-surface-elevated);
-    --color-vdt-content: var(--color-vdt-light-content);
-    --color-vdt-content-secondary: var(--color-vdt-light-content-secondary);
-    --color-vdt-content-muted: var(--color-vdt-light-content-muted);
-    --color-vdt-outline: var(--color-vdt-light-outline);
-    --color-vdt-outline-strong: var(--color-vdt-light-outline-strong);
-    --color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
-    --color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
-    --color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
+	/* ===== 套用：預設淺色 ===== */
+	--color-vdt-surface: var(--color-vdt-light-surface);
+	--color-vdt-surface-secondary: var(--color-vdt-light-surface-secondary);
+	--color-vdt-surface-elevated: var(--color-vdt-light-surface-elevated);
+	--color-vdt-content: var(--color-vdt-light-content);
+	--color-vdt-content-secondary: var(--color-vdt-light-content-secondary);
+	--color-vdt-content-muted: var(--color-vdt-light-content-muted);
+	--color-vdt-outline: var(--color-vdt-light-outline);
+	--color-vdt-outline-strong: var(--color-vdt-light-outline-strong);
+	--color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
+	--color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
+	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
 
-    /* 狀態色 */
-    --color-vdt-error: oklch(63.7% 0.237 25.331);
+	/* 狀態色 */
+	--color-vdt-error: oklch(63.7% 0.237 25.331);
 }
 
 /* ===== 主色衍生狀態：宣告在元件根，依各實例有效的 --color-vdt-primary 重新衍生 =====
@@ -93,61 +93,61 @@
    未指定時 wrapper 繼承 :root 的 --color-vdt-primary（家族 --tia-theme-primary）。
    兩種情況下，下列 color-mix 都在 wrapper 重新代換 → per-instance theme 與家族換色皆生效。 */
 .vdt-table-wrapper {
-    --color-vdt-primary-hover: color-mix(in oklch, var(--color-vdt-primary), black 12%);
-    --color-vdt-primary-strong: color-mix(in oklch, var(--color-vdt-primary), black 26%);
-    --color-vdt-primary-subtle: color-mix(in oklch, var(--color-vdt-primary), var(--color-vdt-surface) 88%);
-    --color-vdt-primary-border: color-mix(in oklch, var(--color-vdt-primary), var(--color-vdt-surface) 55%);
-    --color-vdt-primary-ring: color-mix(in oklch, var(--color-vdt-primary), transparent 50%);
+	--color-vdt-primary-hover: color-mix(in oklch, var(--color-vdt-primary), black 12%);
+	--color-vdt-primary-strong: color-mix(in oklch, var(--color-vdt-primary), black 26%);
+	--color-vdt-primary-subtle: color-mix(in oklch, var(--color-vdt-primary), var(--color-vdt-surface) 88%);
+	--color-vdt-primary-border: color-mix(in oklch, var(--color-vdt-primary), var(--color-vdt-surface) 55%);
+	--color-vdt-primary-ring: color-mix(in oklch, var(--color-vdt-primary), transparent 50%);
 }
 
 /* 深色模式：明確指定 data-vdt-mode="dark"，或頁面全域 .dark */
 .dark,
-[data-vdt-mode="dark"],
-[data-tia-mode="dark"] {
-    --color-vdt-surface: var(--color-vdt-dark-surface);
-    --color-vdt-surface-secondary: var(--color-vdt-dark-surface-secondary);
-    --color-vdt-surface-elevated: var(--color-vdt-dark-surface-elevated);
-    --color-vdt-content: var(--color-vdt-dark-content);
-    --color-vdt-content-secondary: var(--color-vdt-dark-content-secondary);
-    --color-vdt-content-muted: var(--color-vdt-dark-content-muted);
-    --color-vdt-outline: var(--color-vdt-dark-outline);
-    --color-vdt-outline-strong: var(--color-vdt-dark-outline-strong);
-    --color-vdt-outline-stronger: var(--color-vdt-dark-outline-stronger);
-    --color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
-    --color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
+[data-vdt-mode='dark'],
+[data-tia-mode='dark'] {
+	--color-vdt-surface: var(--color-vdt-dark-surface);
+	--color-vdt-surface-secondary: var(--color-vdt-dark-surface-secondary);
+	--color-vdt-surface-elevated: var(--color-vdt-dark-surface-elevated);
+	--color-vdt-content: var(--color-vdt-dark-content);
+	--color-vdt-content-secondary: var(--color-vdt-dark-content-secondary);
+	--color-vdt-content-muted: var(--color-vdt-dark-content-muted);
+	--color-vdt-outline: var(--color-vdt-dark-outline);
+	--color-vdt-outline-strong: var(--color-vdt-dark-outline-strong);
+	--color-vdt-outline-stronger: var(--color-vdt-dark-outline-stronger);
+	--color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
+	--color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
 }
 
 /* 明確指定 data-vdt-mode="light"：強制淺色（可覆蓋頁面全域 .dark） */
-[data-vdt-mode="light"],
-[data-tia-mode="light"] {
-    --color-vdt-surface: var(--color-vdt-light-surface);
-    --color-vdt-surface-secondary: var(--color-vdt-light-surface-secondary);
-    --color-vdt-surface-elevated: var(--color-vdt-light-surface-elevated);
-    --color-vdt-content: var(--color-vdt-light-content);
-    --color-vdt-content-secondary: var(--color-vdt-light-content-secondary);
-    --color-vdt-content-muted: var(--color-vdt-light-content-muted);
-    --color-vdt-outline: var(--color-vdt-light-outline);
-    --color-vdt-outline-strong: var(--color-vdt-light-outline-strong);
-    --color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
-    --color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
-    --color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
+[data-vdt-mode='light'],
+[data-tia-mode='light'] {
+	--color-vdt-surface: var(--color-vdt-light-surface);
+	--color-vdt-surface-secondary: var(--color-vdt-light-surface-secondary);
+	--color-vdt-surface-elevated: var(--color-vdt-light-surface-elevated);
+	--color-vdt-content: var(--color-vdt-light-content);
+	--color-vdt-content-secondary: var(--color-vdt-light-content-secondary);
+	--color-vdt-content-muted: var(--color-vdt-light-content-muted);
+	--color-vdt-outline: var(--color-vdt-light-outline);
+	--color-vdt-outline-strong: var(--color-vdt-light-outline-strong);
+	--color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
+	--color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
+	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
 }
 
 /* 自動模式：未明確指定 mode 時跟隨系統偏好（明確 light 可退出） */
 @media (prefers-color-scheme: dark) {
-    .vdt-table-wrapper:not([data-vdt-mode="light"]):not([data-tia-mode="light"]) {
-        --color-vdt-surface: var(--color-vdt-dark-surface);
-        --color-vdt-surface-secondary: var(--color-vdt-dark-surface-secondary);
-        --color-vdt-surface-elevated: var(--color-vdt-dark-surface-elevated);
-        --color-vdt-content: var(--color-vdt-dark-content);
-        --color-vdt-content-secondary: var(--color-vdt-dark-content-secondary);
-        --color-vdt-content-muted: var(--color-vdt-dark-content-muted);
-        --color-vdt-outline: var(--color-vdt-dark-outline);
-        --color-vdt-outline-strong: var(--color-vdt-dark-outline-strong);
-        --color-vdt-outline-stronger: var(--color-vdt-dark-outline-stronger);
-        --color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
-        --color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
-    }
+	.vdt-table-wrapper:not([data-vdt-mode='light']):not([data-tia-mode='light']) {
+		--color-vdt-surface: var(--color-vdt-dark-surface);
+		--color-vdt-surface-secondary: var(--color-vdt-dark-surface-secondary);
+		--color-vdt-surface-elevated: var(--color-vdt-dark-surface-elevated);
+		--color-vdt-content: var(--color-vdt-dark-content);
+		--color-vdt-content-secondary: var(--color-vdt-dark-content-secondary);
+		--color-vdt-content-muted: var(--color-vdt-dark-content-muted);
+		--color-vdt-outline: var(--color-vdt-dark-outline);
+		--color-vdt-outline-strong: var(--color-vdt-dark-outline-strong);
+		--color-vdt-outline-stronger: var(--color-vdt-dark-outline-stronger);
+		--color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
+		--color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
+	}
 }
 
 /*
@@ -155,12 +155,11 @@
   維持與舊版一致的外觀。
 */
 @layer base {
-
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-vdt-outline, currentcolor);
-    }
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--color-vdt-outline, currentcolor);
+	}
 }
