@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { getItemKey, getRowRenderKey, omitUiFields } from '../itemKey'
+import { getItemKey, getRowRenderKey, omitUiFields } from '@/utils/itemKey'
 
 describe('omitUiFields', () => {
 	it('removes checkbox/index without mutating the input', () => {

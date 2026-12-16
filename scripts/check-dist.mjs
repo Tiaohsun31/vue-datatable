@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from 'node:fs'
 
 const sources = readdirSync('src', { recursive: true })
 	.map((path) => path.replaceAll('\\', '/'))
-	.filter((path) => /\.(ts|vue)$/.test(path) && !path.endsWith('.d.ts') && !path.includes('__tests__/'))
+	.filter((path) => /\.(ts|vue)$/.test(path) && !path.endsWith('.d.ts'))
 
 const expected = [
 	'dist/index.js',

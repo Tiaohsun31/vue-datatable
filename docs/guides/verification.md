@@ -65,7 +65,7 @@ node_modules/.bin/vue-tsc -p tsconfig.app.json --noEmit
 
 ### 3a. 打包產物冒煙測試
 
-暫時在 `src/__tests__/` 放一個測試，直接 import `../../dist/index.js` 掛載並操作（排序、勾選、slot props），跑完刪除。用來確認 build 後的 props 宣告與行為和原始碼一致。
+暫時在 `tests/units/` 放一個測試，直接 import `../../dist/index.js` 掛載並操作（排序、勾選、slot props），跑完刪除。用來確認 build 後的 props 宣告與行為和原始碼一致。
 
 ### 3b. props 的執行期型別
 

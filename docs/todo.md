@@ -79,3 +79,10 @@
 - 位置：`src/index.ts`、`tsconfig.build.json`。
 - 建議：build 後從 `dist/index.d.ts` 移除該行，或把 CSS 的 import 移到只供 vite 使用的進入點。
 - 暫時繞過：開啟 `skipLibCheck`，或宣告 `declare module '*.css'`。
+
+## 兩個內部元件以 @/ 匯入，別名留在發布的型別檔
+
+- 發現：2026-12-16，測試搬移 session（檢查 build 產物確認）
+- 問題：`TableHeader.vue` 與 `TableHeaderCell.vue` 用 `@/types/…` 匯入型別，`@/` 原樣留在 `dist/components/table/*.d.ts`，使用端無法解析。從 `dist/index.d.ts` 不會載入這兩個檔案，所以目前不影響使用端；日後若有公開型別引用它們就會出錯。
+- 位置：`src/components/table/TableHeader.vue`、`src/components/table/TableHeaderCell.vue`。
+- 建議：改成相對路徑，並在 `scripts/check-dist.mjs` 檢查 `dist` 的 `.d.ts` 不含 `@/`。

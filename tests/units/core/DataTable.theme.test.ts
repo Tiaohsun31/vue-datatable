@@ -4,8 +4,8 @@ import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
 
-import TableFooter from '../components/table/TableFooter.vue'
-import DataTable from '../core/DataTable.vue'
+import TableFooter from '@/components/table/TableFooter.vue'
+import DataTable from '@/core/DataTable.vue'
 
 const mountTable = (props: Record<string, unknown> = {}) =>
 	mount(DataTable, { props: { headers: [{ text: 'Name', value: 'name' }], items: [], ...props } })

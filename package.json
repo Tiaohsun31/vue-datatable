@@ -62,7 +62,7 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build --force",
     "lint": "oxlint .",
-    "format": "oxfmt src/",
+    "format": "oxfmt src/ tests/",
     "prepack": "node scripts/check-dist.mjs",
     "prepublishOnly": "npm run build"
   },

@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 
-import { getHorizontalScrollState } from '../composables/useHorizontalScroll'
-import DataTable from '../core/DataTable.vue'
+import { getHorizontalScrollState } from '@/composables/useHorizontalScroll'
+import DataTable from '@/core/DataTable.vue'
 
 // jsdom 沒有版面資訊：mock ResizeObserver，並在容器實例上 stub 捲動尺寸
 class MockResizeObserver {

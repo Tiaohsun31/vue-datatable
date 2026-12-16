@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
 
-import DataTable from '../core/DataTable.vue'
+import DataTable from '@/core/DataTable.vue'
 
 const headers = [
 	{ text: 'Name', value: 'name', sortable: true },

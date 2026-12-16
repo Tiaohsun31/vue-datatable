@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { resolvePrimaryColor } from '../useTheme'
+import { resolvePrimaryColor } from '@/composables/useTheme'
 
 describe('resolvePrimaryColor', () => {
 	it('maps a tailwind color name to its oklch base value', () => {

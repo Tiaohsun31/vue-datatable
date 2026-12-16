@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
 
-import DataTable from '../core/DataTable.vue'
+import DataTable from '@/core/DataTable.vue'
 
 const headers = [{ text: 'Name', value: 'name' }]
 const items = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: `row-${i + 1}` }))
