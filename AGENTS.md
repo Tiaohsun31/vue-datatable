@@ -119,13 +119,15 @@ docs/               分類與索引見 docs/README.md
 ## 建置與發布
 
 - 套件管理器用 **pnpm**（`pnpm-lock.yaml`）。
+- `vue` 同時列在 devDependencies（開發與測試跟著最新 3.5.x）與 peerDependencies（`^3.5.0`，對使用端的承諾）；升級 devDependencies 時一併更新。
+- **TypeScript 維持 6.x**：TS 7 原生版不提供 vue-tsc 需要的 JS API。升級前先確認 vue-tsc 支援。
 - scripts：
   - `pnpm dev`：playground（Claude Code 用 `.claude/launch.json` 的 `playground` 預覽）。
   - `pnpm test:unit`：vitest + jsdom（預設 watch；agent 執行請用 `pnpm test:unit --run`）。
   - `pnpm type-check`：`vue-tsc --build --force`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
-  - `pnpm lint`：`eslint . --fix`（**會直接改檔**，跑完檢查 diff）。`pnpm format` 只格式化 `src/`（prettier：無分號、單引號、寬 100）。
+  - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt src/`（設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。
-- 改完至少跑 `pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。各種驗證的做法（型別探針、打包後探針、執行期 props 檢查、playground 清單）見 [docs/guides/verification.md](docs/guides/verification.md)。
+- 改完至少跑 `pnpm format`、`pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`；動到公開型別或建置設定時再跑 `pnpm build` 確認 `dist/` 輸出。各種驗證的做法（型別探針、打包後探針、執行期 props 檢查、playground 清單）見 [docs/guides/verification.md](docs/guides/verification.md)。
 - 修 bug 先寫重現的測試；測試放對應目錄的 `__tests__/`。
 - **改到 UI、CSS 或瀏覽器行為時，在 playground 實機確認**（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
 - `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。

@@ -24,7 +24,7 @@ export default defineConfig({
             fileName: (format) => `index.${format === 'es' ? 'js' : 'umd.cjs'}`
         },
         rollupOptions: {
-            external: ['vue', 'tailwindcss'],
+            external: ['vue'],
             output: {
                 globals: {
                     vue: 'Vue'
@@ -39,13 +39,7 @@ export default defineConfig({
         },
     },
     server: {
+        // 開放區網連線：手機實機確認窄寬度版面用
         host: true,
-        proxy: {
-            '/api': {
-                target: 'https://localhost:7183',
-                changeOrigin: true,
-                secure: false,
-            },
-        }
     }
 })

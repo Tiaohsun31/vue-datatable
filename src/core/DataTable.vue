@@ -308,7 +308,7 @@ const isServerSideMode = computed((): boolean => serverOptions.value !== null);
 // i18n：合併內建語系 + localeOverrides + 既有個別 message props（後者優先序最高，向後相容）
 const messages = computed<DataTableLocale>(() => {
     const base = locales[props.locale] ?? locales[defaultLocale];
-    const result: DataTableLocale = { ...base, ...(props.localeOverrides ?? {}) };
+    const result: DataTableLocale = { ...base, ...props.localeOverrides };
     if (props.rowsPerPageMessage !== undefined) result.rowsPerPageMessage = props.rowsPerPageMessage;
     if (props.rowsOfPageSeparatorMessage !== undefined) result.rowsOfPageSeparatorMessage = props.rowsOfPageSeparatorMessage;
     if (props.emptyMessage !== undefined) result.emptyMessage = props.emptyMessage;

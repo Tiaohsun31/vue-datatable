@@ -5,7 +5,8 @@
 ## 1. 自動檢查（每次）
 
 ```powershell
-pnpm lint            # 會直接改檔，跑完看 git diff
+pnpm format          # oxfmt，會改寫 src/ 的格式
+pnpm lint            # oxlint，只報告
 pnpm test:unit --run
 pnpm type-check
 ```
