@@ -42,6 +42,7 @@ src/
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
   **/__tests__/     vitest 單元測試（jsdom），與被測程式放在一起，不進 build
+scripts/            建置用腳本：check-dist.mjs 在打包前檢查 dist 是否缺檔（prepack）；不隨 npm 發布
 playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布
 docs/               分類與索引見 docs/README.md
   api/              使用者 API 文件（README 連結進來，隨 npm 出貨）；reference.md 是完整 API 參考

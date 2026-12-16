@@ -17,7 +17,8 @@
 5. 自動檢查全過：`pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`、`pnpm build`。
 6. [驗證手冊](verification.md) 第 2b 節「打包後探針」與 3a「打包產物冒煙測試」通過。
 7. `npm pack --dry-run` 的檔案清單：含 `dist/`（`index.js`、`index.umd.cjs`、`vue-datatable.css`、逐檔 `.d.ts`，含 `types/internal.d.ts`）、`docs/api/`、`CHANGELOG.md`、README、LICENSE；不含測試、playground、`.d.ts.map`。
-8. 取得使用者同意後：`npm publish`（`prepublishOnly` 會自動 build），在 `main` 打 tag `vX.Y.Z` 並 push。
+8. 取得使用者同意後，發布**第 6 步驗證過的同一個打包檔**：`npm publish <路徑>/tiaohsun-vue-datatable-x.y.z.tgz`。不要在 repo 內直接執行 `npm publish`：它會重新 build 再打包，發布的就不是驗證過的內容（3.2.1 以這種方式發布，少了 14 個型別檔而沒有被發現）。npm 要求雙重驗證，這一步由使用者執行；同一時間不要執行其他 build。
+9. 打 tag 前，下載 npm 上的套件核對：`npm view @tiaohsun/vue-datatable@x.y.z dist.shasum` 要與打包檔的 `shasum` 相同（發布後可能要等幾分鐘才查得到）。相同才在 `main` 打 tag `vX.Y.Z` 並 push。
 
 ## 發布後
 
