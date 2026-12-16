@@ -51,6 +51,6 @@
 ## server 模式的表頭全選會覆蓋其他頁的選取
 
 - 發現：2026-12-16，同上（暫時測試確認）
-- 問題：server 模式只有當頁資料，表頭全選直接以當頁列取代整個 `itemsSelected`，先前在其他頁選的列會消失；取消全選同樣清空全部。`docs/api/reference.md` 只寫「選取所有頁」，沒有說明 server 模式。
+- 問題：server 模式只有當頁資料，表頭全選直接以當頁列取代整個 `itemsSelected`，先前在其他頁選的列會消失；取消全選同樣清空全部。`docs/api/reference.md`（3.2.0）已寫明全選只選本頁，但也寫「其他頁的列會保持選取，直到使用端自己清除」與 Pitfalls 第 6 點「Selection is never cleared by the table」，與此行為不符。
 - 位置：`src/composables/useTotalItems.ts` 的 `toggleSelectAll`。
-- 建議：先決定預期行為（合併當頁／維持取代）。改變屬於既有預設行為的調整；維持現狀則補文件。
+- 建議：先決定預期行為（合併當頁／維持取代）。改變屬於既有預設行為的調整；維持現狀則修正上述文件。`DataTable.serverMode.test.ts` 的全選測試從空的選取開始，沒有涵蓋這個情況，要一併補上。
