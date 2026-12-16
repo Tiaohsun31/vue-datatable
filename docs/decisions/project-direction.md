@@ -1,5 +1,7 @@
 # 專案方向：精修 3.x，以實驗決定是否重構 v4
 
+> **接手這條工作線的 session 先讀〈目前進度與下一步〉**（文末），再依需要讀其他章節。
+
 > 決定日期：2026-12-15（3.2.0 之前的討論 session）
 > 狀態：現行
 
@@ -56,3 +58,34 @@ AI coding agent 普及後，即使專案已安裝本套件，agent 仍常自己�
 - C 仍常用錯 API → API 本身難用，v4 的重新設計有充分理由；錯誤類型就是 v4 計畫書的輸入。
 
 實驗結果寫回本文件（新增〈實驗結果〉一節），再開 v4 的規劃 session。
+
+## 目前進度與下一步
+
+> 狀態改變時更新本節（日期 + 一句話），不要另開進度文件。最後更新：2026-12-16。
+
+| 項目 | 狀態 | 位置 / 依據 |
+| --- | --- | --- |
+| 3.2.0（泛型、出貨 API 參考、7 個缺陷修正） | 已合併到本機 `main`，**未 push、未打 tag、未發布**（npm `latest` 仍是 3.1.0） | commit `9ec2aea`；[CHANGELOG](../../CHANGELOG.md) 3.2.0 |
+| 多 session 工作流程與 docs 分類 | 已合併到本機 `main`，未 push | commit `5dbc739`；[AGENTS.md](../../AGENTS.md)〈大型工作的多 session 流程〉 |
+| 發布 3.2.0 | 未開始，等使用者決定時機 | [guides/release.md](../guides/release.md)（含打包後探針；push、tag、publish 都要使用者同意） |
+| 使用端實驗（上文〈v4 的判斷依據〉） | 未開始 | 需要使用端能裝到 3.2.0：先發布，或在使用端安裝 `npm pack` 產生的 tarball |
+| 階段二 A：內部結構調整與測試補齊 | **下一步**：規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
+| 階段二 B：v4 公開 API | 等使用端實驗結果 | 候選清單在 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
+
+### 階段二 A 的範圍（規劃 session 的輸入）
+
+- 全部**不破壞相容性**，以 3.x 逐步發布；不需等實驗結果；grilling 依規則通常可略過（由規劃 session 建議、使用者決定）。
+- 結構：`src/core/DataTable.vue`（約 680 行）的職責與 composable 邊界、slot 轉發寫法、內部仍注入 `checkbox` / `index` 暫時欄位的「選取渲染狀態解耦」（[ROADMAP](../ROADMAP.md)〈內部重構〉）。
+- 測試：目前 66 個（`src/**/__tests__/`）。缺 server-side 模式、分頁邊界、展開列、`disabledRows` 與跨頁選取、固定欄、i18n、`createFilter` 整合，以及型別層級的自動化測試（泛型推導、`app.component` / `InstanceType` 相容層；目前靠 [guides/verification.md](../guides/verification.md) 的手動探針）。
+- [todo.md](../todo.md) 的兩項：`useClickRow` 失效的選擇器；`pnpm type-check` 未涵蓋 `tsconfig.app.json` 與測試檔、`DataTable.vue` 的 3 個 TS7053。
+- **不含** v4 的公開 API 變更。
+
+### 3.2.0 開發中學到、已寫進規則的事
+
+這些已在 [AGENTS.md](../../AGENTS.md) 或 [guides/verification.md](../guides/verification.md)，這裡只列出處，方便判斷規則從何而來：
+
+- 泛型元件的匯出型別相容層（`ComponentOptions` + `abstract new`）：`src/index.ts` 註解。
+- props 裡帶 `T` 的函式型別要寫函式字面型別，否則執行期型別變 `null`：AGENTS.md〈文件是給 Agent 讀的〉。
+- 被公開型別 import 的型別檔要是 `.ts`：[plans/v3-refactor.md](../plans/v3-refactor.md) 的 [D11]。
+- 打包後探針要在 repo 外做（package self-reference）：guides/verification.md 第 2b 節。
+

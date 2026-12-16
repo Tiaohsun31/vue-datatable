@@ -1,5 +1,7 @@
 # docs 索引
 
+> **接手工作時先讀 [decisions/project-direction.md](decisions/project-direction.md)〈目前進度與下一步〉**：目前做到哪裡、下一步是什麼。
+
 依**文件類型**分資料夾。新增、搬移、刪除文件或狀態改變時，同步更新本索引（計畫書另見 [plans/README.md](plans/README.md)）。規則見 [AGENTS.md](../AGENTS.md)〈待辦與文件〉。
 
 ## 使用者文件（隨 npm 出貨，路徑是公開的）
