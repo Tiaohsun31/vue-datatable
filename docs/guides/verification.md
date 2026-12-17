@@ -1,11 +1,11 @@
 # 驗證手冊
 
-改完程式後怎麼證明它是對的。規則（什麼時候必須做哪一項）寫在 [AGENTS.md](../../AGENTS.md)；本檔是做法。
+改完程式後怎麼證明它是對的。規則（什麼時候必須做哪一項）寫在 [AGENTS.md](../../AGENTS.md)〈測試與驗證〉；本檔是做法。
 
 ## 1. 自動檢查（每次）
 
 ```sh
-pnpm format          # oxfmt，會改寫 src/ 的格式
+pnpm format          # oxfmt，會改寫 src/ 與 tests/ 的格式
 pnpm lint            # oxlint，只報告
 pnpm test:unit --run
 pnpm type-check
@@ -13,7 +13,7 @@ pnpm type-check
 
 動到公開型別、`src/index.ts` 或建置設定時，再跑 `pnpm build`。
 
-`pnpm type-check` 只檢查根 `tsconfig.json`（`src`，`noImplicitAny: false`），**不含 playground 與測試檔**，也**驗不到使用端模板的型別推導**——所以有第 2 節。
+`pnpm type-check` 只檢查根 `tsconfig.json`（`src`，`noImplicitAny: false`）與 `tests/e2e/`，**不含 playground 與單元測試**，也**驗不到使用端模板的型別推導**——所以有第 2 節。
 
 ## 2. 使用端型別探針（改到公開型別、泛型、slot、事件時）
 
@@ -65,7 +65,7 @@ node_modules/.bin/vue-tsc -p tsconfig.app.json --noEmit
 
 ### 3a. 打包產物冒煙測試
 
-暫時在 `src/__tests__/` 放一個測試，直接 import `../../dist/index.js` 掛載並操作（排序、勾選、slot props），跑完刪除。用來確認 build 後的 props 宣告與行為和原始碼一致。
+暫時在 `tests/units/` 放一個測試，直接 import `../../dist/index.js` 掛載並操作（排序、勾選、slot props），跑完刪除。用來確認 build 後的 props 宣告與行為和原始碼一致。
 
 ### 3b. props 的執行期型別
 
@@ -89,7 +89,7 @@ Object.fromEntries(Object.entries(inst.type.props).map(([k, v]) => [k, v.type]))
 - [ ] 固定欄（左、右）與陰影、橫向捲動、`scroll-region-label` 的 Tab 聚焦與方向鍵
 - [ ] sticky header、放在固定高度 flex 版面中的捲動
 - [ ] 手機寬度（< 640px）的頁尾
-- [ ] 改到尺寸或版面時：在沒有 CSS reset 的頁面再看一次（playground 有 Tailwind preflight，看不出對 reset 的依賴；3.2.1 的頁尾超出就是這樣漏掉的）
+- [ ] 改到尺寸或版面時：在沒有 CSS reset 的 `/playground/bare.html` 再看一次（主 playground 有 Tailwind preflight，看不出對 reset 的依賴；3.2.1 的頁尾超出就是這樣漏掉的）
 - [ ] console 沒有錯誤（注意分辨「from an earlier page load」的舊紀錄）
 
 ## 5. Code review

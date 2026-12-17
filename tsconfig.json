@@ -6,7 +6,7 @@
     "src/**/*.vue",
     "src/**/*.ts"
   ],
-  "exclude": ["src/**/__tests__/*", "node_modules", "dist"],
+  "exclude": ["node_modules", "dist"],
   "compilerOptions": {
     // 純型別檢查（noEmit 繼承自 @vue/tsconfig）；宣告產生改由 tsconfig.build.json + build:types。
     "ignoreDeprecations": "6.0",

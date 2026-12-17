@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, it, expect } from 'vitest'
 import { h } from 'vue'
 
-import DataTable from '../core/DataTable.vue'
+import DataTable from '@/core/DataTable.vue'
 
 const headers = [{ text: 'Name', value: 'name' }]
 const items = [

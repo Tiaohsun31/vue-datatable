@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { getItemValue, generateColumnContent } from '../itemValue'
+import { getItemValue, generateColumnContent } from '@/utils/itemValue'
 
 describe('getItemValue', () => {
 	it('reads a top-level field', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { isNumberFilterOption, isArrayFilterOption, isCustomFilterOption, isNumeric, createFilter } from '../filter'
+import { isNumberFilterOption, isArrayFilterOption, isCustomFilterOption, isNumeric, createFilter } from '@/utils/filter'
 
 describe('filter type guards', () => {
 	it('isNumeric', () => {

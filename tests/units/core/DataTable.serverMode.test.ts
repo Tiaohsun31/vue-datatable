@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 
-import DataTable from '../core/DataTable.vue'
+import DataTable from '@/core/DataTable.vue'
 
 const headers = [{ text: 'N', value: 'n', sortable: true }]
 const page = (p: number, size = 20) => Array.from({ length: size }, (_, i) => ({ id: (p - 1) * size + i, n: i }))

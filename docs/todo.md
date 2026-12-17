@@ -5,7 +5,7 @@
 ## type-check 沒有涵蓋 playground 與測試檔
 
 - 發現：2026-12-15，3.2.0 文件化 session
-- 問題：`pnpm type-check` 只跑根 `tsconfig.json`（`noImplicitAny: false`，只含 `src`）。`tsconfig.app.json`（含 playground、strict）沒有被任何 script 檢查，目前有 3 個既有的 TS7053（`DataTable.vue` 以字串動態轉發 slot）。泛型元件在使用端模板的推導（slot props、事件 payload）也沒有自動化測試，3.2.0 是用暫時的探針 SFC 手動驗證。
+- 問題：`pnpm type-check` 對 `src` 只跑根 `tsconfig.json`（`noImplicitAny: false`，只含 `src`）。`tests/e2e/` 已由 `tsconfig.e2e.json` 檢查；`tsconfig.app.json`（含 playground、strict）與 `tsconfig.vitest.json`（`tests/units/`，目前另有 16 個型別錯誤）沒有被任何 script 檢查，目前有 3 個既有的 TS7053（`DataTable.vue` 以字串動態轉發 slot）。泛型元件在使用端模板的推導（slot props、事件 payload）也沒有自動化測試，3.2.0 是用暫時的探針 SFC 手動驗證。
 - 位置：`package.json` 的 `type-check`、`tsconfig*.json`、`src/core/DataTable.vue` 的 slot 轉發。
 - 建議：階段二整理專案結構時一併處理：type-check 納入 app／vitest 設定並修掉 TS7053；新增型別測試（例如 vitest `--typecheck` 或固定的探針 SFC 加 `@ts-expect-error`）鎖住「寫錯欄位會報錯」。
 
@@ -79,3 +79,42 @@
 - 位置：`src/index.ts`、`tsconfig.build.json`。
 - 建議：build 後從 `dist/index.d.ts` 移除該行，或把 CSS 的 import 移到只供 vite 使用的進入點。
 - 暫時繞過：開啟 `skipLibCheck`，或宣告 `declare module '*.css'`。
+
+## 兩個內部元件以 @/ 匯入，別名留在發布的型別檔
+
+- 發現：2026-12-16，測試搬移 session（檢查 build 產物確認）
+- 問題：`TableHeader.vue` 與 `TableHeaderCell.vue` 用 `@/types/…` 匯入型別，`@/` 原樣留在 `dist/components/table/*.d.ts`，使用端無法解析。從 `dist/index.d.ts` 不會載入這兩個檔案，所以目前不影響使用端；日後若有公開型別引用它們就會出錯。
+- 位置：`src/components/table/TableHeader.vue`、`src/components/table/TableHeaderCell.vue`。
+- 建議：改成相對路徑，並在 `scripts/check-dist.mjs` 檢查 `dist` 的 `.d.ts` 不含 `@/`。
+
+## 以空白鍵勾選後，原生 checkbox 的狀態不同步
+
+- 發現：2026-12-16，e2e 建立 session（瀏覽器實測確認）
+- 問題：內建 checkbox 聚焦後按空白鍵，選取與畫面都正確，但原生 `input.checked` 仍是 `false`，無障礙樹也呈現未勾選，螢幕報讀器會唸出相反的狀態。原因是外層的 `@click.stop.prevent` 取消了原生行為，瀏覽器在重繪之後又把 `checked` 還原。滑鼠點擊不受影響。
+- 位置：`src/components/selections/BaseCheckbox.vue`。
+- 建議：讓 `checked` 由 props 決定並在事件後重新同步，不要以 `preventDefault` 取消原生切換。表頭全選也要一併確認。`tests/e2e/selection.spec.ts` 的空白鍵測試要改成檢查 `toBeChecked`。
+
+## 左側固定欄在開始捲動時位移 16px
+
+- 發現：2026-12-16，同上（瀏覽器實測確認）
+- 問題：固定欄的位置以 `checkboxColumnWidth ?? 36` 計算，但 checkbox 儲存格加上左右內距實際寬 52px。橫向捲動時，下一個固定欄會先左移 16px、蓋住 checkbox 儲存格右側的內距才停住。展開欄（預設 36）推測相同（未實測）。
+- 位置：`src/composables/useHeaders.ts`（欄寬預設值）、`src/composables/useFixedColumn.ts`。
+- 建議：以實際欄寬計算位置，或讓欄寬包含內距。與 [ROADMAP](ROADMAP.md)「`checkboxColumnWidth` 預設值」一起考慮。`tests/e2e/scroll.spec.ts` 要改成從最左側開始比較。
+- 暫時繞過：傳 `:checkbox-column-width="52"`（未實測）。
+
+## 沒有 CSS reset 時，按鈕使用瀏覽器預設的文字顏色與字型
+
+- 發現：2026-12-16，同上（瀏覽器實測確認）
+- 牴觸：[D2]
+- 問題：`.vdt-rows-select` 沒有設定 `color`，使用端沒有 reset 時是瀏覽器預設的黑色，深色模式下「每頁筆數」的數字幾乎看不見。套件內的按鈕也都沒有繼承頁面字型（實測為 Arial）。
+- 位置：`src/styles/components.css`。
+- 建議：`.vdt-rows-select` 設 `color: var(--color-vdt-content)`，套件的按鈕設 `font-family: inherit`。`tests/e2e/self-contained.spec.ts` 補檢查。
+- 暫時繞過：使用端加上 `button { color: inherit; font-family: inherit }`。
+
+## Safari 不理會 `Header.width`，欄位被壓縮而不是橫向捲動（3.2.3 第一項）
+
+- 發現：2026-12-16，CI 的 WebKit 測試失敗（以 macOS 的 WebKit 實測確認）
+- 問題：欄寬只設在 `<col>` 的 `width`／`min-width`，WebKit 忽略 `<col>` 的 `min-width`。欄位總寬超過容器時，欄位會被壓縮到內容寬度：498px 的容器內，宣告 120、260、260、80 的欄位實際為 90、171、126、59，表格不溢出。捲動提示、`scrollRegionLabel` 的可聚焦區域也跟著不出現；多個固定欄的位置以宣告寬度計算，推測會對不準（未實測）。Chromium 與 Firefox 正常。
+- 位置：`src/core/DataTable.vue` 的 `getColStyle`。
+- 建議：儲存格也設定 `min-width`。已在測試頁把它加到 `<th>`，WebKit 的欄寬變得與 Chromium 一致，Chromium 不變。`hideHeader`、`customize-headers` 與 `body` slot 沒有內建的表頭或資料儲存格，要另外處理。修好後移除 `tests/e2e/scroll.spec.ts` 的 `test.fail`。
+- 暫時繞過：使用端以 CSS 為表頭儲存格設定 `min-width`。
