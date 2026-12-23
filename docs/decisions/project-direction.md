@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | 3.2.0（泛型、出貨 API 參考、7 個缺陷修正、server 模式文件） | 已發布（2026-12-16）：tag `v3.2.0` | [CHANGELOG](../../CHANGELOG.md) 3.2.0 |
 | 3.2.1（修正 6 個既有缺陷） | 已發布（2026-12-16），但 npm 套件缺 14 個型別檔，TypeScript 使用端應跳過 | [CHANGELOG](../../CHANGELOG.md) 3.2.1 |
-| 3.2.2（重新發布 3.2.1 的內容） | 已發布（2026-12-16）：npm `latest` | [CHANGELOG](../../CHANGELOG.md) 3.2.2 |
-| 3.2.3（修正 Safari 欄寬、鍵盤勾選、全頁邊框色等缺陷） | 已實作（2026-12-23），待發布 | [CHANGELOG](../../CHANGELOG.md) 3.2.3 |
+| 3.2.2（重新發布 3.2.1 的內容） | 已發布（2026-12-16） | [CHANGELOG](../../CHANGELOG.md) 3.2.2 |
+| 3.2.3（修正 Safari 欄寬、鍵盤勾選、全頁邊框色等缺陷） | 已發布（2026-12-23）：npm `latest` | [CHANGELOG](../../CHANGELOG.md) 3.2.3 |
 | 使用端實驗 | 已做完（2026-12-16，含文件修正後重測） | 下方〈實驗結果〉；重做方法見 [guides/agent-experiment.md](../guides/agent-experiment.md) |
 | 階段二 A：內部結構調整與測試補齊 | **下一步**，規劃 session 未開始 | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
 | 階段二 B：v4 公開 API | 不做整體重新設計，逐項評估摩擦點；尚無排程 | [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」 |
@@ -25,7 +25,7 @@
 - **vitest**：邏輯（分頁、搜尋、排序、選取、事件內容）。
 - **Playwright**（2026-12-16 建立第一批 19 個，只作開發工具）：vitest 測不到的瀏覽器行為，例如版面尺寸、固定欄、深淺模式與換色、真實點擊順序、沒有 CSS reset 的頁面。
 
-順序：建立 Playwright 基礎（已完成）→ 修正 [todo.md](../todo.md) 中不需改公開 API 的缺陷 → 階段二 A。
+順序：建立 Playwright 基礎（已完成）→ 修正 [todo.md](../todo.md) 中不需改公開 API 的缺陷（3.2.3 已完成）→ 階段二 A。
 
 ### 階段二 A 的範圍（規劃 session 的輸入）
 
