@@ -7,7 +7,7 @@
 				:key="index"
 				:header="header"
 				:index="index"
-				:fixed-distance="getFixedDistance(header.value)"
+				:column-style="getColumnStyle(header.value)"
 				:last-left-fixed-column="lastLeftFixedColumn"
 				:first-right-fixed-column="firstRightFixedColumn"
 				:header-item-class-name="headerItemClassName"
@@ -29,9 +29,8 @@
 <script setup lang="ts">
 import { type PropType } from 'vue'
 
-import type { HeaderForRender, MultipleSelectStatus } from '@/types/internal'
-import type { Header } from '@/types/public'
-
+import type { HeaderForRender, MultipleSelectStatus } from '../../types/internal'
+import type { Header } from '../../types/public'
 import TableHeaderCell from './TableHeaderCell.vue'
 
 defineProps({
@@ -61,7 +60,7 @@ defineProps({
 		type: Function as PropType<(headerText: string) => number | false>,
 		required: true,
 	},
-	getFixedDistance: {
+	getColumnStyle: {
 		type: Function as PropType<(column: string, type?: 'td' | 'th') => string | undefined>,
 		required: true,
 	},

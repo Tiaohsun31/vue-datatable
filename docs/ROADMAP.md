@@ -14,6 +14,7 @@
 - **className props 收斂**：十幾個 `*ClassName` / `*Classes` 收斂為單一 class map，或只保留 `.vdt-*` hook。工作量 M。
   - v3 時已發現的命名不一致：`footerClassName` 與 `mobileFooterClasses` / `desktopFooterClasses`（單複數與後綴不同）。
 - **預設值調整**（v3 重構時評估、未執行，見 [plans/v3-refactor.md](plans/v3-refactor.md)）：`mustSort` 預設 `true → false`（可排序欄位能回到不排序，符合慣例）；`checkboxColumnWidth` 預設 `null → 36`（移除內部 `?? 36`）。工作量 S。
+- **（提案，待決定）移除 `checkboxColumnWidth`（一併檢討 `expandColumnWidth`）**，改由內容決定寬度。`checkboxColumnWidth` 的預設值 36 從未生效：checkbox 加上左右內距實際是 52px，傳小於 52 的值也沒有作用；3.2.3 起固定欄位置用實際寬度計算，不再需要這個值。若保留，至少讓預設值與實際寬度一致。取代上方 `checkboxColumnWidth` 預設值的調整。工作量 S。
 - **`Header` 擴充**：`align`、`format`（顯示格式化，排序仍用原值）、`class`。非破壞性部分可提前到 3.x。工作量 S–M。
 - **（實驗）深色模式預設改為不跟隨系統**（8/8 都手動加 `mode="light"`，見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：未指定 `mode` 時目前跟隨 `prefers-color-scheme`，宿主沒有深色模式時表格會單獨變暗。可改為預設淺色、宿主以 `mode="auto"` 或 `.dark` / `[data-tia-mode]` 開啟。破壞性（改變預設外觀）。3.x 先在 `reference.md` Pitfalls 說明。工作量 S。
 - **（實驗）server 模式排序時回到第 1 頁**：目前排序保留原頁碼（第 3 頁排序 emit 的仍是 `page: 3`），使用端 agent 多半自行補上。改變 `update:serverOptions` 的內容，屬行為變更。工作量 S。

@@ -17,6 +17,29 @@ export function isNumeric(value: unknown): value is number {
 	return typeof value === 'number' && !isNaN(value)
 }
 
+const isSameCriteria = (a: unknown, b: unknown): boolean =>
+	Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((value, index) => Object.is(value, b[index])) : Object.is(a, b)
+
+/** 篩選條件的內容是否相同。自訂比較函式與物件型別的 criteria 以參考比較：無法得知內容是否等價 */
+export function isSameFilterOptions(a: FilterOption[] | null, b: FilterOption[] | null): boolean {
+	const [left, right] = [a ?? [], b ?? []]
+	return (
+		left.length === right.length &&
+		left.every((option, index) => {
+			const other = right[index]
+			return option.field === other.field && option.comparison === other.comparison && isSameCriteria(option.criteria, other.criteria)
+		})
+	)
+}
+
+/** 複製篩選條件的內容，供 isSameFilterOptions 之後比對 */
+export function snapshotFilterOptions(options: FilterOption[] | null): FilterOption[] {
+	return (options ?? []).map((option) => ({
+		...option,
+		criteria: Array.isArray(option.criteria) ? [...option.criteria] : option.criteria,
+	})) as FilterOption[]
+}
+
 // 創建過濾器的工具函數
 export const createFilter = {
 	number(field: string, comparison: NumberFilterOption['comparison'], criteria: number | [number, number]): NumberFilterOption {

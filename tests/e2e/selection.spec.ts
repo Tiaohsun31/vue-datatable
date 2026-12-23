@@ -19,19 +19,38 @@ for (const kind of ['builtin', 'native', 'label', 'button', 'display']) {
 	})
 }
 
+// 原生 input 的狀態就是螢幕報讀器唸出的狀態，要與畫面一致
 test('以空白鍵切換：內建 checkbox', async ({ page }) => {
 	const section = page.getByTestId('checkbox-builtin')
-	const row = section.locator('.vdt-tbody-tr').first()
-	// 只驗證畫面上的勾選：原生 input 的 checked 在鍵盤操作後不同步（docs/todo.md）
-	const checkedBox = row.locator('.vdt-checkbox__box--checked')
-	await row.locator('input').focus()
+	const input = section.locator('.vdt-tbody input').first()
+	const checkedBox = section.locator('.vdt-tbody .vdt-checkbox__box--checked')
+	await input.focus()
 
 	await page.keyboard.press('Space')
 	await expect(section.locator('output')).toHaveText('[1]')
 	await expect(checkedBox).toHaveCount(1)
+	await expect(input).toBeChecked()
 	await page.keyboard.press('Space')
 	await expect(section.locator('output')).toHaveText('[1] []')
 	await expect(checkedBox).toHaveCount(0)
+	await expect(input).not.toBeChecked()
+})
+
+test('以空白鍵切換：表頭全選，包含部分選取的狀態', async ({ page }) => {
+	const section = page.getByTestId('checkbox-builtin')
+	const all = section.locator('.vdt-thead input')
+	const isPartial = () => all.evaluate((el: HTMLInputElement) => el.indeterminate)
+	await section.locator('.vdt-tbody .vdt-checkbox').first().click()
+	await expect.poll(isPartial).toBe(true)
+
+	await all.focus()
+	await page.keyboard.press('Space')
+	await expect(section.locator('output')).toHaveText('[1] [1,2]')
+	await expect(all).toBeChecked()
+	expect(await isPartial()).toBe(false)
+	await page.keyboard.press('Space')
+	await expect(section.locator('output')).toHaveText('[1] [1,2] []')
+	await expect(all).not.toBeChecked()
 })
 
 test('以空白鍵切換：自訂的原生 checkbox', async ({ page }) => {

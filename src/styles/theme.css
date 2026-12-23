@@ -133,9 +133,10 @@
 	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
 }
 
-/* 自動模式：未明確指定 mode 時跟隨系統偏好（明確 light 可退出） */
+/* 自動模式：未明確指定 mode 時跟隨系統偏好。表格本身或外層明確指定 light 可退出；
+   外層的條件包在 :where 裡，不增加權重，使用端既有的覆寫才不會失效 */
 @media (prefers-color-scheme: dark) {
-	.vdt-table-wrapper:not([data-vdt-mode='light']):not([data-tia-mode='light']) {
+	.vdt-table-wrapper:not([data-vdt-mode='light']):not([data-tia-mode='light']):not(:where([data-vdt-mode='light'], [data-tia-mode='light']) *) {
 		--color-vdt-surface: var(--color-vdt-dark-surface);
 		--color-vdt-surface-secondary: var(--color-vdt-dark-surface-secondary);
 		--color-vdt-surface-elevated: var(--color-vdt-dark-surface-elevated);
@@ -152,14 +153,14 @@
 
 /*
   Tailwind CSS v4 預設邊框色為 currentcolor，這裡讓元件內元素預設使用 vdt 邊框色，
-  維持與舊版一致的外觀。
+  維持與舊版一致的外觀。必須限定在元件內：這份 CSS 會載入到使用端的整個頁面。
+  :where 保持與原本的 * 相同的零權重。
 */
 @layer base {
-	*,
-	::after,
-	::before,
-	::backdrop,
-	::file-selector-button {
+	:where(.vdt-table-wrapper, .vdt-table-wrapper *),
+	:where(.vdt-table-wrapper, .vdt-table-wrapper *)::after,
+	:where(.vdt-table-wrapper, .vdt-table-wrapper *)::before,
+	:where(.vdt-table-wrapper *)::file-selector-button {
 		border-color: var(--color-vdt-outline, currentcolor);
 	}
 }

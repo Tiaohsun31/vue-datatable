@@ -1,7 +1,7 @@
 <!-- components/table/TableHeaderCell.vue -->
 <template>
 	<th
-		:style="fixedDistance"
+		:style="columnStyle"
 		class="vdt-thead-th group"
 		:class="[
 			{
@@ -17,8 +17,8 @@
 		:aria-sort="ariaSort"
 		:tabindex="header.sortable ? 0 : undefined"
 		@click.stop="handleHeaderClick(header)"
-		@keydown.enter.prevent="handleHeaderClick(header)"
-		@keydown.space.prevent="handleHeaderClick(header)">
+		@keydown.enter.self.prevent="handleHeaderClick(header)"
+		@keydown.space.self.prevent="handleHeaderClick(header)">
 		<!-- Checkbox Header -->
 		<MultipleSelectCheckBox
 			v-if="header.text === 'checkbox'"
@@ -47,9 +47,8 @@
 <script setup lang="ts">
 import { type PropType, computed, useSlots } from 'vue'
 
-import type { HeaderForRender, MultipleSelectStatus } from '@/types/internal'
-import type { Header } from '@/types/public'
-
+import type { HeaderForRender, MultipleSelectStatus } from '../../types/internal'
+import type { Header } from '../../types/public'
 import { HeaderSortIcon } from '../icons'
 import MultipleSelectCheckBox from '../selections/MultipleSelectCheckBox.vue'
 
@@ -62,7 +61,7 @@ const props = defineProps({
 		type: Number,
 		required: true,
 	},
-	fixedDistance: String,
+	columnStyle: String,
 	// lastFixedColumn: String,
 	lastLeftFixedColumn: String,
 	firstRightFixedColumn: String,

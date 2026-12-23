@@ -44,7 +44,7 @@
 					}"
 					:is-multi-sorting="isMultiSorting"
 					:get-multi-sort-number="getMultiSortNumber"
-					:get-fixed-distance="getFixedDistance"
+					:get-column-style="getColumnStyle"
 					@header-click="handleHeaderClick"
 					@toggle-select-all="toggleSelectAll">
 					<template v-for="(_, name) in $slots" #[name]="slotData">
@@ -80,7 +80,7 @@
 							:is-expanded="expandingItemIndexList.includes(index + prevPageEndIndex)"
 							:is-disabled="isItemDisabled(item)"
 							:expand-column="expandColumn"
-							:get-fixed-distance="getFixedDistance"
+							:get-column-style="getColumnStyle"
 							:get-fixed-column-classes="getFixedColumnClasses"
 							@click="handleRowClick($event, item, index)"
 							@dblclick="handleRowDoubleClick($event, item, index)"
@@ -177,8 +177,9 @@ import useTotalItems from '../composables/useTotalItems'
 import { locales, defaultLocale } from '../i18n'
 import { dataTableKey } from '../keys'
 import type { HeaderForRender, DataTableEmits, DataTableEmitFn } from '../types/internal'
-import type { Header, Item, DataTableProps, DataTableLocale, BodyRowDisabledFunction } from '../types/public'
+import type { Header, Item, DataTableProps, DataTableLocale, BodyRowDisabledFunction, FilterOption } from '../types/public'
 import type { DataTableSlotFunctions } from '../types/slot'
+import { isSameFilterOptions, snapshotFilterOptions } from '../utils/filter'
 import { getRowRenderKey } from '../utils/itemKey'
 
 const props = withDefaults(defineProps<DataTableProps<T>>(), {
@@ -491,16 +492,17 @@ const {
 	emits,
 })
 
-const { fixedHeaders, lastLeftFixedColumn, firstRightFixedColumn, fixedColumnsInfos } = useFixedColumn({
-	headersForRender,
-})
-
 // 水平溢出偵測 + 左右固定欄陰影旗標
-const { hasHorizontalOverflow, showLeftShadow, showRightShadow } = useHorizontalScroll({
+const { hasHorizontalOverflow, showLeftShadow, showRightShadow, columnWidths } = useHorizontalScroll({
 	containerRef: tableContainer,
 	tableRef: tableElement,
 	watchSources: [pageItems, headersForRender],
 	onOverflowChange: (value) => emits('update:hasHorizontalOverflow', value),
+})
+
+const { fixedHeaders, lastLeftFixedColumn, firstRightFixedColumn, fixedColumnsInfos } = useFixedColumn({
+	headersForRender,
+	columnWidths,
 })
 
 // useId（Vue 3.5+）：同一 app 內唯一，且 SSR 與 hydration 產生相同 id
@@ -513,27 +515,29 @@ const scrollRegionAttrs = computed(() => ({
 	...(isScrollHintVisible.value ? { 'aria-describedby': scrollHintId } : {}),
 }))
 
-// template style generation function
+const getColumnWidth = (header: HeaderForRender): number | null => header.width ?? (fixedHeaders.value.length ? 100 : null)
+
 const getColStyle = (header: HeaderForRender): string | undefined => {
-	const width = header.width ?? (fixedHeaders.value.length ? 100 : null)
-	if (width) return `width: ${width}px; min-width: ${width}px;`
-	return undefined
+	const width = getColumnWidth(header)
+	return width ? `width: ${width}px; min-width: ${width}px;` : undefined
 }
 
-// 當有固定列時，給定一個距離，然後根據這個距離來設置樣式
-const getFixedDistance = (column: string, type: 'td' | 'th' = 'th') => {
-	if (!fixedHeaders.value.length) return undefined
-	const columnInfo = fixedColumnsInfos.value.find((info) => info.value === column)
-	if (columnInfo) {
-		const isLeft = columnInfo.position === 'left'
-		return `
-            position: sticky;
-            ${isLeft ? `left: ${columnInfo.distance}px;` : `right: ${columnInfo.distance}px;`}
-            z-index: ${type === 'th' ? 3 : 1};
-        `
-	}
-	return undefined
+// WebKit 忽略 <col> 的 min-width，要由儲存格撐開。有表頭時只設在表頭，避免每一格都帶 inline style
+const getMinWidthStyle = (column: string, type: 'td' | 'th'): string => {
+	if (type === 'td' && !props.hideHeader) return ''
+	const header = headersForRender.value.find(({ value }) => value === column)
+	const width = header && getColumnWidth(header)
+	return width ? `--vdt-column-min-width: ${width}px;` : ''
 }
+
+const getFixedStyle = (column: string, type: 'td' | 'th'): string => {
+	const columnInfo = fixedColumnsInfos.value.find((info) => info.value === column)
+	if (!columnInfo) return ''
+	return `position: sticky; ${columnInfo.position}: ${columnInfo.distance}px; z-index: ${type === 'th' ? 3 : 1};`
+}
+
+const getColumnStyle = (column: string, type: 'td' | 'th' = 'th'): string | undefined =>
+	getMinWidthStyle(column, type) + getFixedStyle(column, type) || undefined
 
 // 處理固定列樣式
 const getFixedColumnClasses = computed(() => {
@@ -603,7 +607,13 @@ watch(rowsPerPageRef, (value) => {
 	}
 })
 
-watch([searchValue, filterOptions], () => {
+// 使用端在模板寫 :filter-options="[…]" 時，每次重繪都會傳入新陣列；內容相同就沿用舊的快照，不觸發下面的 watch。
+// 比對快照而不是原陣列：使用端可能先就地修改舊陣列，再換成新的
+const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
+	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
+)
+
+watch([searchValue, filterOptionsSnapshot], () => {
 	if (!isServerSideMode.value) {
 		updatePage(1)
 	}
@@ -617,7 +627,7 @@ watch(searchFieldKey, () => {
 })
 
 watch(
-	[currentPaginationNumber, clientSortOptions, searchField, searchValue, filterOptions],
+	[currentPaginationNumber, clientSortOptions, searchFieldKey, searchValue, filterOptionsSnapshot],
 	() => {
 		clearExpandingItemIndexList()
 	},

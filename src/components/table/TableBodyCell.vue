@@ -57,7 +57,7 @@ const props = defineProps<{
 	expandColumn?: string
 	isExpanded?: boolean
 	bodyItemClassName?: string | ((column: string, index: number) => string)
-	getFixedDistance?: (column: string, type: 'td' | 'th') => string | undefined
+	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
 	getFixedColumnClasses?: (column: string) => string[] | undefined
 }>()
 
@@ -77,9 +77,9 @@ const cellClassName = computed(() => {
 
 const isExpandColumn = computed(() => props.column === 'expand' || props.column === props.expandColumn)
 
-const fixedStyle = computed(() => {
-	if (props.getFixedDistance) {
-		return props.getFixedDistance(props.column, 'td')
+const columnStyle = computed(() => {
+	if (props.getColumnStyle) {
+		return props.getColumnStyle(props.column, 'td')
 	}
 	return undefined
 })
@@ -95,9 +95,9 @@ const cellStyle = computed(() => {
 	// 基本樣式
 	let baseStyle = props.style || ''
 
-	// 固定位置樣式
-	if (fixedStyle.value) {
-		baseStyle += fixedStyle.value
+	// 欄寬與固定位置樣式
+	if (columnStyle.value) {
+		baseStyle += columnStyle.value
 	}
 
 	// 確保背景色與父元素一致

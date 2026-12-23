@@ -49,7 +49,7 @@ v3 起，元件出貨**自包含樣式表**（免裝 Tailwind），主題以 CSS
 
 - 設定 `mode` → 元件根容器加上 `data-vdt-mode="dark|light"`。
 - **宿主沒有深色主題時請設 `mode="light"`**：未設定時，使用者的作業系統是深色模式，表格就會單獨變暗，與淺色頁面不搭。宿主有深色主題時，綁定它的狀態：`:mode="isDark ? 'dark' : 'light'"`。
-- **未設定 `mode`** → 外層有 `.dark` 或 `[data-tia-mode="dark"]`，**或**作業系統是深色模式時變暗。在外層設 `[data-tia-mode="light"]` 擋不住作業系統的深色模式，要強制淺色請用 `mode="light"`。
+- **未設定 `mode`** → 外層有 `.dark` 或 `[data-tia-mode="dark"]`，**或**作業系統是深色模式時變暗。外層有 `[data-tia-mode="light"]` 時維持淺色；只針對單一表格強制淺色請用 `mode="light"`。
 
 中性語義色（surface / content / outline / interactive）有淺色與深色兩套，會隨模式自動切換，亦可覆寫，例如：
 

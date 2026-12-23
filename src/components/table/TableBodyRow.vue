@@ -19,7 +19,7 @@
 				:column="column"
 				:item="item"
 				:index="index"
-				:get-fixed-distance="getFixedDistance"
+				:get-column-style="getColumnStyle"
 				:get-fixed-column-classes="getFixedColumnClasses"
 				:is-disabled="isDisabled"
 				:expand-column="expandColumn"
@@ -54,7 +54,7 @@ const props = defineProps<{
 	isExpanded?: boolean
 	isDisabled?: boolean
 	expandColumn?: string
-	getFixedDistance?: (column: string, type: 'td' | 'th') => string | undefined
+	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
 	getFixedColumnClasses?: (column: string) => string[] | undefined
 	bodyItemClassName?: string | ((column: string, index: number) => string)
 }>()

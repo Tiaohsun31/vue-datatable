@@ -71,7 +71,7 @@
 - 為什麼重新引入：v3.0.0 曾因「沒有使用者」刪除空轉的舊偵測；後來有實際使用端在 1024px 寬度遇到表格溢出，自行以 `querySelector('.vdt-table-container')` 依賴內部 DOM 量測。應由套件提供可測試的 API。
 - `ResizeObserver` 同時觀察容器與 `<table>`，加上 items / headers / 分頁變動後 `nextTick` 重量；不用 `MutationObserver`。SSR 不量測，無 `ResizeObserver` 時退回 `window` resize。
 - 對外：`hasHorizontalOverflow`（expose，唯讀）+ `update:hasHorizontalOverflow` 事件 + `scrollRegionLabel` / `showScrollHint` / `scroll-hint` slot，全部 opt-in。
-- 可及性：只在真的溢出時才加 `tabindex="0"` / `role="region"`；方向鍵捲動交給瀏覽器原生，元件不攔截按鍵（Chromium 實測足夠；Firefox 未實測）。
+- 可及性：只在真的溢出時才加 `tabindex="0"` / `role="region"`；方向鍵捲動交給瀏覽器原生，元件不攔截按鍵（Chromium、Firefox 與 macOS 的 WebKit 實測足夠）。
 - 左右固定欄陰影分開計算：左 `scrollLeft > 0`、右 `scrollLeft + clientWidth < scrollWidth - 1`。
 - `.vdt-table-wrapper` 改為直向 flex，以便在固定高度 flex 版面中自行捲動；未限制高度時排版不變。
 - 提示列 id 用 Vue 3.5 的 `useId()`，`vue` peer 因此提升為 `^3.5.0`（模組層計數器在 SSR 與 client 會各自累加）。
@@ -103,13 +103,10 @@
 
 | 決策 | 落差 |
 | --- | --- |
-| [D2] | 出貨 CSS 有一段套用到整個頁面的 `* { border-color }`，會影響使用端自己的元素 |
 | [D3] | 單列勾選會移除使用者自己的 `index`／`checkbox` 欄位；這兩個暫時欄位也會出現在部分 slot 與事件裡 |
-| [D6] | 就地修改 item 後，搜尋仍比對快取的舊內容 |
 
 ### 未排程
 
-- [D9] 的方向鍵捲動只在 Chromium 實測過，Firefox 與 Safari 未驗證。
 - v3 當時評估過、未執行的對外 props 調整（`mustSort`、`checkboxColumnWidth` 預設值、`selectable` 開關、頁尾 class props 命名），見 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」。
 
 ## 實作紀錄

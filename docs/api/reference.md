@@ -250,9 +250,8 @@ take the remaining height and scroll inside, keeping the footer visible. Give ev
 ```
 
 Without `mode`, the table turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`,
-**or when the operating system is in dark mode** (`prefers-color-scheme`); a page-level
-`[data-tia-mode="light"]` does not prevent the latter. If your app has no dark
-theme, set `mode="light"`, otherwise users with a dark OS setting get a dark table inside a light
+**or when the operating system is in dark mode** (`prefers-color-scheme`), unless a parent
+element has `[data-tia-mode="light"]`. If your app has no dark theme, set `mode="light"`, otherwise users with a dark OS setting get a dark table inside a light
 page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'light'"`.
 
 ## Props
@@ -272,7 +271,7 @@ templates (`itemKey` ↔ `item-key`). "Mount only" props are read once; changing
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `currentPage` | `number` | `1` | Mount only. Use the instance's `updatePage()` to change pages later. |
+| `currentPage` | `number` | `1` | Mount only. Use the instance's `updatePage()` to change pages later. When the page no longer exists (fewer rows), the table goes to the last page; it keeps the page while `items` is empty. |
 | `rowsPerPage` | `number` | `25` | Mount only. Client-side: added to `rowsItems` if missing. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. Server-side: must contain `serverOptions.rowsPerPage` (not added automatically). |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
@@ -302,7 +301,7 @@ Sort a formatted column by keeping a raw field in `value` and formatting in the 
 | `searchValue` | `string` | `''` | Rows not matching are hidden; resets to page 1. |
 | `searchField` | `string \| string[]` | `''` | Fields searched; `''` = all top-level fields. Dot paths allowed. |
 | `searchType` | `'contains' \| 'regex'` | `'contains'` | `contains`: case-insensitive substring. `regex`: `searchValue` is a case-insensitive RegExp; an invalid pattern shows all rows. |
-| `filterOptions` | `FilterOption[] \| null` | `null` | All must match. Build with [`createFilter`](#exports). |
+| `filterOptions` | `FilterOption[] \| null` | `null` | All must match; resets to page 1 when the content changes. Build with [`createFilter`](#exports). Define custom comparison functions outside the template: an inline function is new on every render and resets the page. |
 
 Order: search → filter → sort → paginate.
 
@@ -358,7 +357,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `theme` | built-in color name \| any CSS color | `undefined` (indigo, from CSS) | Overrides `--color-vdt-primary` for this table only. Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
-| `mode` | `'light' \| 'dark'` | — | Unset: dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode. |
+| `mode` | `'light' \| 'dark'` | — | Unset: dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode; a parent with `[data-tia-mode="light"]` keeps it light. |
 | `alternating` | `boolean` | `true` | Zebra rows. |
 | `noHover` | `boolean` | `false` | |
 | `borderRow` | `boolean` | `true` | |
@@ -399,7 +398,7 @@ interface Header {
   sortable?: boolean                 // default false
   fixed?: boolean                    // pin while scrolling horizontally; give it a width
   fixedPosition?: 'left' | 'right'   // default 'left'
-  width?: number                     // px
+  width?: number                     // px, minimum; longer content still widens the column
   // sortType is managed by the table — do not set it
 }
 ```
