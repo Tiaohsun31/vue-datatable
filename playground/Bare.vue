@@ -37,6 +37,11 @@
 			class="scroll-table" :headers="wideHeaders" :items="items" item-key="id" :rows-per-page="25" fixed-header fixed-checkbox
 			v-model:items-selected="selected.scroll" scroll-region-label="使用者清單" />
 	</section>
+
+	<!-- 沒有表頭時，欄寬要由資料列的儲存格撐開 -->
+	<section data-testid="scroll-headless" style="width: 500px">
+		<DataTable :headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-header hide-footer />
+	</section>
 </template>
 
 <script setup lang="ts">

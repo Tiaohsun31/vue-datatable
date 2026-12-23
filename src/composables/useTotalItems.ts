@@ -43,25 +43,12 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 	// 搜索邏輯
 	// 以內容比較欄位：使用端在模板寫 :search-field="['name']" 時，每次重繪都會傳入新陣列
 	const searchFieldKey = computed((): string => JSON.stringify(searchField.value))
-	// 搜尋目標字串由 searchField 決定，欄位改變時換一份新的快取
-	const searchTargetCache = computed(() => {
-		void searchFieldKey.value
-		return new WeakMap<Item, string>()
-	})
 
+	// 不快取結果：使用端就地修改 item 時，快取會讓搜尋比對到舊內容
 	const getSearchTarget = (item: Item): string => {
-		let target = searchTargetCache.value.get(item)
-		if (!target) {
-			if (typeof searchField.value === 'string' && searchField.value !== '') {
-				target = String(getItemValue(searchField.value, item))
-			} else if (Array.isArray(searchField.value)) {
-				target = searchField.value.map((field) => String(getItemValue(field, item))).join(' ')
-			} else {
-				target = Object.values(item).map(String).join(' ')
-			}
-			searchTargetCache.value.set(item, target)
-		}
-		return target
+		if (Array.isArray(searchField.value)) return searchField.value.map((field) => String(getItemValue(field, item))).join(' ')
+		if (searchField.value) return String(getItemValue(searchField.value, item))
+		return Object.values(item).map(String).join(' ')
 	}
 
 	const itemsSearching = computed((): Item[] => {

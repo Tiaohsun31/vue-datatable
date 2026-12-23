@@ -223,7 +223,10 @@ export interface DataTableProps<T extends Item = Item> {
 	searchField?: string | string[]
 	/** `'contains'`: case-insensitive substring. `'regex'`: `searchValue` is a RegExp (invalid patterns show all rows). @default 'contains' */
 	searchType?: 'contains' | 'regex'
-	/** Structured filters, all must match. Build them with `createFilter`. @default null */
+	/**
+	 * Structured filters, all must match. Build them with `createFilter`. Resets to page 1 when the content changes;
+	 * custom comparison functions are compared by reference, so define them outside the template. @default null
+	 */
 	filterOptions?: FilterOption[] | null
 
 	// ── Server-side mode ────────────────────────────────────
@@ -240,7 +243,8 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Selection ───────────────────────────────────────────
 	/**
 	 * Selected rows. An array (even `[]`) adds a checkbox column; `null` disables selection. Use `v-model:items-selected`.
-	 * The table never clears it. Header select-all: all pages (client-side) / current page (server-side). @default null
+	 * Kept on page change, search and reload. Header select-all replaces the whole selection with every selectable row
+	 * matching the search and filters (client-side) or with the current page (server-side); unchecking it clears everything. @default null
 	 */
 	itemsSelected?: T[] | null
 	/** Clicking anywhere on a row toggles its selection. @default false */

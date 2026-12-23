@@ -11,6 +11,13 @@
 	box-sizing: border-box;
 }
 
+/* 按鈕沿用表格的字型與文字顏色；使用端沒有 CSS reset 時，瀏覽器預設是系統字型與黑字。
+   零權重：各 class 自己的顏色與使用端的樣式都優先。 */
+:where(.vdt-rows-select, .vdt-pagination-item, .vdt-pagination-arrow, .vdt-expand-btn) {
+	font-family: inherit;
+	color: inherit;
+}
+
 /* ===== 容器結構 ===== */
 /* 直向 flex：未限制高度時排版與 block 相同；放進固定高度的 flex 版面
    （使用端傳 class="min-h-0 flex-1"）時，容器吃掉剩餘高度並自行捲動，不會撐出外層捲軸。 */
@@ -102,6 +109,12 @@
 
 .vdt-tbody-td {
 	padding: var(--vdt-space-2) var(--vdt-space-4);
+}
+
+:where(.vdt-thead-th, .vdt-tbody-td):where([style*='--vdt-column-min-width']) {
+	/* 欄寬由元件寫在儲存格上。只比對自己帶有變數的儲存格，巢狀表格才不會繼承到外層的欄寬；
+	   以 :where 保持零權重，使用端可以用自己的 min-width 覆寫 */
+	min-width: var(--vdt-column-min-width);
 }
 
 /* ===== 展開列 ===== */

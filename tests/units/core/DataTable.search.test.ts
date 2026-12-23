@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
+import { nextTick, reactive } from 'vue'
 
 import DataTable from '@/core/DataTable.vue'
 
@@ -51,4 +52,25 @@ describe('DataTable searchField', () => {
 		await w.setProps({ searchField: 'city' })
 		expect(names(w)).toEqual(['match-2', 'match-3'])
 	})
+
+	it('searches all fields when searchField is null', () => {
+		expect(names(mountTable({ searchField: null, searchValue: 'tokyo' }))).toEqual(['Carol'])
+	})
+
+	it.each([['name'], [''], [['name', 'city']]])(
+		'searches the current value after an item is edited in place: searchField %j',
+		async (searchField) => {
+			const editable = reactive(items.map((item) => ({ ...item })))
+			const w = mountTable({ items: editable, searchField, searchValue: 'bob' })
+			expect(names(w)).toEqual(['Bob'])
+
+			editable[1].name = 'Dave'
+			await nextTick()
+			expect(names(w)).toEqual([])
+
+			editable[2].name = 'Bob'
+			await nextTick()
+			expect(names(w)).toEqual(['Bob'])
+		},
+	)
 })

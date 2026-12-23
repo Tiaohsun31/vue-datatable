@@ -58,4 +58,13 @@ test.describe('深淺模式', () => {
 		await expect(surface(page, 'basic')).not.toHaveCSS('background-color', LIGHT)
 		await expect(surface(page, 'light')).toHaveCSS('background-color', LIGHT)
 	})
+	test('系統為深色時，頁面的 data-tia-mode="light" 讓表格維持淺色，內層仍可指定深色', async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'dark' })
+		await openBare(page)
+		await page.evaluate(() => (document.documentElement.dataset.tiaMode = 'light'))
+		await expect(surface(page, 'basic')).toHaveCSS('background-color', LIGHT)
+
+		await page.getByTestId('basic').evaluate((el) => (el.dataset.tiaMode = 'dark'))
+		await expect(surface(page, 'basic')).not.toHaveCSS('background-color', LIGHT)
+	})
 })
