@@ -2,8 +2,8 @@
 
 > **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；其餘已定案，待實作）
 > 適用範圍：props、事件、slot、實例成員與公開型別。內部結構不在此檔。
-> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；3.4（S4、S5）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；標為 v4 的項目是否進行待使用者決定。
-> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]；追加 [D22]、[D23]。
+> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；S4、S5（原訂 3.4）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；標為 v4 的項目是否進行待使用者決定。
+> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]；追加 [D22]、[D23]；取消 3.4，全部併入 v4（[D24]）。
 
 ## 背景
 
@@ -43,7 +43,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 理由：CMS 的列表頁重複同一組設定 8～10 次，是盤點中最明顯的摩擦。
 - 細節見〈設計：全域預設值〉，2026-12-29 使用者核准，包含開放的 12 個 prop，以及不做 `ConfigProvider` 與 `null` 重設。
 
-### [D2] 頁碼、每頁筆數與排序可受控（2026-12-29，3.4）
+### [D2] 頁碼、每頁筆數與排序可受控（2026-12-29，v4）
 
 - 支援 `v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type`；掛載後改 prop 會生效。沒有綁定時與現在相同，只當初始值。
 - **沿用現有 prop 名稱**，不改成 `page`：使用端不必改，也不是破壞性變更，可在 3.x 提供。
@@ -116,6 +116,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 | `preventContextMenuRow` | 從未實作，直接刪除 |
 
 - 3.4 先標記 `@deprecated` 並寫明替代做法，v4 移除。
+  - **已變更（2026-12-29，見 [D24]）**：不先標記，v4 直接移除。
 - 其中移除個別 message prop 推翻 [v3-refactor.md](v3-refactor.md) 的 [D8]（當時為了向後相容保留）。
 - 代價：不能再用 prop 加寬 checkbox 與展開欄。設得比內容寬時目前有效，設得窄則沒有作用。
 - 保留 `headerItemClassName`、`bodyRowClassName`、`bodyItemClassName`、`bodyExpandRowClassName`：可傳函式，依資料決定樣式，CSS 做不到。
@@ -127,16 +128,18 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 理由：實驗 8/8、CMS 9/11 都手動加 `mode="light"`。
 - 姊妹套件的預設值不一致（rich-text-editor 是 `light`，datepicker v3 是 `auto`），但都有 `'auto'` 這個值，沿用同名。
 - **grilling 補充（2026-12-29）**：3.4 的 `'auto'` 與未指定完全相同，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。全域設為 `'light'` 時，單一表格可用 `'auto'` 改回跟隨系統。
+- **已變更（2026-12-29，見 [D24]）**：`'auto'` 與「未指定時為淺色」都在 v4 提供，兩者不再相同；其餘不變。
 
 ### [D10] 移除 `item.expandLoading`（2026-12-29，v4）
 
 - 載入狀態由使用端在 `expand` slot 顯示。
 - 理由：寫在使用者資料上的魔法欄位；列還沒展開也會顯示載入條（實測）。CMS 沒有使用。
 
-### [D11] 表頭的 `fixed` 接受 `'left'`／`'right'`（2026-12-29，3.4）
+### [D11] 表頭的 `fixed` 接受 `'left'`／`'right'`（2026-12-29，v4）
 
 - `fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`；`fixed: true` 仍等於左側。`fixed` 指定了方向時，忽略 `fixedPosition`。
 - `fixedPosition` 在 3.4 標記 `@deprecated`，**v4 仍然有效**。直接移除的話，操作欄會無聲地移到左側；`headers` 沒有標註型別時，型別檢查也抓不到。CMS 有 8 個表格使用。
+  - **已變更（2026-12-29，見 [D24]）**：改在 v4 標記 `@deprecated`，仍然有效。
 - 理由：只寫 `fixedPosition` 沒有作用也沒有提示，討論時使用者就誤以為單獨寫即可。
 - **grilling 補充（2026-12-29）**：
   - 順序不變：左側固定欄（含 `fixed: true`）、一般欄、右側固定欄；同側依 `headers` 的順序。
@@ -149,6 +152,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 有任何固定欄時，checkbox、序號與展開欄會自動固定，規則不變。`fixedCheckbox` 只用於沒有其他固定欄、但要固定 checkbox 的表格。
 - `fixedCheckbox` 的 JSDoc 與文件要寫明「只有沒有其他固定欄時才需要」（3.4）：CMS 的 3 處都是多寫的。
 - `fixedIndex`、`fixedExpand` 在 3.4 標記 `@deprecated`。
+  - **已變更（2026-12-29，見 [D24]）**：不先標記，v4 直接移除。
 - 理由：移除 `fixedCheckbox` 後就無法只固定 checkbox 欄；只固定序號或展開欄沒有使用證據。
 - 不處理：只固定操作欄而讓 checkbox 跟著捲動，目前沒有需求。
 
@@ -177,6 +181,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 ### [D15] 事件只移除 `selectAll` 與 `updateSort`（2026-12-29，v4）
 
 - `selectAll` 沒有 payload，由 `update:itemsSelected` 涵蓋；`updateSort` 由 `update:sortBy`、`update:sortType` 取代（[D2]）。3.4 標記 `@deprecated`。
+  - **已變更（2026-12-29，見 [D24]）**：不先標記，v4 直接移除。
 - `expandRow` 仍只在展開時觸發。盤點時曾建議收合也觸發，不採用：在展開時抓資料的寫法會多抓一次，也沒有收合事件的需求。
 - 不做事件全面改名，沒有用錯的證據。
 
@@ -201,6 +206,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 | `updateRowsPerPageActiveOption` | `updateRowsPerPage` |
 
 - 3.4 加入新名稱並把舊名稱標記 `@deprecated`，v4 移除舊名稱與執行時不存在的 `props`。
+  - **已變更（2026-12-29，見 [D24]）**：v4 直接改名，新舊名稱不並存。
 - **grilling 補充（2026-12-29）**：
   - 新舊名稱共用同一個值。
   - 直接指定 `table.value.currentPaginationNumber = 2` 目前也能換頁（實測，型別允許）。3.x 保留，綁定 `currentPage` 時等同呼叫 `updatePage`；`rowsPerPageActiveOption` 同理。
@@ -212,9 +218,10 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **篩選條件**：移除 `SimpleFilterOption`；`=`、`!=` 的 `criteria` 正式支援數字與布林值（執行時本來就可用，實測）。理由：把 `>=` 誤寫成 `=>` 也能通過型別檢查，執行時卻當成「不等於」。推翻 [v3-refactor.md](v3-refactor.md) [D13] 的保留決定。
 - **`Header.sortType`**：從 `Header` 移除，改由 `header`、`header-{value}` slot 提供 `sortType`（3.4 先加入 slot 參數）。
   - **grilling 補充（2026-12-29）**：slot 的值是 `'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。`Header.sortType` 在 3.4 標記 `@deprecated`。
+  - **已變更（2026-12-29，見 [D24]）**：slot 參數與移除 `Header.sortType` 都在 v4 進行，不先標記。
 - **`TextDirection`**：沒有任何地方使用，移除。
 
-### [D20] 內建語系加入 `en-US`、`ja-JP`、`ko-KR`（2026-12-29 追加，3.4）
+### [D20] 內建語系加入 `en-US`、`ja-JP`、`ko-KR`（2026-12-29 追加，v4）
 
 - 讓同一個語系值能同時傳給 vue-datepicker（v3 內建 `zh-TW`、`zh-CN`、`en-US`、`ja-JP`、`ko-KR`，不接受 `en`）。
 - `en` 照常可用，與 `en-US` 視為同一語系：文字相同，全域的 `localeOverrides` 也互相沿用。
@@ -240,7 +247,12 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   | `nextPageLabel` | 次のページ | 다음 페이지 |
   | `expandRowLabel` | 詳細の表示を切り替え | 상세 정보 펼치기/접기 |
 
-### [D21] 棄用的標示與遷移對照表（2026-12-29 追加，grilling 補充，3.4）
+### [D21] 棄用的標示與遷移對照表（2026-12-29 追加，grilling 補充，v4）
+
+> **已變更（2026-12-29，見 [D24]）**：沒有 3.4，以下只有**遷移對照表**仍然適用。
+> - 不標記 `@deprecated`，唯一的例外是 [D11] 的 `fixedPosition`（v4 仍有效）。
+> - 對照表不再有「3.4 能不能先改」一欄，改為標示「3.3 就能先改」的項目，例如 `localeOverrides`、`:must-sort="true"`。
+> - 「不加執行時警告」由 [D22] 取代；型別放寬在 major 是正常變更，不再是例外。
 
 - **只標記 3.4 就能改掉的項目**。3.4 還沒有替代寫法的不標 `@deprecated`，也不為了提前遷移另加過渡用的參數。
 
@@ -265,15 +277,23 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - `clickRowToSelect` 沒有 `itemsSelected`、`clickRowToExpand` 沒有 `expand` slot。
   - `locale` 或 `theme` 的名稱不存在。
 - 警告不能用 `import.meta.env.DEV`：建置本套件時就會被移除，使用端看不到（見 [todo.md](../todo.md) 的 `theme` 警告，一併處理）。
-- 排在 v4 的理由：3.4 不加警告（[D21]），以免使用端的測試在 minor 變紅；v4 移除 props 後最需要這種提示。
+- 排在 v4 的理由：在 minor 加警告，可能讓使用端的測試變紅；v4 移除 props 後最需要這種提示。
 - 不照 vue-datepicker 做到 25 種與分級阻擋：使用端實驗中 agent 都一次寫對，資料表也沒有會擋住操作的設定錯誤。
 
 ### [D23] 遷移文件與範例網站（2026-12-29 追加）
 
-- **3.4**：與 vue3-easy-data-table 的差異寫成完整對照頁，放 `docs/api/migration-from-vue3-easy-data-table.md`，英文，隨 npm 出貨；README 只留摘要與連結。
+- **v4**（原訂 3.4）：與 vue3-easy-data-table 的差異寫成完整對照頁，放 `docs/api/migration-from-vue3-easy-data-table.md`，英文，隨 npm 出貨；README 只留摘要與連結。
 - **v4 正式發布前後**：以 VitePress 建範例網站，**只放可操作的範例**（約 8 個情境，包含用 CSS 覆寫樣式）。API 表格不重寫，連到 `reference.md`。
 - 理由：agent 讀 `reference.md` 與 JSDoc 就夠了，但看外觀與樣式的人目前沒有地方可看，而 v4 移除 class props 後更需要。先於 v4 建立的話，內容要改寫一次。
 - 不重寫 API 表格：vue-datepicker 的文件站中英合計約 5,900 行，每次改 API 都要同步兩種語言。
+
+### [D24] 不發布 3.4，全部併入 v4（2026-12-29 追加）
+
+- 原訂在 3.4 提供的項目改在 v4 一次提供，不做新舊寫法並存的過渡版本。
+- 理由：3.4 的主要用途是讓使用端逐步遷移，v4 緊接著推出時沒有作用，卻要多做一輪棄用標示、別名與發布流程。CMS 必須改的只有 8 處 `rowsPerPageMessage`。
+- 代價：升級 v4 時要一次改完，靠 [D22] 的錯誤提示與 [D23] 的遷移文件協助；留在 3.x 的使用端拿不到缺陷修正，確實需要時另外發布 3.3.x。
+- 先發布 `4.0.0-beta`，由 CMS 實際升級試用後再發布正式版。
+- 單選列與手機卡片不進 v4.0，延到 4.1 之後再評估：都不破壞相容性。
 
 ## 設計：全域預設值（3.3）
 
@@ -356,11 +376,11 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 ## 待決事項
 
-3.4（S4、S5）的 grilling 已完成，沒有未定案的問題。以下在 3.4 完成後、開始實作 v4 前處理：
+S4、S5 的 grilling 已完成，可以先實作。其餘 v4 項目開始實作前，要先處理：
 
 - **v4 新增功能的設計**（2026-12-29 採納，見 [package-scope.md](../decisions/package-scope.md)）：展開控制（與 [D13] 一起設計）、`Header.sort`、排序圖示常駐。
-- **候選是否納入**：單選列、手機卡片。
-- 標為 v4 的項目是否進行 grilling。
+- **直接指定 `currentPaginationNumber` 在 v4 是否保留**：[D18] 只寫 3.x 保留。S4 先維持有效，與其他項目一起在 grilling 決定。
+- **v4 其餘項目的 grilling**：建議進行，屬於發布後不易收回的破壞性變更。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 
@@ -395,7 +415,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 第 3～5 組：
 
 - [D8] 以 `class` 加 `.vdt-*` 覆寫能達到原本各 class prop 的效果；移除欄寬 props 後固定欄位置正確。
-- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`。3.4：`'auto'` 與未指定的結果相同；全域 `'light'` 加表格 `'auto'`。
+- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`；全域 `'light'` 加表格 `'auto'`。
 - [D11] `'left'`、`'right'`、`true` 與舊寫法結果相同；方向衝突時以 `fixed` 為準；左右都有固定欄。新舊寫法混用時的順序；slot 收到的 `header.fixed` 是原本的值。
 - [D12] 只固定 checkbox 欄；有其他固定欄時自動固定。
 - [D13] 收合時不可聚焦、展開後可以；減少動態效果；第一次展開有動畫；收合再展開時保留內容狀態；換頁與重新整理資料。
@@ -404,13 +424,13 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 - [D14] 每個交出列資料的 slot 與事件；使用者有同名的 `checkbox`、`index` 欄位；`#item-index`；勾選、換頁、就地修改資料時 `updatePageItems` 的觸發次數。
 - [D16] 六個 slot 的參數相同，型別與執行時一致。
-- [D18] 3.4 新舊名稱的值相同；直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` 仍有效，綁定時會送出事件。
+- [D18] 新名稱的值正確、舊名稱不存在。S4 階段直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` 仍有效，綁定時會送出事件。
 - [D19] `header` 與 `header-{value}` slot 的 `sortType` 在 client、server 與多欄排序都正確，不可排序時為 `'none'`；payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；篩選條件寫錯時型別報錯。
 
 追加：
 
 - [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。使用端自行加入的 `locales['ja-JP']` 不被內建語系蓋掉。
-- [D21] 升級 3.4 後 console 沒有新增訊息；對照表的每一項都與型別上的 `@deprecated` 相符，寫著 3.4 能改的替代寫法實際可用。
+- [D21] 對照表涵蓋每一項移除與預設行為變更；標示 3.3 就能先改的寫法，在 3.3.1 實際可用。
 - [D22] 每一種問題都能查到；設定正確時沒有任何訊息；修正後消失；同一個表格不重複警告；打包後在使用端的開發環境看得到、正式環境看不到。
 
 型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
@@ -422,11 +442,12 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | S1 | 全域預設值（3.3） | 上方測試、型別探針、文件（reference、README 中英、CHANGELOG） | 已驗證 | 見〈實作紀錄〉 |
 | S2 | 修正盤點與審查發現的缺陷（3.3） | 每項有測試、五個 e2e 專案、打包後探針 | 已驗證 | 見〈實作紀錄〉 |
 | S3 | [D3]、[D13] 的 3.3.1 部分，以及 `alternating=false` 時展開內容仍有交替底色的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已驗證 | 見〈實作紀錄〉 |
-| S4 | [D2] 分頁與排序的 `v-model`，以及 `loading` 期間搜尋或改筆數不會回到第 1 頁的缺陷（3.4） | 測試、型別測試、SSR 渲染測試、五個 e2e 專案、文件（reference、README 中英、CHANGELOG） | 未開始 | — |
-| S5 | [D9] 的 `'auto'`、[D11]、[D12] 的文件說明、[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 [D21] 的 `@deprecated` 與遷移對照表、[D23] 與原套件的對照頁；另含 [todo.md](../todo.md) 的兩個無障礙缺陷：每頁筆數選單無法用鍵盤選擇、勾選框沒有名稱；以及 `reference.md` 的兩個範例：欄位對齊（`headerItemClassName` 加 `bodyItemClassName`，含多表格共用函式、slot 內容為 flex 時的寫法）、以過濾 `headers` 隱藏欄位（3.4） | 測試、型別測試、五個 e2e 專案、文件（含 `docs/api/` 的兩份遷移文件）、CHANGELOG 寫明兩處型別放寬、打包後探針 | 未開始 | — |
-| 待排程 | 標為 v4 的項目，3.4 發布後拆分 | — | 未開始 | — |
+| S4 | [D2] 分頁與排序的 `v-model`，以及 `loading` 期間搜尋或改筆數不會回到第 1 頁的缺陷 | 測試、型別測試、SSR 渲染測試、五個 e2e 專案、文件（reference、README 中英、CHANGELOG） | 未開始 | — |
+| S5 | 不移除既有寫法的項目：[D9] 的 `'auto'`、[D11]、[D12] 的文件說明、[D19] 的 `header` slot `sortType`、[D20]；[todo.md](../todo.md) 的兩個無障礙缺陷（每頁筆數選單無法用鍵盤選擇、勾選框沒有名稱）；`reference.md` 的兩個範例：欄位對齊（`headerItemClassName` 加 `bodyItemClassName`，含多表格共用函式、slot 內容為 flex 時的寫法）、以過濾 `headers` 隱藏欄位 | 測試、型別測試、五個 e2e 專案、文件、CHANGELOG | 未開始 | — |
+| 待排程 | 其餘 v4 項目：移除與改名、預設行為、slot 與事件、[D22]、新增功能。設計與 grilling 完成後拆分 | — | 未開始 | — |
+| 收尾 | [D21] 的遷移對照表、[D23] 與原套件的對照頁、打包後探針；發布 `4.0.0-beta`，CMS 試用後發布正式版。[發布手冊](../guides/release.md)還沒有 beta 的步驟，發布前補上 | — | 未開始 | — |
 
-S4 與 S5 依序進行，都驗證後一起發布 3.4.0。
+S4 與 S5 依序進行，可以和 v4 新增功能的設計討論同時推進。
 
 ## 實作紀錄
 

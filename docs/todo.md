@@ -46,7 +46,7 @@
 - 發現：2026-12-29，ROADMAP 評估（jsdom 實測，並對照程式碼）
 - 問題：選單可以用鍵盤打開，但選項不能聚焦，也沒有處理方向鍵與 Enter，鍵盤使用者無法改變每頁筆數。按鈕的名稱只有目前數字，沒有連到旁邊的「每頁筆數」文字。
 - 位置：`src/components/table/RowsPerPageSelector.vue`。
-- 建議：改用原生 `<select>`，或補上方向鍵、Enter、Esc 與焦點處理；按鈕以 `aria-labelledby` 連到說明文字。排入 3.4 的 S5（使用者決定，2026-12-29）。
+- 建議：改用原生 `<select>`，或補上方向鍵、Enter、Esc 與焦點處理；按鈕以 `aria-labelledby` 連到說明文字。排入 v4 的 S5（使用者決定，2026-12-29）。
 - 暫時繞過：以 `rows-per-page` slot 換成自己的 `<select>`。
 
 ## 勾選框沒有名稱，螢幕報讀器只會唸「核取方塊」
@@ -54,7 +54,7 @@
 - 發現：2026-12-29，ROADMAP 評估（jsdom 實測）
 - 問題：全選與每一列的勾選框都沒有 `aria-label`，使用者聽不出是全選，也不知道選的是哪一列。
 - 位置：`src/components/selections/BaseCheckbox.vue`、`MultipleSelectCheckBox.vue`、`SingleSelectCheckBox.vue`。
-- 建議：語系包加入選填的全選與選取列文字。新增語系（[plans/v4-api.md](plans/v4-api.md) 的 [D20]）時一起補，翻譯只要處理一次。排入 3.4 的 S5（使用者決定，2026-12-29）。
+- 建議：語系包加入選填的全選與選取列文字。新增語系（[plans/v4-api.md](plans/v4-api.md) 的 [D20]）時一起補，翻譯只要處理一次。排入 v4 的 S5（使用者決定，2026-12-29）。
 - 暫時繞過：以 `selection-checkbox` slot 自行提供有名稱的勾選框（只涵蓋各列，不含全選）。
 
 ## 表頭文字剛好是 `checkbox` 時會變成全選勾選框

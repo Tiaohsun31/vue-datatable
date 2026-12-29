@@ -10,7 +10,7 @@
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
 > 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、表頭全選只影響目前範圍 [D6]、`mustSort` 預設改為 `false` [D7]、移除 14 個 props [D8]、`mode` 預設改為淺色 [D9]、移除 `item.expandLoading` [D10]、移除 `fixedIndex` 與 `fixedExpand` [D12]、第一次展開才渲染內容並移除 `expandTransition` [D13]、slot 與事件只交出原始資料 [D14]、移除 `selectAll` 與 `updateSort` [D15]、統一頁尾 slot 的參數 [D16]、移除 `prepend`／`append` [D17]、實例成員改名 [D18]、型別對齊 [D19]。頁碼、每頁筆數與排序的 `v-model` [D2]、表頭 `fixed: 'right'` [D11]、新增語系 [D20] 不破壞相容性，排在 3.4。
+- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、表頭全選只影響目前範圍 [D6]、`mustSort` 預設改為 `false` [D7]、移除 14 個 props [D8]、`mode` 預設改為淺色 [D9]、移除 `item.expandLoading` [D10]、移除 `fixedIndex` 與 `fixedExpand` [D12]、第一次展開才渲染內容並移除 `expandTransition` [D13]、slot 與事件只交出原始資料 [D14]、移除 `selectAll` 與 `updateSort` [D15]、統一頁尾 slot 的參數 [D16]、移除 `prepend`／`append` [D17]、實例成員改名 [D18]、型別對齊 [D19]。頁碼、每頁筆數與排序的 `v-model` [D2]、表頭 `fixed: 'right'` [D11]、新增語系 [D20] 不破壞相容性，一併在 v4 提供（不另發布 3.4，見 [D24]）。
 
 ## v4 新增功能　—　已採納，設計未定
 
@@ -20,7 +20,7 @@
 - **欄位自訂排序**：`Header.sort` 比較函式，也用來處理中文排序。只影響 client 模式。非破壞性，工作量 S。
 - **排序圖示常駐**：未排序的圖示改為一直顯示（較淡），不新增 prop。會改變預設外觀，工作量 S。
 
-## 候選　—　還沒決定要做
+## 候選　—　4.1 之後再評估
 
 - **單選列**：先確認現有的 `clickRow` 與 `bodyRowClassName` 是否已經足夠。工作量 S–M。
 - **手機卡片**：窄螢幕改用卡片呈現，共用分頁、排序、搜尋與載入狀態。先寫設計再決定。工作量 M–L。
@@ -42,7 +42,7 @@
 - 已定案，見 [plans/v4-api.md](plans/v4-api.md) 的 [D23]。工作量 M。
 
 ### SSR / Nuxt 相容性驗證　—　非破壞性
-- `useTheme` 的 `import.meta.env.DEV` + `CSS.supports` 已加環境守衛，但尚未在 SSR / Nuxt 實測。SSR 渲染測試隨 3.4 的 S4 進行，之後只剩 Nuxt 實測。工作量 S。
+- `useTheme` 的 `import.meta.env.DEV` + `CSS.supports` 已加環境守衛，但尚未在 SSR / Nuxt 實測。SSR 渲染測試隨 v4 的 S4 進行，之後只剩 Nuxt 實測。工作量 S。
 
 ## 內部重構（可維護性）
 
