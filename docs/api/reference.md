@@ -348,6 +348,7 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
 - **Your value wins.** The table asks through the event and waits. To veto or replace a change, do not store the emitted
   value: `:current-page="page" @update:current-page="(p) => { if (!dirty) page = p }"`. Storing it later
   (e.g. after `router.push`) works too.
+  After a veto the table may emit its current value once more, so that a store still pending ends on the right value.
 - **Back to page 1**, with an `update:currentPage` event, when rows per page, `searchValue`, `filterOptions` or (during a search) `searchField` change, also
   while `loading`. If you change `currentPage` in the same update (restoring all of them from a URL), your page is used.
 - **Corrected pages are emitted**: see `currentPage` above. On mount this happens after mounting, never during SSR; while
