@@ -25,6 +25,13 @@
 		color: var(--color-vdt-content);
 	}
 
+	/* 收合的內容只是高度為 0，還要隱藏才不會被鍵盤聚焦。收合動畫結束後才隱藏；展開時立即可聚焦。
+	   展開時不寫 visible，否則外層收合時，內層已展開的巢狀表格仍可聚焦 */
+	:where(.vdt-expand-row__grid:not(.vdt-expand-row__grid--open) > .vdt-expand-row__inner) {
+		visibility: hidden;
+		transition: visibility 0s 0.2s;
+	}
+
 	/* 沒有內建儲存格可以撐開欄寬時，由元件寫入欄寬總和。只比對自己帶有變數的表格，巢狀表格不會繼承 */
 	:where(.vdt-table):where([style*='--vdt-table-min-width']) {
 		min-width: var(--vdt-table-min-width);
@@ -557,7 +564,7 @@
 .vdt-expand-row__grid {
 	display: grid;
 	grid-template-rows: 0fr;
-	transition: grid-template-rows 0.3s ease-in-out;
+	transition: grid-template-rows 0.2s ease-out;
 }
 
 .vdt-expand-row__grid--open {
@@ -566,6 +573,14 @@
 
 .vdt-expand-row__inner {
 	overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vdt-expand-row__grid,
+	.vdt-expand-row__inner,
+	.vdt-expand-btn .vdt-icon {
+		transition: none;
+	}
 }
 
 .vdt-expand-row--bordered {

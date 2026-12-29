@@ -83,6 +83,13 @@ describe('DataTable row expansion', () => {
 		expect(w.emitted('clickRow')).toHaveLength(1)
 	})
 
+	it.each([true, false])('expanded content has the same background as its row (alternating=%s)', (alternating) => {
+		const w = mountTable({ rowsPerPage: 10, alternating })
+		const isSecondary = (selector: string) => w.findAll(selector).map((row) => row.classes().includes('bg-vdt-surface-secondary'))
+		expect(isSecondary('.vdt-tbody-tr')).toEqual([false, alternating, false, alternating, false])
+		expect(isSecondary('.vdt-expand-row')).toEqual(isSecondary('.vdt-tbody-tr'))
+	})
+
 	it('server-side mode collapses all rows after a reload', async () => {
 		const w = mountTable({ serverOptions: { page: 1, rowsPerPage: 2 }, serverItemsLength: 5, items: items.slice(0, 2) })
 		await w.findAll('.vdt-expand-btn')[0].trigger('click')

@@ -236,7 +236,7 @@ What the table does in server-side mode (it never fetches; it only changes `serv
 
 Also in server-side mode:
 
-- **`rowsItems` must contain `serverOptions.rowsPerPage`.** Client-side mode adds a missing `rowsPerPage` to the options; server-side mode does not, so with the default `[25, 50, 100]` and `rowsPerPage: 20` the selector shows 20 but does not list it, and once the user switches to another size, 20 cannot be chosen again.
+- A `serverOptions.rowsPerPage` missing from `rowsItems` is added to the selector, as in client-side mode, and stays available after the user picks another size (since 3.3.1; list it in `rowsItems` yourself on older versions).
 - `searchValue`, `searchField`, `filterOptions`, `currentPage` and `rowsPerPage` are ignored: send search and filters to your API, and set the initial page and size in `serverOptions`.
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does). If you keep rows from other pages selected, note that the header checkbox **replaces** the whole selection: checking it leaves only the current page's rows, unchecking it empties the selection.
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
@@ -300,7 +300,7 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults). "Mount o
 | --- | --- | --- | --- |
 | `currentPage` | `number` | `1` | Mount only. Use the instance's `updatePage()` to change pages later. When the page no longer exists (fewer rows), the table goes to the last page; it keeps the page while `items` is empty. |
 | `rowsPerPage` | `number` | `25` | Mount only. Client-side: added to `rowsItems` if missing. Server-side: ignored, use `serverOptions.rowsPerPage`. |
-| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. Server-side: must contain `serverOptions.rowsPerPage` (not added automatically). |
+| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | Rows are still paged: see [Pitfalls](#pitfalls). |
 | `hideRowsPerPage` | `boolean` | `false` | |
@@ -357,7 +357,7 @@ Order: search → filter → sort → paginate.
 | `clickEventType` | `'single' \| 'double'` | `'single'` | Which click fires `clickRow`. |
 | `clickRowToExpand` | `boolean` | `false` | Needs the `expand` slot. |
 | `expandColumn` | `string` | `''` | A header `value`; the expand button is rendered in that column. |
-| `expandTransition` | `boolean` | on when the `expand` slot is used | Animate expanding. |
+| `expandTransition` | `boolean` | on when the `expand` slot is used | Animate expanding (skipped when the OS asks for reduced motion). While on, collapsed content is rendered but hidden and not focusable; `false` renders it only while expanded. |
 | `preventContextMenuRow` | `boolean` | `false` | **Deprecated, no effect.** Call `event.preventDefault()` in `@contextmenu-row`. |
 
 ### Extra columns
@@ -555,9 +555,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are mount-only.** Use the instance methods
    (`updatePage`, `updateRowsPerPageActiveOption`) or re-mount with `:key` to reset.
 5. **Server-side mode** ([details](#server-side-paging-and-sorting)): the table never fetches and
-   does not emit on mount (make the first request yourself); `rowsItems` must include
-   `serverOptions.rowsPerPage`; sorting keeps the current page; `searchValue` / `filterOptions` are
-   ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.
+   does not emit on mount (make the first request yourself); sorting keeps the current page;
+   `searchValue` / `filterOptions` are ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.
 6. **Selection is not cleared on page change, search or reload.** Clear `itemsSelected` yourself after
    a batch action, or on page change if selection should be per page (server-side mode). In server-side
    mode the header checkbox replaces the whole selection, including rows from other pages.

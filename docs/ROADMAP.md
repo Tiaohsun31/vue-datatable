@@ -7,27 +7,10 @@
 ## 下一個 major（v4）候選　—　破壞性
 
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
-> 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。標「實驗」的是實驗中實際遇到的摩擦點，優先考慮。
+> 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **模式開關改為明確 prop**：`itemsSelected: null` 與 `[]` 意義不同、`serverOptions: null` 切換 client／server。可改為 `selectable` / `server` 之類明確 prop。工作量 M。
-- **掛載後才改的 prop 不生效**：`currentPage`、`rowsPerPage`、`sortBy`、`sortType` 只在掛載時讀取。改為可受控（`v-model:page` 等）。工作量 M。
-- **className props 收斂**：十幾個 `*ClassName` / `*Classes` 收斂為單一 class map，或只保留 `.vdt-*` hook。工作量 M。
-  - v3 時已發現的命名不一致：`footerClassName` 與 `mobileFooterClasses` / `desktopFooterClasses`（單複數與後綴不同）。
-- **預設值調整**（v3 重構時評估、未執行，見 [plans/v3-refactor.md](plans/v3-refactor.md)）：`mustSort` 預設 `true → false`（可排序欄位能回到不排序，符合慣例）；`checkboxColumnWidth` 預設 `null → 36`（移除內部 `?? 36`）。工作量 S。
-- **（提案，待決定）移除 `checkboxColumnWidth`（一併檢討 `expandColumnWidth`）**，改由內容決定寬度。`checkboxColumnWidth` 的預設值 36 從未生效：checkbox 加上左右內距實際是 52px，傳小於 52 的值也沒有作用；3.2.3 起固定欄位置用實際寬度計算，不再需要這個值。若保留，至少讓預設值與實際寬度一致。取代上方 `checkboxColumnWidth` 預設值的調整。工作量 S。
+- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、表頭全選只影響目前範圍 [D6]、`mustSort` 預設改為 `false` [D7]、移除 14 個 props [D8]、`mode` 預設改為淺色 [D9]、移除 `item.expandLoading` [D10]、移除 `fixedIndex` 與 `fixedExpand` [D12]、第一次展開才渲染內容並移除 `expandTransition` [D13]、slot 與事件只交出原始資料 [D14]、移除 `selectAll` 與 `updateSort` [D15]、統一頁尾 slot 的參數 [D16]、移除 `prepend`／`append` [D17]、實例成員改名 [D18]、型別對齊 [D19]。頁碼、每頁筆數與排序的 `v-model` [D2]、表頭 `fixed: 'right'` [D11]、新增語系 [D20] 不破壞相容性，排在 3.4。
 - **`Header` 擴充**：`align`、`format`（顯示格式化，排序仍用原值）、`class`。非破壞性部分可提前到 3.x。工作量 S–M。
-- **（實驗）深色模式預設改為不跟隨系統**（8/8 都手動加 `mode="light"`，見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：未指定 `mode` 時目前跟隨 `prefers-color-scheme`，宿主沒有深色模式時表格會單獨變暗。可改為預設淺色、宿主以 `mode="auto"` 或 `.dark` / `[data-tia-mode]` 開啟。破壞性（改變預設外觀）。3.x 先在 `reference.md` Pitfalls 說明。工作量 S。
-- **（實驗）server 模式排序時回到第 1 頁**：目前排序保留原頁碼（第 3 頁排序 emit 的仍是 `page: 3`），使用端 agent 多半自行補上。改變 `update:serverOptions` 的內容，屬行為變更。工作量 S。
-- **（實驗）`ServerOptions` 型別與 `update:serverOptions` 的 payload 對齊**：清除排序後 emit 的 `sortBy` / `sortType` 是 `null`（`ServerOptionsComputed`），但 `ServerOptions` 宣告為 `sortBy?: string`；以 `ref<ServerOptions>` 接 `v-model:server-options` 時執行期會出現型別沒寫的 `null`（使用端實驗重測時 agent 為此改用 prop + 事件自行轉換）。可讓 `ServerOptions` 接受 `null`，或清除排序時 emit `undefined`。型別或行為層面的破壞性變更。工作量 S。
-- **移除寫在使用者資料上的魔法欄位**：`item.expandLoading`（展開列 loading）改為 prop 或事件回呼。工作量 S。
-- **`preventContextMenuRow`**：3.2.0 標為 deprecated（從未實作），v4 移除。工作量 S。
-- **事件命名一致化**：`clickRow` / `update:itemsSelected` / `updatePageItems` 混用 camelCase 與 `update:` 前綴。工作量 S（但影響面廣，需 migration 說明）。
-
-## 型別 / DX
-
-### 收緊 `SimpleFilterOption`　—　破壞性（下個 major）
-- `SimpleFilterOption`（`comparison: string`）過鬆，會弱化整個 `FilterOption` union 的型別檢查。v3 為相容刻意保留。
-- 後續可移除或收緊，讓 `createFilter` / `filterOptions` 的型別更嚴謹。**破壞性**（影響以此型別標註自訂 filter 的使用者），留待下個 major + migration 說明。工作量 S。
 
 ## 功能
 
@@ -79,6 +62,6 @@
 
 ## 內部重構（可維護性）
 
-### 選取渲染狀態徹底解耦　—　是否破壞性待決定
-- 已排入階段二 A。目前 render 複本仍注入 `checkbox` / `index` 暫時欄位；選取與 `clickRow` 事件交回原始資料，但 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 仍帶有這兩個欄位，移除前要先決定是否視為公開行為（見 [todo.md](todo.md)）。
+### 選取渲染狀態徹底解耦　—　隨 v4 進行
+- 已排入階段二 A。目前 render 複本仍注入 `checkbox` / `index` 暫時欄位；選取與 `clickRow` 事件交回原始資料，但 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 仍帶有這兩個欄位，已定案在 v4 移除（[plans/v4-api.md](plans/v4-api.md) 的 [D14]，細節見 [todo.md](todo.md)）。
 - 可改為以 `getItemKey` 為鍵的獨立 render-state map，完全不碰使用者物件，邏輯更集中。順帶讓 `selection-checkbox` slot 的 `isSelected` 不再依賴 `item.checkbox`。工作量 M。

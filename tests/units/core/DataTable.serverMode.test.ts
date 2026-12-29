@@ -1,7 +1,7 @@
 // server-side 模式的行為規格：docs/api/reference.md〈Server-side paging and sorting〉寫的每一條都在這裡鎖住
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, reactive } from 'vue'
 
 import DataTable from '@/core/DataTable.vue'
 
@@ -66,12 +66,60 @@ describe('DataTable server-side mode', () => {
 		expect(lastServerOptions(w2)).toMatchObject({ sortBy: null, sortType: null })
 	})
 
-	it('does not add serverOptions.rowsPerPage to rowsItems (unlike client-side mode)', () => {
-		const server = mountServer({ rowsItems: undefined })
-		expect((server.vm as unknown as Exposed).rowsPerPageOptions).toEqual([25, 50, 100])
+	describe('rows-per-page options', () => {
+		const options = (w: ReturnType<typeof mount>) => (w.vm as unknown as Exposed).rowsPerPageOptions
 
-		const client = mount(DataTable, { props: { headers, items: page(1), rowsPerPage: 20 } })
-		expect((client.vm as unknown as Exposed).rowsPerPageOptions).toEqual([20, 25, 50, 100])
+		it('adds a missing serverOptions.rowsPerPage, like client-side mode', () => {
+			expect(options(mountServer({ rowsItems: undefined }))).toEqual([20, 25, 50, 100])
+
+			const client = mount(DataTable, { props: { headers, items: page(1), rowsPerPage: 20 } })
+			expect(options(client)).toEqual([20, 25, 50, 100])
+		})
+
+		it('does not duplicate a size that is already listed', () => {
+			expect(options(mountServer({ rowsItems: [20, 50] }))).toEqual([20, 50])
+		})
+
+		it('keeps the added size after the user picks another one', async () => {
+			const w = mountServer({
+				rowsItems: undefined,
+				'onUpdate:serverOptions': (serverOptions: unknown) => w.setProps({ serverOptions } as never),
+			})
+			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(50)
+			await nextTick()
+			await nextTick()
+			expect(w.props('serverOptions')).toMatchObject({ rowsPerPage: 50 })
+			expect(options(w)).toEqual([20, 25, 50, 100])
+		})
+
+		it('keeps the original size when the host replaces the picked one', async () => {
+			const w = mountServer({ rowsItems: undefined })
+			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(100)
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 40 } })
+			expect(options(w)).toEqual([20, 40, 25, 50, 100])
+		})
+
+		it('keeps a size set by the host after mount', async () => {
+			const w = mountServer({ rowsItems: undefined })
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 30 } })
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
+			expect(options(w)).toEqual([20, 30, 25, 50, 100])
+		})
+
+		it('follows rowsItems changed by the host, replaced or in place', async () => {
+			const rowsItems = reactive([20, 50])
+			const w = mountServer({ rowsItems })
+			rowsItems.splice(0, 1)
+			await nextTick()
+			expect(options(w)).toEqual([20, 50])
+
+			await w.setProps({ rowsItems: [10, 20] })
+			expect(options(w)).toEqual([10, 20])
+
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 10 } })
+			await w.setProps({ rowsItems: [20, 50] })
+			expect(options(w)).toEqual([10, 20, 50])
+		})
 	})
 
 	it('header select-all selects only the rows of the current page', async () => {

@@ -17,7 +17,7 @@
 | 3.3.0（全域預設值、頁碼鍵盤操作、展開與 server 模式等缺陷修正） | 已發布（2026-12-29）：npm `latest` | [CHANGELOG](../../CHANGELOG.md) 3.3.0 |
 | 使用端實驗 | 已做完（2026-12-16，含文件修正後重測） | 下方〈實驗結果〉；重做方法見 [guides/agent-experiment.md](../guides/agent-experiment.md) |
 | 階段二 A：內部結構調整與測試補齊 | 規劃 session 未開始，可隨時開始（決定 4） | 將寫成 `docs/plans/internal-restructure.md`；範圍見下節 |
-| 階段二 B：v4 公開 API | **討論中**：API 盤點完成（2026-12-29）；全域預設值已隨 3.3.0 發布；下一步是第 2 組（分頁與狀態）的裁決 | [plans/v4-api.md](../plans/v4-api.md) |
+| 階段二 B：v4 公開 API | **已定案，待實作**：API 盤點完成（2026-12-29）；全域預設值已隨 3.3.0 發布；v4 的公開 API 已全部定案，規模是收攏而非重新設計；3.3.1 已實作、待發布，下一步是 3.4 | [plans/v4-api.md](../plans/v4-api.md) |
 
 ### 測試方向
 
@@ -32,7 +32,7 @@
 
 - 全部**不破壞相容性**，以 3.2.2 為基準，用 3.x 逐步發布。**不含** v4 的公開 API 變更。
 - **既有缺陷**：[todo.md](../todo.md) 的項目。哪些先獨立修正發 patch、哪些併入重構，由規劃 session 提案、使用者決定。
-- **結構**：`src/core/DataTable.vue`（約 660 行）的職責與 composable 邊界、slot 轉發寫法、「選取渲染狀態解耦」（[ROADMAP](../ROADMAP.md)〈內部重構〉）。`checkbox`／`index` 暫時欄位目前會出現在部分 slot 與事件裡，要先決定是否視為公開行為。
+- **結構**：`src/core/DataTable.vue`（約 660 行）的職責與 composable 邊界、slot 轉發寫法、「選取渲染狀態解耦」（[ROADMAP](../ROADMAP.md)〈內部重構〉）。`checkbox`／`index` 暫時欄位目前會出現在部分 slot 與事件裡，已決定 v4 移除（[v4-api.md](../plans/v4-api.md) 的 [D14]），3.x 維持現狀。
 - **測試**：server 模式的基本行為、展開與收合、`searchField` 切換、點列選取已有測試；仍缺分頁邊界、`disabledRows` 與跨頁選取、固定欄、i18n、`createFilter` 整合。型別層級的自動化測試已於 3.3 建立（`tests/types/`）。
 - **grilling**：若有調整既有預設行為或對外可見的資料形狀，依 AGENTS.md 的標準屬於「建議進行」；純內部重構可略過。由規劃 session 建議、使用者決定。
 
@@ -82,7 +82,7 @@
 
 1. **「agent 不選用」沒有重現**，連 3.1.0 也是 8/8 選用。最初觀察到的現象較可能來自專案內既有的手寫 `<table>` 可以模仿，或任務太簡單（**推測，未驗證**）。對策是使用端 `AGENTS.md` 的指引（README 有範本），不是改 API。
 2. **文件有效**：client 任務在 3.2 不需要讀壓縮碼，輸出 token 比 3.1 對照組少；server 模式補文件後也有相同效果。
-3. **API 沒有被用錯**，但有具體摩擦點，已記入 [ROADMAP](../ROADMAP.md)：深色模式預設跟隨系統（8/8 都手動加 `mode="light"`）、server 模式排序不回第 1 頁、`ServerOptions` 型別與事件 payload 不一致、中文排序依字元碼。
+3. **API 沒有被用錯**，但有具體摩擦點（前三項已在 [v4-api.md](../plans/v4-api.md) 定案，中文排序在 [ROADMAP](../ROADMAP.md)）：深色模式預設跟隨系統（8/8 都手動加 `mode="light"`）、server 模式排序不回第 1 頁、`ServerOptions` 型別與事件 payload 不一致、中文排序依字元碼。
 
 ### 限制
 
