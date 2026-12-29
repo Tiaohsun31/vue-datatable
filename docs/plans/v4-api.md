@@ -1,9 +1,9 @@
 # 公開 API 收攏（3.3 全域預設值與 v4）
 
-> **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；其餘已定案，待實作）
+> **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；S4、S5 已實作；其餘已定案並完成 grilling，待拆分 session 實作）
 > 適用範圍：props、事件、slot、實例成員與公開型別。內部結構不在此檔。
-> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；S4、S5（原訂 3.4）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；標為 v4 的項目是否進行待使用者決定。
-> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]；追加 [D22]、[D23]；取消 3.4，全部併入 v4（[D24]）。
+> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；S4、S5（原訂 3.4）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；其餘 v4 項目已進行（2026-12-30），同樣以「grilling 補充」寫在各項決定。
+> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]；追加 [D22]、[D23]；取消 3.4，全部併入 v4（[D24]）。2026-12-30 追加 [D25]～[D28]，其餘項目完成 grilling。
 
 ## 背景
 
@@ -98,16 +98,31 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 
 - 隱藏頁尾時不分頁。表格自己傳了 `rowsPerPage` 時仍照它分頁，讓自製分頁的使用端不受影響；全域預設值的 `rowsPerPage` 不算。
 - 理由：沒有頁尾就沒有換頁方式，第 26 筆起看不到也沒有提示（實測）。CMS 有一個表格抓 50 筆，已受影響。
+- **grilling 補充（2026-12-30）**：
+  - **只看有沒有傳有效的 `rowsPerPage`**，傳了 `currentPage` 不算自製分頁。隱藏頁尾、自製分頁但沒傳筆數的使用端，要明確傳 `:rows-per-page="25"`，列入遷移對照表。理由：規則只有一條；CMS 3 個隱藏頁尾的表格都沒有綁定頁碼。
+  - 之後呼叫 `updateRowsPerPage(10)` 就開始分頁。
+  - **一併修正 `rowsPerPage` 是 `Infinity` 時的缺陷**（3.3.1 就有，實測），[D4] 會讓它變常見：序號與資料範圍顯示 `NaN`（例如 `NaN–2 of 2`）、頁數顯示 `1 / 0`、展開一列會全部展開。
+  - 使用端明確傳 `Infinity` 而且顯示頁尾時，每頁筆數選單會顯示「Infinity」。不新增語系文字，在文件說明可用 `rows-per-page` slot 自訂。
 
 ### [D5] 排序後回到第 1 頁（2026-12-29，v4）
 
 - client 與 server 模式一致；server 模式在同一次 `update:serverOptions` 送出 `page: 1`。
 - 理由：實驗中 agent 多半自行補上；CMS 的排序快捷鈕自己加了 `page: 1`，點表頭排序卻留在原頁。
+- **grilling 補充（2026-12-30）**，client 模式比照 [D2] 每頁筆數的規則：
+  - 使用端改了綁定的排序，也回到第 1 頁；同一次更新也給了 `currentPage` 時，以使用端的頁碼為準。
+  - 使用者點表頭後由 `v-model` 存回的值不算使用端改變，不會再觸發一次。
+  - 頁碼沒有綁定時，等排序真的改變才換頁，擋下排序時頁碼不變。兩者都綁定、只擋下排序時，頁碼仍會變成 1，因為使用端接受了那個事件（與 S4 相同）。
+  - 事件順序是 `sortBy`、`sortType`、`currentPage`，只送有改變的。
+  - 只換了 `Header.sort` 的函式時不換頁（[D26]）。
 
 ### [D6] 表頭全選只影響目前範圍（2026-12-29，v4）
 
 - 範圍：server 模式是當頁，client 模式是符合搜尋與篩選的列。全選時併入既有選取，取消全選時只移除範圍內的列。
 - 理由：目前直接取代或清空整個選取。server 模式會弄丟其他頁的選取；client 模式先選一筆、搜尋後再全選，原本那筆會消失（實測）。
+- **grilling 補充（2026-12-30）**：
+  - **停用的列不受全選影響**：全選不加入，取消全選也不移除。使用端可能事先放入「必選、不能取消」的列，目前按全選或取消全選都會把它移除（實測）。
+  - **停用的列照實顯示有沒有勾選**，`isSelected` 也一樣。目前在選取裡也顯示成沒勾（實測）。
+  - **表頭的勾選狀態與能不能按，只看目前範圍內可以選的列**。範圍外的選取不會讓表頭變成半選；client 模式第 1 頁全部停用、第 2 頁可以選時，表頭仍可以按（目前不能，實測）。
 
 ### [D7] `mustSort` 預設改為 `false`（2026-12-29，v4）
 
@@ -132,7 +147,9 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 3.4 先標記 `@deprecated` 並寫明替代做法，v4 移除。
   - **已變更（2026-12-29，見 [D24]）**：不先標記，v4 直接移除。
 - 其中移除個別 message prop 推翻 [v3-refactor.md](v3-refactor.md) 的 [D8]（當時為了向後相容保留）。
-- 代價：不能再用 prop 加寬 checkbox 與展開欄。設得比內容寬時目前有效，設得窄則沒有作用。
+- 代價：不能再用 prop 加寬 checkbox 與展開欄，改用 class 加寬。設得比內容寬時目前有效，設得窄則沒有作用。
+  - **grilling 補充（2026-12-30）**：以 `headerItemClassName` 對 `checkbox`、`expand` 欄回傳有 `min-width` 的 class，固定欄的位置也會跟著正確（以 Chrome 實測）。
+  - 「由內容決定寬度」是指內部仍以 36px 當作宣告的寬度，內容較寬時撐開；不能改成沒有寬度，否則有固定欄時會變成 100px。
 - 保留 `headerItemClassName`、`bodyRowClassName`、`bodyItemClassName`、`bodyExpandRowClassName`：可傳函式，依資料決定樣式，CSS 做不到。
 - vue-datepicker 沒有 class 或樣式 props（2026-12-29 檢查 `feat/v3` 的全部 props），已採用根元素 `class` 加固定 class 名稱的做法，不必跟著調整。
 
@@ -143,6 +160,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 姊妹套件的預設值不一致（rich-text-editor 是 `light`，datepicker v3 是 `auto`），但都有 `'auto'` 這個值，沿用同名。
 - **grilling 補充（2026-12-29）**：3.4 的 `'auto'` 與未指定完全相同，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。全域設為 `'light'` 時，單一表格可用 `'auto'` 改回跟隨系統。
 - **已變更（2026-12-29，見 [D24]）**：`'auto'` 與「未指定時為淺色」都在 v4 提供，兩者不再相同；其餘不變。
+- **grilling 補充（2026-12-30）**，展開內容裡的表格：優先順序為自己的 `mode` ＞ 外層表格 ＞ 全域預設值 ＞ 淺色。與 [D1] 的優先序不一致，見〈待決事項〉。
 
 ### [D10] 移除 `item.expandLoading`（2026-12-29，v4）
 
@@ -175,6 +193,10 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **3.3.1**：動畫改為 `0.2s ease-out`；系統設定「減少動態效果」時不播放；收合的內容不可聚焦。
 - **v4**：第一次展開才渲染內容，收合後保留；移除 `expandTransition`（3.4 標記 `@deprecated`）。第一次展開也要有動畫。
   - **已變更（2026-12-29，grilling 補充）**：`expandTransition` 在 3.4 不標記 `@deprecated`，只列在遷移對照表的「v4 才能改」。理由：在 3.x 拿掉 `:expand-transition="false"`，每一列的展開內容會一次全部渲染，內容裡會抓資料的會同時發出請求；要等 v4 改變渲染時機後才能安全移除。
+  - **grilling 補充（2026-12-30）**：
+    - **使用者手動收合才保留內容；表格自動收合時移除**（換頁、排序、搜尋、篩選、server 模式重新載入），再展開會重新建立。理由：沒有 `itemKey` 時換頁會沿用同一個位置的元件，實測第 2 頁的列拿到第 1 頁那一列的展開內容，裡面的狀態可能是別列的；有 `itemKey` 時也會看到重新載入前的舊內容。
+    - 綁定 `expandedKeys` 時表格不自動收合，內容保留到那一列離開畫面。
+    - 掛載時就展開、或換頁後出現的展開列，直接顯示、不播動畫；SSR 也直接輸出內容。
 - **不改用 `<details>`**：觸發鈕與內容在不同的 `<tr>`，不能包成同一個 `<details>`；Firefox 162 不支援 `interpolate-size`，沒有展開動畫。
 - 理由（2026-12-29 以模擬內容實測，未測使用端頁面）：
   - 停頓感不是掉幀。Chromium（含 CPU 降速 4 倍、100 列）與 WebKit 動畫期間每幀約 17～18ms。`0.3s ease-in-out` 多數情況要 80～110ms 才展開 10%，`0.2s ease-out` 約 30～60ms。
@@ -191,6 +213,15 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 序號欄的 `#item-index` 仍提供 `index`。勾選狀態由 `selection-checkbox` 的 `isSelected` 取得。
 - 當頁的列沒有改變時不觸發 `updatePageItems`；`updateTotalItems` 只在 client 模式觸發，與型別說明一致。
 - 理由（實測）：使用端把整列送到後端時會多帶欄位；使用者自己的 `checkbox` 欄位會被蓋掉；只勾選一列也會觸發 `updatePageItems`；server 模式也會觸發 `updateTotalItems`。
+- **grilling 補充（2026-12-30）**：
+  - **交出的列就是使用端傳入的同一個物件**，包含 slot、`selectRow`、`deselectRow`、`expandRow`、`updatePageItems`、`updateTotalItems` 與 `update:itemsSelected`。只有 `clickRow`、`contextmenuRow` 因為要附上 `isSelected`、`indexInCurrentPage`，仍是複本。
+    - 理由：目前全選交出原本的物件、單選交出複本（實測），使用端無法依賴任何一種。單選由複本改為原本的物件，代價是使用端修改選取裡的列時，表格畫面會跟著變，列入遷移對照表。
+    - 文件仍要寫明**用 id 比對**：重新抓資料後 `items` 是新物件，選取裡仍是舊的，`includes` 會是 `false`。
+  - **函式 prop 也收到原始列**：`bodyRowClassName`、`bodyExpandRowClassName`、`disabledRows`、`rowExpandable`。
+  - 使用端的列有 `class`、`style` 欄位時，slot 收到原值。目前會被 Vue 改寫，例如 `style: 'modern'` 變成 `{}`（實測）。
+  - 使用端的列有 `index` 欄位時，序號欄與 `#item-index` 一律是序號，其他 slot 拿到使用端自己的值。目前序號欄會顯示使用端的值（實測）。
+  - 直接修改列的內容仍會觸發 `updatePageItems`、`updateTotalItems`；列與順序都沒變就不觸發，即使換了新陣列。
+  - slot 收到的 `header`、`headers` 是使用端原本的物件，不帶 `sortType`。`headers` 仍包含勾選、序號、展開欄，計算 `colspan` 需要。
 
 ### [D15] 事件只移除 `selectAll` 與 `updateSort`（2026-12-29，v4）
 
@@ -203,6 +234,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 
 - `pagination`、`pagination-info`、`rows-per-page`、`footer-mobile`、`footer-desktop` 都改為提供與 `footer-content` 相同的參數；移除 `rawProps`、短名稱（`total`、`current`、`options` 等）與巢狀物件。
 - 理由：`rowsPerPage` 在 `footer-content` 是數字，在 `footer-desktop` 卻是物件；總筆數有 `total` 與 `totalItemsLength` 兩個名稱。
+- **grilling 補充（2026-12-30）**：6 個 slot 共用 `FooterSlotProps<T>` 一個型別，移除 `FooterContentSlotProps`、`FooterPaginationSlotProps`、`FooterPaginationInfoSlotProps`、`FooterRowsPerPageSlotProps`。
 
 ### [D17] 移除 `prepend`、`append` slot 與 `body` slot 的數字鍵（2026-12-29，v4）
 
@@ -225,6 +257,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - 新舊名稱共用同一個值。
   - 直接指定 `table.value.currentPaginationNumber = 2` 目前也能換頁（實測，型別允許）。3.x 保留，綁定 `currentPage` 時等同呼叫 `updatePage`；`rowsPerPageActiveOption` 同理。
   - 新名稱的型別標為 `readonly`，變更一律用方法。
+- **grilling 補充（2026-12-30）**：**v4 不能再直接指定** `currentPaginationNumber`（與 `rowsPerPage`），實例成員全部唯讀，換頁用 `updatePage`。理由：直接指定的行為不一致，沒綁定時不受 `loading` 限制，server 模式只改畫面、不通知使用端；CMS 沒有使用實例成員。列入遷移對照表。
 
 ### [D19] 公開型別與執行時行為一致（2026-12-29，v4）
 
@@ -234,6 +267,11 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - **grilling 補充（2026-12-29）**：slot 的值是 `'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。`Header.sortType` 在 3.4 標記 `@deprecated`。
   - **已變更（2026-12-29，見 [D24]）**：slot 參數與移除 `Header.sortType` 都在 v4 進行，不先標記。
 - **`TextDirection`**：沒有任何地方使用，移除。
+- **grilling 補充（2026-12-30）**：
+  - 清除排序時明確送出 `sortBy: undefined`、`sortType: undefined` 兩個欄位，使用端以 `{ ...舊, ...新 }` 合併時才會真的清掉。沒有排序時換頁，送出的也是 `undefined`。`multiSort` 清除後仍是 `[]`。
+  - `disabledRows` 與 `BodyRowDisabledFunction` 的第二個參數 `rowNumber` 從來沒有傳入（實測），從型別移除。
+  - `createFilter.string` 的條件也接受數字與布林值。
+  - 以上列入遷移對照表。
 
 ### [D20] 內建語系加入 `en-US`、`ja-JP`、`ko-KR`（2026-12-29 追加，v4）
 
@@ -279,6 +317,9 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **遷移對照表**放 `docs/api/migration-v4.md`，英文，隨 npm 出貨。每項列出可直接搜尋的關鍵字、替代寫法、3.4 能不能先改；也列出 v4 的預設行為變更（[D4]～[D7]、[D9]、[D13]、[D14]）與現在就能固定舊行為的寫法，例如明確傳 `:must-sort="true"`。
 - 理由：v4 移除 prop 後，使用端沒改到的會變成根元素的 HTML 屬性，不會報錯（例如 `rowsPerPageMessage` 的文字會變回預設），需要一份能逐項搜尋的清單。
 - **型別放寬是刻意的例外**（複查補充，2026-12-29）：[D11] 的 `Header.fixed` 與 [D20] 的 `LocaleName` 會讓少數使用端型別檢查失敗。[發布手冊](../guides/release.md)把這類變更列為 major，但執行結果不變、影響範圍小，使用者同意放進 3.4，並寫進 CHANGELOG。
+- **grilling 補充（2026-12-30）**，對照表還要列出：
+  - 行為：隱藏頁尾的自製分頁要傳 `rowsPerPage`（[D4]）；單選交出原本的物件，`bodyRowClassName` 等函式不再收到 `checkbox`、`index`（[D14]）；停用列的勾選顯示與全選（[D6]）；展開內容的 `onMounted` 不再於掛載時全部執行（[D13]）；排序的空值順序（[D27]）。
+  - 移除：直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption`（[D18]）；4 個頁尾型別（[D16]）；`disabledRows` 的第二個參數、server 模式清除排序由 `null` 改為 `undefined`（[D19]）；隨功能消失的 `.vdt-*` class，例如 `.vdt-expand-row__loading`（[D10]）。
 
 ### [D22] 精簡版的設定錯誤提示（2026-12-29 追加，v4）
 
@@ -293,6 +334,22 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 警告不能用 `import.meta.env.DEV`：建置本套件時就會被移除，使用端看不到（見 [todo.md](../todo.md) 的 `theme` 警告，一併處理）。
 - 排在 v4 的理由：在 minor 加警告，可能讓使用端的測試變紅；v4 移除 props 後最需要這種提示。
 - 不照 vue-datepicker 做到 25 種與分級阻擋：使用端實驗中 agent 都一次寫對，資料表也沒有會擋住操作的設定錯誤。
+- **grilling 補充（2026-12-30）**，**以下 8 種取代上方的候選清單**。原則是只在確定寫錯時提示：`:items-selected="canSelect ? selected : null"` 是正常寫法，所以「沒有某個 prop」指完全沒傳。
+
+  | # | 情況 |
+  | --- | --- |
+  | 1 | 用了 v4 已移除的 prop、事件（`selectAll`、`updateSort`）或 slot（`prepend`、`append`） |
+  | 2 | 表頭寫了 `fixedPosition`，但完全沒寫 `fixed`（`fixed: false` 不算） |
+  | 3 | `itemKey` 在當頁的列中重複，或有列沒有這個值 |
+  | 4 | 綁定 `expandedKeys`，但有列沒有 key（已由第 3 種提示時不重複） |
+  | 5 | server 模式傳了非空的 `searchValue` 或 `filterOptions` |
+  | 6 | server 模式沒傳 `serverItemsLength`。`hideFooter` 時不提示：後端一次回傳全部資料、只用 server 模式排序時不需要總筆數 |
+  | 7 | 缺少搭配的設定：`clickRowToSelect` 沒有 `itemsSelected`；`clickRowToExpand`、`expandedKeys`、`rowExpandable` 沒有 `expand` slot；client 模式的 `hideFooter` 綁定 `currentPage` 卻沒傳 `rowsPerPage`（[D4]） |
+  | 8 | `locale` 不在 `locales` 目前的內容裡（使用端自行加入的不算錯），或 `theme` 不是內建色名也不是合法的 CSS 顏色 |
+
+  - 回傳 `{ code, message }` 的陣列，訊息用英文，正式環境也能呼叫。console 警告在同一個表格的同一個問題只出現一次。
+  - 判斷開發環境用 `try { process.env.NODE_ENV !== 'production' } catch`。實測：建置本套件時會保留，使用端正式打包後不顯示，沒有 `process` 時不出錯。實作時另外確認使用端的 Vite 開發伺服器看得到。
+  - 已知限制：`expand` slot 以 `v-if` 之後才出現時，第 7 種可能誤報一次，當下分不出是忘了寫還是還沒出現。
 
 ### [D23] 遷移文件與範例網站（2026-12-29 追加）
 
@@ -314,6 +371,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 新增兩個 prop，都沒有使用時行為不變。
 
 - **`expandedKeys`**：展開中的列的 `itemKey` 值，例如 `[1, 5]`，支援 `v-model:expanded-keys`。必須設定 `itemKey`。
+  - **已變更（2026-12-30，grilling 補充）**：列本身有 `key` 欄位時，不設 `itemKey` 也可以用，與選取的規則一致。
   - 用 key 而不是整列：重新抓資料後仍對得上，也能存進網址。
   - client 與 server 模式都適用，與 [D2] 的四個 prop 不同。
 - **綁定的規則與 [D2] 相同**：
@@ -330,6 +388,24 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - 藏不掉個別列的展開鈕（2026-12-30 實測）：`expand-button` slot 沒有輸出內容時，會改顯示預設的按鈕；`clickRowToExpand` 時點該列仍會展開空白內容。
   - 同類套件：Quasar、Element Plus、Naive UI、Ant Design Vue 以 key 控制；Naive UI、Ant Design Vue 與 Nuxt UI 使用的 TanStack Table 可以指定哪些列能展開。
 
+**grilling 補充（2026-12-30）**：
+
+- **比對**：轉成文字比對，`'1'` 與 `1` 視為同一列（從網址還原的是文字），與選取相同。事件送出資料裡的原值，陣列中既有的值保持原樣；收合時把文字相同的都移除。
+- **key 的來源**與選取相同：`itemKey` 欄位，沒有時用列的 `key` 欄位。key 重複的列會一起展開，由 [D22] 提示。
+- **沒有 key 的列**（包含值是 `null`）：
+  - 有綁定時不能展開，也不顯示展開鈕，由 [D22] 提示。
+  - 沒有綁定時照舊用位置記錄，只送 `expandRow`，不送 `update:expandedKeys`。
+  - **位置與 key 分開記錄**：否則全部轉成文字後，第 1 個位置會和 `id` 是 `1` 的列混在一起。初始的 `expandedKeys` 也不能用來配對位置。
+- **沒有綁定時的自動收合**：
+  - 陣列原本不是空的，才送出 `update:expandedKeys`（`[]`）。
+  - **第一次載入到資料的那一次不自動收合，之後照舊**；載入結果是空的不算。理由：server 模式每次載入完成都會收合（實測），預設展開的列會在第一批資料到達時就消失。資料通常先到、`loading` 才變成 `false`，所以不能只寫「第一次有資料之前」。
+- **`rowExpandable` 是 `false` 的列**：
+  - `expand-button` slot 也不顯示。那一格當成一般儲存格，點擊會觸發 `clickRow`；使用 `expandColumn` 時留空白。
+  - 展開中的列變成不可展開時，畫面收合並移除內容，不送事件；key 保留，恢復可展開時會再展開。
+- **停用的列**（`disabledRows`）照樣可以展開，停用只影響選取。
+- **事件順序**：先 `update:expandedKeys`，再 `expandRow`。使用端擋下展開時 `expandRow` 仍會觸發，因為它代表使用者要求展開。
+- **型別**：`expandedKeys` 固定為 `(string | number)[]`，不能由 `items` 推導，因為 `itemKey` 只是字串；`v-model` 綁 `ref<number[]>` 可以通過型別檢查（實測）。`rowExpandable` 的 `item` 由 `items` 推導。
+
 ### [D26] 欄位自訂排序：`Header.sort`（2026-12-30 追加，v4）
 
 - `sort?: (a, b) => number`，選填。**參數是兩整列**，不是兩個欄位值；回傳值與 `Array.prototype.sort` 相同。
@@ -342,12 +418,21 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - 由其他欄位組成的欄位本身沒有值，只有拿到整列才能排序（原套件 #177）。只收兩個值的話，這種欄位與空值都要另訂規則。
   - Element Plus、Naive UI、Ant Design Vue 收整列；Vuetify 的 `sort` 與 Quasar 收值。
 - 代價：要重複寫欄位名稱，中文排序寫成 `(a, b) => zh.compare(a.name, b.name)`，不能直接傳 `zh.compare`。
+- **grilling 補充（2026-12-30）**：
+  - **收到的是使用端原本的列**（[D14]）。
+  - **在模板裡直接寫函式**時，每次重繪會重新排序，但結果相同就不觸發 `updatePageItems`、`updateTotalItems`（[D14]），也不換頁、不收合。否則使用端在事件裡更新狀態會形成無限迴圈。文件建議寫在模板外。
+  - `sortBy` 指定的欄位不在 `headers` 裡時，照預設方式排序。只寫 `sort`、沒寫 `sortable` 時，表頭仍然不能點。
+  - **型別**：`Header` 改為 `Header<T extends Item = Item>`，`headers` 是 `Header<T>[]`，在模板內寫的 `sort` 參數可由 `items` 推導。既有的 `Header[]` 不用改；參數要標註自己的列型別時，寫 `Header<User>[]`（都已用 vue-tsc 實測）。
 
 ### [D27] 預設排序的空值一律排最後（2026-12-30 追加，v4）
 
 - client 模式的預設排序，`null` 與 `undefined` 不論升冪或降冪都排在最後。
 - 理由（2026-12-30 實測）：空值目前先被轉成 `''`，和數字比較時等於 0，`3、空、-2、空、0、7` 升冪排成 `-2、空、空、0、3、7`。`compareValues` 本來就寫了排最後的規則，因為先轉成 `''` 而從未生效。
 - 會改變既有的排序結果，列入遷移對照表；`reference.md` 目前寫明空值當成 `''`，一併更新。
+- **grilling 補充（2026-12-30）**：
+  - **空字串、`NaN`、無效的日期，以及上層不存在的巢狀欄位也排最後**，彼此視為相等，多欄排序時接著比下一欄。只含空格的字串不算空值。
+    - 理由：空字串在畫面上和 `null` 一樣是空白，不一起處理時，升冪會有些空白在最前面、有些在最後面。`NaN` 無法比大小，會打亂其他列（實測 `3, NaN, 1, 2, NaN, 0` 升冪排成 `3, NaN, 0, 1, 2, NaN`）。
+  - 時間相同的日期視為相等。目前會當成不同，多欄排序比不到下一欄（實測）。
 
 ### [D28] 未排序的欄位一直顯示排序圖示（2026-12-30 追加，v4）
 
@@ -436,13 +521,13 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 ## 待決事項
 
-S4、S5 已完成並驗證。其餘 v4 項目開始實作前，要先處理：
+其餘 v4 項目的 grilling 已完成（2026-12-30），剩下一項：
 
-- **直接指定 `currentPaginationNumber` 在 v4 是否保留**：[D18] 只寫 3.x 保留。S4 先維持有效，與其他項目一起在 grilling 決定。
-- **v4 其餘項目的 grilling**：建議進行，屬於發布後不易收回的破壞性變更。
-  - [D25] 要追問的情況：綁定時沒有設定 `itemKey`；`null` 與重複的 key；數字與字串的 key 如何比對、事件送出哪一種；展開中的列改為不可展開；`rowExpandable` 與 `expandColumn`、`expand-button` slot 並用；停用列能不能展開；掛載時就展開要不要播放動畫。
-  - [D26] 要追問的情況：模板內每次重繪都建立新的 `headers` 或函式時，會不會重複排序與觸發 `updatePageItems`；`sortBy` 指定的欄位不在 `headers` 裡；函式收到的是不是原始列（[D14]）；參數的型別能否由 `items` 推導。
-  - [D27] 要追問的情況：空字串與 `NaN` 要不要一起排最後；巢狀欄位的上層不存在時。
+- **展開內容裡的表格，`mode` 的優先順序與 [D1] 不一致**：
+  - 使用者指定的順序是自己的 `mode` ＞ 外層表格 ＞ 全域預設值 ＞ 淺色（[D9]）；[D1] 是元件的 prop ＞ 全域預設值 ＞ 內建值，沒有外層表格這一層。
+  - 只在外層表格的 `mode` 與全域不同時有差別。實測 3.x：全域 `mode: 'light'`、外層表格 `mode="dark"`，內層沒指定時是淺色；照新的順序會變成深色。
+  - 建議：採用新的順序，在 [D1] 註明 `mode` 的這個例外。同一塊畫面深淺一致較合理。
+  - 影響範圍只有這一點，不擋其他項目實作；確認前不要實作巢狀表格的 `mode`。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 
@@ -469,34 +554,39 @@ S4、S5 已完成並驗證。其餘 v4 項目開始實作前，要先處理：
   - 事件的順序與次數，同一次操作只觸發使用端的 `watch` 一次。
   - 型別：事件的值可直接存回 `ref<string>`、`ref<string[]>`、`ref<SortType>`。
 - [D3] 目前筆數已在選單內時不重複；切換後仍能選回。
-- [D4] 有無自己的 `rowsPerPage`；全域預設值有設 `rowsPerPage`；資料超過 25 筆。
-- [D5] client／server；`multiSort`；清除排序時。
-- [D6] 其他頁或搜尋範圍外的選取保留；停用列；表頭的半選狀態。
+- [D4] 有無自己的 `rowsPerPage`；全域預設值有設 `rowsPerPage`；資料超過 25 筆；只傳或只綁 `currentPage` 仍顯示全部；呼叫 `updateRowsPerPage` 後開始分頁；執行中切換 `hideFooter`。
+  - `rowsPerPage` 是 `Infinity` 時的序號、資料範圍、頁數，以及只展開被點的那一列。
+- [D5] client／server；`multiSort`；清除排序時；使用端改綁定的排序，有無同時給頁碼；`v-model` 存回時不重複回第 1 頁（排序後再換到第 2 頁，不會被拉回）；擋下排序時，頁碼有無綁定兩種。
+- [D6] 其他頁或搜尋範圍外的選取保留；停用列事先在選取裡時的顯示、全選與取消全選；範圍外有選取時表頭不是半選；當頁全部停用、其他頁可選時表頭可以按。
 - [D7] 第三次點擊；明確傳 `true`；server 模式送出清除後的排序。
 
 第 3～5 組：
 
-- [D8] 以 `class` 加 `.vdt-*` 覆寫能達到原本各 class prop 的效果；移除欄寬 props 後固定欄位置正確。
-- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`；全域 `'light'` 加表格 `'auto'`。
+- [D8] 以 `class` 加 `.vdt-*` 覆寫能達到原本各 class prop 的效果；移除欄寬 props 後固定欄位置正確；以 class 加寬 checkbox 與展開欄。
+- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`；全域 `'light'` 加表格 `'auto'`；展開內容裡的表格沒指定時跟著外層。
 - [D11] `'left'`、`'right'`、`true` 與舊寫法結果相同；方向衝突時以 `fixed` 為準；左右都有固定欄。新舊寫法混用時的順序；slot 收到的 `header.fixed` 是原本的值。
 - [D12] 只固定 checkbox 欄；有其他固定欄時自動固定。
-- [D13] 收合時不可聚焦、展開後可以；減少動態效果；第一次展開有動畫；收合再展開時保留內容狀態；換頁與重新整理資料。
+- [D13] 收合時不可聚焦、展開後可以；減少動態效果；第一次展開有動畫；手動收合再展開時保留內容狀態；換頁、排序、搜尋、重新載入後再展開會重新建立，沒有 `itemKey` 時不會拿到別列的內容；掛載時就展開不播動畫，SSR 輸出內容。
 
 第 6 組：
 
-- [D14] 每個交出列資料的 slot 與事件；使用者有同名的 `checkbox`、`index` 欄位；`#item-index`；勾選、換頁、就地修改資料時 `updatePageItems` 的觸發次數。
+- [D14] 每個交出列資料的 slot 與事件；使用者有同名的 `checkbox`、`index`、`class`、`style` 欄位；`#item-index`；收到的列與 `items` 裡的是同一個物件（`clickRow`、`contextmenuRow` 除外），函式 prop 也相同；勾選、換頁、就地修改資料、換成內容相同的新陣列時，`updatePageItems` 與 `updateTotalItems` 的觸發次數；`header`、`headers` 不帶 `sortType`。
 - [D16] 六個 slot 的參數相同，型別與執行時一致。
-- [D18] 新名稱的值正確、舊名稱不存在。S4 階段直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` 仍有效，綁定時會送出事件。
-- [D19] `header` 與 `header-{value}` slot 的 `sortType` 在 client、server 與多欄排序都正確，不可排序時為 `'none'`；payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；篩選條件寫錯時型別報錯。
+- [D18] 新名稱的值正確、舊名稱不存在；直接指定不生效，型別報錯。S4 階段直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` 仍有效，綁定時會送出事件。
+- [D19] `header` 與 `header-{value}` slot 的 `sortType` 在 client、server 與多欄排序都正確，不可排序時為 `'none'`；payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；清除後 payload 明確帶有 `undefined` 的兩個欄位；篩選條件寫錯時型別報錯。
 
 追加：
 
 - [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。使用端自行加入的 `locales['ja-JP']` 不被內建語系蓋掉。
 - [D21] 對照表涵蓋每一項移除與預設行為變更；標示 3.3 就能先改的寫法，在 3.3.1 實際可用。
-- [D22] 每一種問題都能查到；設定正確時沒有任何訊息；修正後消失；同一個表格不重複警告；打包後在使用端的開發環境看得到、正式環境看不到。
-- [D25] 綁定、只傳 prop、都不傳三種；換頁、排序、搜尋、篩選與 server 重新載入後，綁定的保持展開、沒綁定的全部收合；擋下事件時畫面不變；外部改值不觸發 `expandRow`；新 key 排在最後；`rowExpandable` 為 `false` 時沒有按鈕、點列不展開、key 保留；巢狀表格各自獨立；`expandedKeys` 與 `rowExpandable` 的型別由 `items` 推導。
-- [D26] 升冪與降冪；多欄排序混用有無 `sort` 的欄位；沒有對應值的欄位；server 模式忽略；`headers` 改變後套用新函式；不修改使用端的 `items`。
-- [D27] 數字、文字、日期與空值混合，兩個方向與多欄排序；其餘資料的順序不變。
+- [D22] 每一種問題都能查到；設定正確時沒有任何訊息，包含 `itemsSelected` 暫時是 `null`、`fixed: false`、server 模式加 `hideFooter`、使用端自行加入的語系；修正後消失；同一個表格不重複警告；打包後在使用端的開發環境看得到、正式環境看不到。
+- [D25] 綁定、只傳 prop、都不傳三種；換頁、排序、搜尋、篩選與 server 重新載入後，綁定的保持展開、沒綁定的全部收合；擋下事件時畫面不變；外部改值不觸發 `expandRow`；新 key 排在最後；`rowExpandable` 為 `false` 時沒有按鈕、點列不展開、key 保留；巢狀表格各自獨立；`rowExpandable` 的型別由 `items` 推導。
+  - 文字與數字的 key 互相對得上，事件送出原值；沒有 key、`null`、重複的 key；沒有 key 的列位置與其他列的 `id` 相同時不會一起展開。
+  - 沒綁定時自動收合送出 `[]`，沒有列展開時不送。
+  - server 模式只傳初始值：資料先到、`loading` 後變時保持展開，第二次載入才收合；第一次結果是空的。
+  - 展開中的列改為不可展開再改回；不可展開的列點展開欄會觸發 `clickRow`；停用列可以展開；擋下時的事件順序。
+- [D26] 升冪與降冪；多欄排序混用有無 `sort` 的欄位；沒有對應值的欄位；server 模式忽略；`headers` 改變後套用新函式；不修改使用端的 `items`。模板內的函式重繪時不觸發事件、不換頁、不收合；欄位不在 `headers` 裡；`Header[]`、`Header<User>[]` 與模板內的寫法都推導正確，欄位寫錯時報錯。
+- [D27] 數字、文字、日期與空值（`null`、`undefined`、`''`、`NaN`、無效日期、上層不存在）混合，兩個方向與多欄排序；其餘資料的順序不變；時間相同的日期會接著比下一欄。
 - [D28] 觸控裝置看得到；滑過變深；三種狀態的圖示不同；欄寬與先前相同；深淺模式；不可排序的欄位沒有圖示。
 
 型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
@@ -510,10 +600,10 @@ S4、S5 已完成並驗證。其餘 v4 項目開始實作前，要先處理：
 | S3 | [D3]、[D13] 的 3.3.1 部分，以及 `alternating=false` 時展開內容仍有交替底色的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已驗證 | 見〈實作紀錄〉 |
 | S4 | [D2] 分頁與排序的 `v-model`，以及 `loading` 期間搜尋或改筆數不會回到第 1 頁的缺陷 | 測試、型別測試、SSR 渲染測試、五個 e2e 專案、文件（reference、README 中英、CHANGELOG） | 已驗證 | [2026-12-29-v4-api-s4.md](../verifications/2026-12-29-v4-api-s4.md) |
 | S5 | 不移除既有寫法的項目：[D9] 的 `'auto'`、[D11]、[D12] 的文件說明、[D19] 的 `header` slot `sortType`、[D20]；[todo.md](../todo.md) 的三個缺陷（每頁筆數選單無法用鍵盤選擇、勾選框沒有名稱、載入中的遮罩蓋不住固定欄）；`reference.md` 的兩個範例：欄位對齊（`headerItemClassName` 加 `bodyItemClassName`，含多表格共用函式、slot 內容為 flex 時的寫法）、以過濾 `headers` 隱藏欄位 | 測試、型別測試、五個 e2e 專案、文件、CHANGELOG | 已驗證 | [2026-12-29-v4-api-s5.md](../verifications/2026-12-29-v4-api-s5.md) |
-| 待排程 | 其餘 v4 項目：移除與改名、預設行為、slot 與事件、[D22]、新增功能。設計與 grilling 完成後拆分 | — | 未開始 | — |
+| 待排程 | 其餘 v4 項目：移除與改名、預設行為、slot 與事件、[D22]、新增功能。grilling 已完成（2026-12-30），由規劃 session 拆分 | — | 未開始 | — |
 | 收尾 | [D21] 的遷移對照表、[D23] 與原套件的對照頁、打包後探針；發布 `4.0.0-beta`，CMS 試用後發布正式版。[發布手冊](../guides/release.md)還沒有 beta 的步驟，發布前補上 | — | 未開始 | — |
 
-S4 與 S5 已驗證，新增功能已定案（[D25]～[D28]），下一步是 v4 其餘項目的 grilling。
+S4 與 S5 已驗證，其餘項目已定案並完成 grilling，下一步是拆分實作 session。
 
 ## 實作紀錄
 

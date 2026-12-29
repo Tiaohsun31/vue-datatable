@@ -39,7 +39,7 @@
 - 發現：2026-12-29，3.4 grilling session
 - 問題：警告以 `import.meta.env.DEV` 判斷，建置時就被換成 `false` 移除（`dist/index.js` 找不到這段文字），使用端傳錯色名時看不到任何提示。只有本 repo 的 playground 與測試看得到。
 - 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
-- 建議：決定是否要讓使用端看到。要的話改用使用端打包時才判斷的寫法（例如 `process.env.NODE_ENV`），並確認沒有打包工具時不會出錯；不要的話移除這段程式碼。
+- 建議：已定案於 v4 併入 `getConfigurationIssues()` 的提示，讓使用端看得到（[plans/v4-api.md](plans/v4-api.md) 的 [D22]，含判斷開發環境的寫法）。
 
 ## 表頭文字剛好是 `checkbox` 時會變成全選勾選框
 
