@@ -502,8 +502,8 @@ const {
 	serverOptions,
 	updateServerOptionsPage,
 	resetKey,
-	// 使用者換頁後，使用端再改成先前送出的筆數，就是它自己改的
-	onUserPageChange: forgetSentRowsPerPage,
+	// 換頁後，使用端再改成先前送出的筆數，就是它自己改的，不是存回
+	onPageChange: forgetSentRowsPerPage,
 	emits,
 })
 

@@ -400,17 +400,36 @@ describe('v-model:rows-per-page', () => {
 		['nextPage', (table: Instance) => table.nextPage()],
 		['direct assignment', (table: Instance) => (table.currentPaginationNumber = 3)],
 	])('treats the same value as a change by the host after %s', async (_, changePage) => {
-		const t = mountHost({ currentPage: 2, items: rows(20) }, { bind: { rowsPerPage: ignore, currentPage: true } })
-		t.table().updateRowsPerPageActiveOption(5) // 擋下筆數，頁碼變成 1
-		await nextTick()
-		await t.set({ currentPage: 2 })
+		// 頁碼也擋下，才不會因為使用端改了頁碼而清掉紀錄（見下一個測試）
+		const t = mountHost({ currentPage: 2, items: rows(20) }, { bind: { rowsPerPage: ignore, currentPage: ignore } })
+		t.table().updateRowsPerPageActiveOption(5)
 		changePage(t.table())
 		await nextTick()
+		t.log.length = 0
+		await t.set({ rowsPerPage: 5 })
+		expect(t.log).toEqual([['currentPage', 1]])
+	})
+
+	it('treats the same value as a change by the host after the host changed the page', async () => {
+		const t = mountHost({ currentPage: 2, items: rows(40) }, { bind: { rowsPerPage: ignore, currentPage: true } })
+		t.table().updateRowsPerPageActiveOption(5) // 擋下筆數，頁碼變成 1
+		await nextTick()
+		await t.set({ currentPage: 4 })
 		t.log.length = 0
 		await t.set({ rowsPerPage: 5 })
 		await nextTick()
 		expect(t.log).toEqual([['currentPage', 1]])
 		expect(t.ids()).toEqual([1, 2, 3, 4, 5])
+	})
+
+	it('keeps the page the host stores together with the rows per page', async () => {
+		// 例如換筆數時停在原本看的資料附近
+		const t = mountHost({ currentPage: 3, items: rows(40) }, { bind: { rowsPerPage: true, currentPage: (_: number, s) => (s.currentPage = 2) } })
+		t.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		await nextTick()
+		expect(t.ids()).toEqual([6, 7, 8, 9, 10])
+		expect(t.log).toHaveLength(2)
 	})
 
 	it('uses the app-wide default, then 25, when the bound value is undefined', async () => {

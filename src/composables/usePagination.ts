@@ -16,8 +16,8 @@ export interface UsePaginationOptions {
 	updateServerOptionsPage: (page: number) => void
 	/** 每次改變（使用端改筆數、搜尋或篩選）就回到第 1 頁，只比較是否為同一個物件 */
 	resetKey: Ref<unknown>
-	/** client 模式的使用者（或實例方法）要求換頁時呼叫 */
-	onUserPageChange: () => void
+	/** client 模式換頁時呼叫：使用者（或實例方法）要求換頁，或使用端改了綁定的頁碼。回到第 1 頁與修正頁碼不算 */
+	onPageChange: () => void
 	emits: DataTableEmitFn
 }
 
@@ -35,7 +35,7 @@ export default function usePagination(options: UsePaginationOptions) {
 		serverOptions,
 		updateServerOptionsPage,
 		resetKey,
-		onUserPageChange,
+		onPageChange,
 		emits,
 	} = options
 
@@ -65,6 +65,7 @@ export default function usePagination(options: UsePaginationOptions) {
 			if (isServerSideMode.value || !isBound('currentPage')) return
 			sentPage.clear()
 			page.value = Number(value)
+			onPageChange()
 		},
 		{ flush: 'sync' },
 	)
@@ -81,7 +82,7 @@ export default function usePagination(options: UsePaginationOptions) {
 	}
 
 	const requestUserPage = (value: number) => {
-		if (requestPage(value)) onUserPageChange()
+		if (requestPage(value)) onPageChange()
 	}
 
 	// 頁碼無效或超出範圍（資料或搜尋結果變少）時修正並通知。綁定時使用端可以不接受，之後頁數變多就回到它的頁碼
