@@ -33,3 +33,10 @@
 - 位置：`src/core/DataTable.vue` 的 `tableMinWidthStyle`。
 - 建議：影響範圍小，先不處理；有人回報再評估。
 - 暫時繞過：每一欄都設定 `width`，或在 `body` slot 的第一列儲存格自行設定 `min-width`。
+
+## `theme` 傳錯顏色的開發警告沒有隨套件出貨
+
+- 發現：2026-12-29，3.4 grilling session
+- 問題：警告以 `import.meta.env.DEV` 判斷，建置時就被換成 `false` 移除（`dist/index.js` 找不到這段文字），使用端傳錯色名時看不到任何提示。只有本 repo 的 playground 與測試看得到。
+- 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
+- 建議：決定是否要讓使用端看到。要的話改用使用端打包時才判斷的寫法（例如 `process.env.NODE_ENV`），並確認沒有打包工具時不會出錯；不要的話移除這段程式碼。

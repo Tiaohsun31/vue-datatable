@@ -2,8 +2,8 @@
 
 > **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；其餘已定案，待實作）
 > 適用範圍：props、事件、slot、實例成員與公開型別。內部結構不在此檔。
-> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；v4 其餘項目已定案，是否進行待使用者決定。
-> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]。
+> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；3.4（S4）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；標為 v4 的項目是否進行待使用者決定。
+> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]。
 
 ## 背景
 
@@ -49,6 +49,30 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **沿用現有 prop 名稱**，不改成 `page`：使用端不必改，也不是破壞性變更，可在 3.x 提供。
 - server 模式仍由 `serverOptions` 控制，忽略這四個 prop。
 - 理由：目前只在掛載時讀取，實測掛載後改值沒有作用。CMS 沒有用到，是本組證據最弱的一項。
+
+**grilling 補充（2026-12-29）**，除特別註明外只談 client 模式：
+
+- **只有綁定才會跟著 prop 改變**。「綁定」指同時傳了 prop 並接了對應的 `update:` 事件，四個各自判斷；只傳 prop 時仍只當初始值。上方「掛載後改 prop 會生效」只適用於綁定。
+  - 理由：`:sort-by="sortBy" @update-sort="e => (sortBy = e.sortBy)"` 這種既有寫法目前沒有問題；單向傳入也生效的話，多欄排序會被單一欄位字串蓋掉。
+  - 沒有綁定時仍會送出事件，可以只監聽。
+- **以使用端的值為準**：收到事件卻不更新值時，表格維持原狀，使用端可以擋下或改寫換頁、筆數與排序。理由：與 Vue 的 `defineModel`、本套件的 `itemsSelected` 一致；表格自己先換的話，兩邊的值會不一致，也無法再用同一個值叫它回去。
+- **頁碼會修正並通知**：
+  - 超出最後一頁時退到最後一頁；小於 1、`NaN` 或不是整數時當成第 1 頁。兩者都送出 `update:currentPage`。
+  - 沒有資料時保留頁碼、不通知，讓使用端先掛載再載入資料。
+  - 掛載時就需要修正的，掛載完成後才通知，避免 SSR 與瀏覽器的畫面不一致。
+  - 理由：頁碼常來自網址。目前 0 與 `NaN` 會顯示空白，1.5 會從一頁的中間開始（實測）。沒有綁定的初始頁碼也一併修正。
+- **回到第 1 頁**：使用端改每頁筆數、搜尋或篩選時回到第 1 頁並通知；同一次更新也改了 `currentPage` 時，以使用端的頁碼為準。理由：依網址還原「搜尋、筆數、頁碼」時才不會遺失頁碼。
+- **`loading` 只擋使用者換頁**：使用端改頁碼照樣生效，搜尋或改筆數也照樣回到第 1 頁。後者目前在 `loading` 期間會停在原頁（實測），視為缺陷，沒有綁定時也修正。
+- **每頁筆數**：
+  - 表格的值 ＞ 全域預設值 ＞ 25。綁定的值是 `undefined` 時使用全域或內建值，掛載時不主動回寫。
+  - 全域值之後改變不影響已掛載的表格，筆數選單也不變（處理 S1 的觀察）。
+  - 筆數選單保留掛載時的筆數與使用端最後改成的筆數，與 server 模式相同。
+- **排序**：
+  - 清除排序時 `update:sortBy` 送出 `''`，`sortType` 不變；多欄排序一律送陣列，全部清除時送 `[]`。理由：事件型別等於 prop 型別，不會出現 `null` 或 `undefined`，可以直接存回 `ref`。與 [D19] 不衝突：`serverOptions` 的排序欄位是選填，這裡的 prop 有自己的預設值。
+  - 只綁 `sortBy` 時，使用端改了 `sortBy`，方向回到 `sortType` prop 的值（沒傳是升冪），不沿用使用者之前點的方向，結果才固定。多欄排序時，單一方向套用到每一欄，缺少的當成升冪。
+  - 陣列以內容比較，模板寫 `:sort-by="['a']"` 重繪時不算改變。
+- **事件順序**：同一次操作的事件同步連續送出，只送有改變的：先 `rowsPerPage` 再 `currentPage`，先 `sortBy` 再 `sortType`。使用端自己改的值不回送，除非被修正。`updateSort` 照舊只在使用者點表頭時送出。
+- server 模式忽略這四個 prop，也不送出這四個事件。
 
 ### [D3] server 模式的筆數選單自動補上目前的筆數（2026-12-29，3.3.1）
 
@@ -101,6 +125,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - `'auto'` 跟隨系統，3.4 先提供；v4 把未指定時的行為改為淺色。頁面有 `.dark` 或 `[data-tia-mode]` 時仍跟著切換。
 - 理由：實驗 8/8、CMS 9/11 都手動加 `mode="light"`。
 - 姊妹套件的預設值不一致（rich-text-editor 是 `light`，datepicker v3 是 `auto`），但都有 `'auto'` 這個值，沿用同名。
+- **grilling 補充（2026-12-29）**：3.4 的 `'auto'` 與未指定完全相同，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。全域設為 `'light'` 時，單一表格可用 `'auto'` 改回跟隨系統。
 
 ### [D10] 移除 `item.expandLoading`（2026-12-29，v4）
 
@@ -112,6 +137,11 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - `fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`；`fixed: true` 仍等於左側。`fixed` 指定了方向時，忽略 `fixedPosition`。
 - `fixedPosition` 在 3.4 標記 `@deprecated`，**v4 仍然有效**。直接移除的話，操作欄會無聲地移到左側；`headers` 沒有標註型別時，型別檢查也抓不到。CMS 有 8 個表格使用。
 - 理由：只寫 `fixedPosition` 沒有作用也沒有提示，討論時使用者就誤以為單獨寫即可。
+- **grilling 補充（2026-12-29）**：
+  - 順序不變：左側固定欄（含 `fixed: true`）、一般欄、右側固定欄；同側依 `headers` 的順序。
+  - slot 與 `headerItemClassName` 收到的 `header` 是使用端原本的寫法，不替換 `fixed` 的值。
+  - 只寫 `fixedPosition`、沒寫 `fixed` 時仍然沒有作用，在文件說明，不加執行時警告（[D21]）。
+  - 接受型別放寬：把 `header.fixed` 指定給 `boolean` 的使用端會型別錯誤，執行結果不變。這是新增方向值的必然結果，寫進 CHANGELOG。
 
 ### [D12] 保留 `fixedCheckbox`，移除 `fixedIndex`、`fixedExpand`（2026-12-29，v4）
 
@@ -125,6 +155,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 
 - **3.3.1**：動畫改為 `0.2s ease-out`；系統設定「減少動態效果」時不播放；收合的內容不可聚焦。
 - **v4**：第一次展開才渲染內容，收合後保留；移除 `expandTransition`（3.4 標記 `@deprecated`）。第一次展開也要有動畫。
+  - **已變更（2026-12-29，grilling 補充）**：`expandTransition` 在 3.4 不標記 `@deprecated`，只列在遷移對照表的「v4 才能改」。理由：在 3.x 拿掉 `:expand-transition="false"`，每一列的展開內容會一次全部渲染，內容裡會抓資料的會同時發出請求；要等 v4 改變渲染時機後才能安全移除。
 - **不改用 `<details>`**：觸發鈕與內容在不同的 `<tr>`，不能包成同一個 `<details>`；Firefox 162 不支援 `interpolate-size`，沒有展開動畫。
 - 理由（2026-12-29 以模擬內容實測，未測使用端頁面）：
   - 停頓感不是掉幀。Chromium（含 CPU 降速 4 倍、100 列）與 WebKit 動畫期間每幀約 17～18ms。`0.3s ease-in-out` 多數情況要 80～110ms 才展開 10%，`0.2s ease-out` 約 30～60ms。
@@ -169,12 +200,17 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 | `updateRowsPerPageActiveOption` | `updateRowsPerPage` |
 
 - 3.4 加入新名稱並把舊名稱標記 `@deprecated`，v4 移除舊名稱與執行時不存在的 `props`。
+- **grilling 補充（2026-12-29）**：
+  - 新舊名稱共用同一個值。
+  - 直接指定 `table.value.currentPaginationNumber = 2` 目前也能換頁（實測，型別允許）。3.x 保留，綁定 `currentPage` 時等同呼叫 `updatePage`；`rowsPerPageActiveOption` 同理。
+  - 新名稱的型別標為 `readonly`，變更一律用方法。
 
 ### [D19] 公開型別與執行時行為一致（2026-12-29，v4）
 
 - **清除排序**：`update:serverOptions` 送出 `undefined`，不再是 `null`；payload 型別改為 `ServerOptions`，移除 `ServerOptionsComputed`。理由：目前把 payload 存回 `ref<ServerOptions>` 會型別錯誤（實測），[D7] 之後清除排序會更常發生。
 - **篩選條件**：移除 `SimpleFilterOption`；`=`、`!=` 的 `criteria` 正式支援數字與布林值（執行時本來就可用，實測）。理由：把 `>=` 誤寫成 `=>` 也能通過型別檢查，執行時卻當成「不等於」。推翻 [v3-refactor.md](v3-refactor.md) [D13] 的保留決定。
 - **`Header.sortType`**：從 `Header` 移除，改由 `header`、`header-{value}` slot 提供 `sortType`（3.4 先加入 slot 參數）。
+  - **grilling 補充（2026-12-29）**：slot 的值是 `'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。`Header.sortType` 在 3.4 標記 `@deprecated`。
 - **`TextDirection`**：沒有任何地方使用，移除。
 
 ### [D20] 內建語系加入 `en-US`、`ja-JP`、`ko-KR`（2026-12-29 追加，3.4）
@@ -186,6 +222,35 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - 備用語系 prop：缺少的文字已自動以英文補上。
   - 預設語系改為繁中：既有英文使用者會受影響。
   - `localeOverrides` 改名為 `customLocaleMessages`：只有名稱不同，使用端卻要跟著改。
+- **grilling 補充（2026-12-29）**：
+  - `locales['en-US']` 與 `locales.en` 是同一個物件，修改其中一個，另一個也會變。預設語系仍是 `en`。
+  - 使用端已自行加入 `locales['ja-JP']` 等語系時，以使用端的內容為準。
+  - 接受型別放寬：使用端寫 `Record<LocaleName, …>` 時會因缺少新語系而型別錯誤，執行結果不變，寫進 CHANGELOG。
+  - 翻譯採用下表。由 agent 擬定、使用者同意採用，**沒有經過母語者確認**；有人回報時在 patch 修正。
+
+  | key | `ja-JP` | `ko-KR` |
+  | --- | --- | --- |
+  | `emptyMessage` | データがありません | 데이터가 없습니다 |
+  | `rowsPerPageMessage` | 表示件数： | 페이지당 행 수: |
+  | `rowsOfPageSeparatorMessage` | / | / |
+  | `horizontalScrollHint` | 左右にスクロールするか、表にフォーカスして矢印キーを押すと、ほかの列を表示できます | 좌우로 스크롤하거나 표에 포커스를 둔 뒤 화살표 키를 누르면 더 많은 열을 볼 수 있습니다 |
+  | `paginationLabel` | ページ移動 | 페이지 탐색 |
+  | `previousPageLabel` | 前のページ | 이전 페이지 |
+  | `nextPageLabel` | 次のページ | 다음 페이지 |
+  | `expandRowLabel` | 詳細の表示を切り替え | 상세 정보 펼치기/접기 |
+
+### [D21] 棄用的標示與遷移對照表（2026-12-29 追加，grilling 補充，3.4）
+
+- **只標記 3.4 就能改掉的項目**。3.4 還沒有替代寫法的不標 `@deprecated`，也不為了提前遷移另加過渡用的參數。
+
+  | 3.4 標記 `@deprecated` | 只列在對照表，v4 才能改 |
+  | --- | --- |
+  | [D8] 的 14 個 props、[D11] `fixedPosition`、[D12] `fixedIndex` 與 `fixedExpand`、[D15] `selectAll` 與 `updateSort`、[D17] `body` slot 的數字鍵、[D18] 的 4 個舊名稱、[D19] `Header.sortType` 與 `TextDirection` | [D13] `expandTransition`、[D16] 頁尾 slot 的參數、[D19] `SimpleFilterOption` 與 `ServerOptionsComputed` |
+
+  沒有型別可標記的 `item.expandLoading`（[D10]）與 `prepend`、`append` slot（[D17]）也列進對照表，3.4 就能改。
+- **不加執行時警告**。理由：使用端若讓測試遇到 console 警告就失敗，升級 minor 會變紅。
+- **遷移對照表**放 `docs/api/migration-v4.md`，英文，隨 npm 出貨。每項列出可直接搜尋的關鍵字、替代寫法、3.4 能不能先改；也列出 v4 的預設行為變更（[D4]～[D7]、[D9]、[D13]、[D14]）與現在就能固定舊行為的寫法，例如明確傳 `:must-sort="true"`。
+- 理由：v4 移除 prop 後，使用端沒改到的會變成根元素的 HTML 屬性，不會報錯（例如 `rowsPerPageMessage` 的文字會變回預設），需要一份能逐項搜尋的清單。
 
 ## 設計：全域預設值（3.3）
 
@@ -268,7 +333,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 ## 待決事項
 
-公開 API 沒有待裁決的項目。開始實作 v4 前要決定是否進行 grilling。
+公開 API 沒有待裁決的項目；3.4（S4）的 grilling 已完成，沒有未定案的問題。開始實作標為 v4 的項目前，要決定是否進行 grilling。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 
@@ -286,6 +351,14 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 第 2 組：
 
 - [D2] 綁定與未綁定；使用者操作與外部改值；外部改值不重複送出事件；與搜尋、資料變少時的頁碼退回同時發生；server 模式忽略。
+  - 只傳 prop、沒接事件時，掛載後改 prop 沒有作用；`@update-sort` 存回 `sortBy` 的既有寫法在多欄排序下結果不變。
+  - 收到事件不更新值時維持原狀；再送同一個值仍有效。
+  - 頁碼 0、負數、`NaN`、小數、過大；先空資料再載入；掛載時修正在掛載後才通知，SSR 期間不送事件。
+  - 只改筆數或搜尋時回第 1 頁；同時給頁碼時用使用端的頁碼；`loading` 期間也相同。
+  - `rowsPerPage` 綁定 `undefined`、全域值掛載後改變、筆數選單切換後仍選得回來。
+  - 清除排序的單欄與多欄；只綁 `sortBy`；模板內的陣列在重繪時不重設排序；擋下 `sortBy` 時畫面的欄位與方向都不變。
+  - 事件的順序與次數，同一次操作只觸發使用端的 `watch` 一次。
+  - 型別：事件的值可直接存回 `ref<string>`、`ref<string[]>`、`ref<SortType>`。
 - [D3] 目前筆數已在選單內時不重複；切換後仍能選回。
 - [D4] 有無自己的 `rowsPerPage`；全域預設值有設 `rowsPerPage`；資料超過 25 筆。
 - [D5] client／server；`multiSort`；清除排序時。
@@ -295,8 +368,8 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 第 3～5 組：
 
 - [D8] 以 `class` 加 `.vdt-*` 覆寫能達到原本各 class prop 的效果；移除欄寬 props 後固定欄位置正確。
-- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`。
-- [D11] `'left'`、`'right'`、`true` 與舊寫法結果相同；方向衝突時以 `fixed` 為準；左右都有固定欄。
+- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`。3.4：`'auto'` 與未指定的結果相同；全域 `'light'` 加表格 `'auto'`。
+- [D11] `'left'`、`'right'`、`true` 與舊寫法結果相同；方向衝突時以 `fixed` 為準；左右都有固定欄。新舊寫法混用時的順序；slot 收到的 `header.fixed` 是原本的值。
 - [D12] 只固定 checkbox 欄；有其他固定欄時自動固定。
 - [D13] 收合時不可聚焦、展開後可以；減少動態效果；第一次展開有動畫；收合再展開時保留內容狀態；換頁與重新整理資料。
 
@@ -304,12 +377,13 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 - [D14] 每個交出列資料的 slot 與事件；使用者有同名的 `checkbox`、`index` 欄位；`#item-index`；勾選、換頁、就地修改資料時 `updatePageItems` 的觸發次數。
 - [D16] 六個 slot 的參數相同，型別與執行時一致。
-- [D18] 3.4 新舊名稱的值相同。
-- [D19] payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；篩選條件寫錯時型別報錯。
+- [D18] 3.4 新舊名稱的值相同；直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` 仍有效，綁定時會送出事件。
+- [D19] `header` 與 `header-{value}` slot 的 `sortType` 在 client、server 與多欄排序都正確，不可排序時為 `'none'`；payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；篩選條件寫錯時型別報錯。
 
 追加：
 
-- [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。
+- [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。使用端自行加入的 `locales['ja-JP']` 不被內建語系蓋掉。
+- [D21] 升級 3.4 後 console 沒有新增訊息；對照表的每一項都與型別上的 `@deprecated` 相符，寫著 3.4 能改的替代寫法實際可用。
 
 型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
 
@@ -320,7 +394,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | S1 | 全域預設值（3.3） | 上方測試、型別探針、文件（reference、README 中英、CHANGELOG） | 已驗證 | 見〈實作紀錄〉 |
 | S2 | 修正盤點與審查發現的缺陷（3.3） | 每項有測試、五個 e2e 專案、打包後探針 | 已驗證 | 見〈實作紀錄〉 |
 | S3 | [D3]、[D13] 的 3.3.1 部分，以及 `alternating=false` 時展開內容仍有交替底色的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已驗證 | 見〈實作紀錄〉 |
-| S4 | [D2]、[D9] 的 `'auto'`、[D11]，[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 v4 要移除項目的 `@deprecated`（3.4） | 測試、型別測試、文件 | 未開始 | — |
+| S4 | [D2]、[D9] 的 `'auto'`、[D11]，[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 [D21] 的 `@deprecated` 與遷移對照表（3.4） | 測試、型別測試、SSR 渲染測試、文件（含 `docs/api/migration-v4.md`）、CHANGELOG 寫明兩處型別放寬 | 未開始（grilling 已完成） | — |
 | 待排程 | 標為 v4 的項目，3.4 發布後拆分 | — | 未開始 | — |
 
 ## 實作紀錄
