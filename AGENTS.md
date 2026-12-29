@@ -49,8 +49,10 @@ src/
     loadings/       Loading、LoadingLine
     icons/          自繪 SVG 元件 + index.ts
   composables/      useHeaders / useTotalItems / usePageItems / usePagination / useRows / useServerOptions /
-                    useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults
-  utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、tailwind4-color.ts（色名對照表）
+                    useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults /
+                    useClientSort / useIsBound
+  utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
+                    tailwind4-color.ts（色名對照表）
   i18n/             index.ts（en / zh-TW / zh-CN 語系包）
   types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
