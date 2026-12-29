@@ -2,12 +2,15 @@ import './styles/theme.css'
 import type { App, Component, ComponentOptions, ComponentPublicInstance } from 'vue'
 
 import DataTableComponent from './core/DataTable.vue'
-import type { DataTableInstance, DataTableProps } from './types/public'
+import { tableDefaultsKey } from './keys'
+import type { DataTableInstance, DataTablePluginOptions, DataTableProps } from './types/public'
 export { createFilter } from './utils/filter'
 export { locales } from './i18n'
 
 // 導出插件安裝函數
-export const install = (app: App) => {
+export const install = (app: App, options?: DataTablePluginOptions) => {
+	// 以 provide 傳遞，各頁自行 import 元件（沒有用全域註冊）時也有效
+	app.provide(tableDefaultsKey, options?.defaults)
 	// 泛型元件的型別是函式簽章，與 app.component 的 Component 參數不相容；執行時就是元件本身
 	app.component('DataTable', DataTableComponent as unknown as Component)
 }
@@ -31,6 +34,8 @@ export type {
 	// 核心類型
 	DataTableProps,
 	DataTableInstance,
+	DataTableDefaults,
+	DataTablePluginOptions,
 
 	// 主題相關
 	TailwindColor,

@@ -17,6 +17,13 @@ export type ClientSortOptions = {
 	sortDesc: boolean | boolean[]
 }
 
+/** 分頁區的無障礙標籤 */
+export interface PaginationLabels {
+	navigation: string
+	previous: string
+	next: string
+}
+
 // 點擊事件類型
 export type ClickEventType = 'single' | 'double'
 

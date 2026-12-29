@@ -97,4 +97,70 @@ describe('DataTable server-side mode', () => {
 		await w.setProps({ loading: false })
 		expect(exposed.currentPaginationNumber).toBe(2)
 	})
+
+	it('follows serverOptions.rowsPerPage changed by the host, without emitting it back', async () => {
+		const w = mountServer({ rowsItems: [20, 50] })
+		await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
+		const exposed = w.vm as unknown as { rowsPerPageActiveOption: number; maxPaginationNumber: number }
+		expect(exposed.rowsPerPageActiveOption).toBe(50)
+		expect(exposed.maxPaginationNumber).toBe(2)
+		expect(w.emitted('update:serverOptions')).toBeUndefined()
+	})
+
+	it('shows the page set together with rowsPerPage, even without toggling loading', async () => {
+		const w = mountServer({ serverOptions: { page: 5, rowsPerPage: 20 } })
+		await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
+		expect(w.get('.vdt-pagination-info').text()).toContain('1–50')
+		expect((w.vm as unknown as Exposed).currentPaginationNumber).toBe(1)
+	})
+
+	it('still emits every choice the user makes after the host changed rowsPerPage', async () => {
+		const w = mountServer({ rowsItems: [20, 50] })
+		const choose = async (n: number) => {
+			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(n)
+			await nextTick()
+			return lastServerOptions(w)
+		}
+		await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
+		// 使用端不套用事件的值時（只傳 :server-options），來回切換也要每次都送出
+		expect(await choose(20)).toMatchObject({ page: 1, rowsPerPage: 20 })
+		expect(await choose(50)).toMatchObject({ page: 1, rowsPerPage: 50 })
+		expect(await choose(20)).toMatchObject({ page: 1, rowsPerPage: 20 })
+		expect(w.emitted('update:serverOptions')).toHaveLength(3)
+	})
+
+	it('emits once per choice when the host applies it (v-model)', async () => {
+		const w = mountServer({ rowsItems: [20, 50], 'onUpdate:serverOptions': (serverOptions: unknown) => w.setProps({ serverOptions } as never) })
+		for (const n of [50, 20, 50]) {
+			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(n)
+			await nextTick()
+			await nextTick()
+			expect(lastServerOptions(w)).toMatchObject({ rowsPerPage: n })
+		}
+		expect(w.emitted('update:serverOptions')).toHaveLength(3)
+	})
+
+	describe('multiSort', () => {
+		const sortHeaders = [...headers, { text: 'Id', value: 'id', sortable: true }]
+		const clickSecond = async (serverOptions: Record<string, unknown>) => {
+			const w = mountServer({ headers: sortHeaders, multiSort: true, serverOptions: { page: 1, rowsPerPage: 20, ...serverOptions } })
+			await w.findAll('.vdt-thead-th')[1].trigger('click')
+			return lastServerOptions(w)
+		}
+
+		it('emits arrays even when serverOptions has no initial sort', async () => {
+			expect(await clickSecond({})).toMatchObject({ sortBy: ['id'], sortType: ['asc'] })
+		})
+
+		it('keeps an initial sort given as a string', async () => {
+			expect(await clickSecond({ sortBy: 'n', sortType: 'desc' })).toMatchObject({ sortBy: ['n', 'id'], sortType: ['desc', 'asc'] })
+		})
+
+		it.each([{ sortBy: 'n' }, { sortBy: '', sortType: 'asc' }, { sortBy: ['n', 'x'], sortType: 'desc' }])(
+			'ignores an incomplete sort, as the header shows it unsorted: %o',
+			async (sort) => {
+				expect(await clickSecond(sort)).toMatchObject({ sortBy: ['id'], sortType: ['asc'] })
+			},
+		)
+	})
 })

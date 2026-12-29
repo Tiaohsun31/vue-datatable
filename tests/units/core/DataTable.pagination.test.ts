@@ -62,3 +62,54 @@ describe('DataTable page out of range', () => {
 		expect(w.emitted('update:serverOptions')).toBeUndefined()
 	})
 })
+
+describe('DataTable page buttons', () => {
+	const mountPages = (total: number, currentPage = 1) =>
+		mount(DataTable, {
+			props: { headers: [{ text: 'N', value: 'n' }], items: Array.from({ length: total }, (_, n) => ({ n })), rowsPerPage: 1, currentPage },
+			attachTo: document.body,
+		})
+
+	it('are exposed as buttons and mark the current page', async () => {
+		const w = mountPages(3)
+		const pages = () => w.findAll('.vdt-pagination-item')
+		const expected = ['1', '2', '3'].map((page) => ['button', '0', page])
+		expect(pages().map((el) => [el.attributes('role'), el.attributes('tabindex'), el.text()])).toEqual(expected)
+		expect(pages().map((el) => el.attributes('aria-current'))).toEqual(['page', undefined, undefined])
+
+		await pages()[1]!.trigger('click')
+		expect(pages().map((el) => el.attributes('aria-current'))).toEqual([undefined, 'page', undefined])
+		w.unmount()
+	})
+
+	it.each(['enter', 'space'])('change the page with %s', async (key) => {
+		const w = mountPages(3)
+		await w.findAll('.vdt-pagination-item')[2]!.trigger(`keydown.${key}`)
+		expect(w.get('.vdt-pagination-item[aria-current]').text()).toBe('3')
+		w.unmount()
+	})
+
+	it('does not make the ellipsis focusable', () => {
+		const w = mountPages(12)
+		const omissions = w.findAll('.vdt-pagination-item--omission')
+		expect(omissions.map((el) => [el.attributes('role'), el.attributes('tabindex')])).toEqual([[undefined, undefined]])
+		w.unmount()
+	})
+
+	it.each([
+		[1, 3],
+		[1, 10],
+		[3, 5],
+		[6, 7],
+		[6, 12],
+		[10, 8],
+	])('keeps the focus on the chosen page: %i to %i of 12', async (from, to) => {
+		const w = mountPages(12, from)
+		const target = w.findAll('.vdt-pagination-item').find((el) => el.text() === String(to))
+		;(target!.element as HTMLElement).focus()
+		await target!.trigger('click')
+		expect(document.activeElement?.textContent?.trim()).toBe(String(to))
+		expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+		w.unmount()
+	})
+})

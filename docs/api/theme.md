@@ -12,6 +12,7 @@ v3 起，元件出貨**自包含樣式表**（免裝 Tailwind），主題以 CSS
 <DataTable ... theme="oklch(64.5% 0.246 16.439)" />
 ```
 
+- 每個表格都用同一個主色時，可用 `app.use(DataTable, { defaults: { theme, mode } })` 設定一次（3.3 起），見 [App-wide defaults](./reference.md#app-wide-defaults)。
 - 解析規則：**內建色名**（如 `'indigo'`）→ 查表取基準色；**hex / rgb / oklch / 任意合法 CSS 顏色** → 原樣採用。
 - v3 起**不再吸附最近的 Tailwind 色階** —— 你給什麼色就用什麼色。
 - 內建色名：`slate`、`gray`、`zinc`、`neutral`、`stone`、`red`、`orange`、`amber`、`yellow`、`lime`、`green`、`emerald`、`teal`、`cyan`、`sky`、`blue`、`indigo`、`violet`、`purple`、`fuchsia`、`pink`、`rose`、`taupe`、`mauve`、`olive`、`mist`。其他請傳 hex / rgb / oklch。

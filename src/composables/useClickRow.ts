@@ -3,6 +3,7 @@ import { type Ref, type ComputedRef } from 'vue'
 
 import type { ClickEventType, DataTableEmitFn } from '../types/internal'
 import type { Item } from '../types/public'
+import { getSourceItem } from '../utils/itemKey'
 
 export interface UseClickRowOptions {
 	clickEventType: Ref<ClickEventType>
@@ -11,7 +12,7 @@ export interface UseClickRowOptions {
 	isItemDisabled: (item: Item) => boolean
 	clickRowToExpand: Ref<boolean>
 	clickRowToSelect: Ref<boolean>
-	handleExpandToggle: (expandingItemIndex: number, expandingItem: Item, event: Event) => void
+	toggleRowExpanded: (item: Item, indexInPage: number, event: Event) => void
 	toggleSelectItem: (item: Item) => void
 	emits: DataTableEmitFn
 }
@@ -24,23 +25,16 @@ export default function useClickRow(options: UseClickRowOptions) {
 		isItemDisabled,
 		clickRowToExpand,
 		clickRowToSelect,
-		handleExpandToggle,
+		toggleRowExpanded,
 		toggleSelectItem,
 		emits,
 	} = options
 
 	const prepareRowEventData = (item: Item, index: number) => {
-		const rowData = { ...item }
+		const rowData = { ...getSourceItem(item) }
 
-		if (isMultipleSelectable.value) {
-			delete rowData.checkbox
-			rowData.isSelected = item.checkbox
-		}
-
-		if (showIndex.value) {
-			delete rowData.index
-			rowData.indexInCurrentPage = index + 1
-		}
+		if (isMultipleSelectable.value) rowData.isSelected = item.checkbox
+		if (showIndex.value) rowData.indexInCurrentPage = index + 1
 
 		return rowData
 	}
@@ -88,7 +82,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 
 		// 處理點擊展開
 		if (clickRowToExpand.value) {
-			handleExpandToggle(index, item, event)
+			toggleRowExpanded(item, index, event)
 		}
 
 		// 處理點擊選擇
@@ -110,8 +104,8 @@ export default function useClickRow(options: UseClickRowOptions) {
 		}
 	}
 
-	const handleRowContextMenu = (event: MouseEvent, item: Item) => {
-		const clickRowArgument = prepareRowEventData(item, -1) // context menu 不需要 index
+	const handleRowContextMenu = (event: MouseEvent, item: Item, index: number) => {
+		const clickRowArgument = prepareRowEventData(item, index)
 		emits('contextmenuRow', clickRowArgument, event)
 	}
 

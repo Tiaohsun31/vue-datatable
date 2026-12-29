@@ -22,7 +22,7 @@
 
 | 資料夾 / 檔案 | 內容 | 目前文件 |
 | --- | --- | --- |
-| [plans/](plans/README.md) | 計畫書：各功能目前的規則與決策理由。**修改功能或推翻決策前先讀**；調整的做法與判斷依據見該索引〈調整計畫書〉 | [v3-refactor.md](plans/v3-refactor.md)（現行） |
+| [plans/](plans/README.md) | 計畫書：各功能目前的規則與決策理由。**修改功能或推翻決策前先讀**；調整的做法與判斷依據見該索引〈調整計畫書〉 | [v3-refactor.md](plans/v3-refactor.md)（現行）、[v4-api.md](plans/v4-api.md)（進行中） |
 | [decisions/](decisions/) | 不屬於單一計畫的決策（方向、選型、暫緩） | [project-direction.md](decisions/project-direction.md)（現行；含目前進度） |
 | [guides/](guides/) | 開發時查的操作手冊 | [verification.md](guides/verification.md)、[release.md](guides/release.md)、[agent-experiment.md](guides/agent-experiment.md) |
 | `verifications/` | 只在多 session 實作期間存在，收尾時收斂進計畫書後刪除 | — |

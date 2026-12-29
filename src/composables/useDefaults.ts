@@ -1,0 +1,75 @@
+import { computed, type ComputedRef, inject } from 'vue'
+
+import { defaultLocale, locales } from '../i18n'
+import { tableDefaultsKey } from '../keys'
+import type { DataTableDefaults, DataTableLocale } from '../types/public'
+
+type SettingKey = Exclude<keyof DataTableDefaults, 'localeOverrides'>
+
+/**
+ * 可由 app.use(DataTable, { defaults }) 設定的 prop 與內建預設值（見 docs/plans/v4-api.md 的 [D1]）。
+ * 這些 prop 在 DataTable.vue 的預設值必須是 undefined，才能分辨「沒傳」與「明確傳 false」。
+ */
+const createBuiltIn = () =>
+	({
+		theme: undefined,
+		mode: undefined,
+		alternating: true,
+		noHover: false,
+		borderRow: true,
+		borderCell: false,
+		fixedHeader: false,
+		showScrollHint: false,
+		locale: defaultLocale,
+		rowsPerPage: 25,
+		rowsItems: [25, 50, 100],
+	}) satisfies { [K in SettingKey]: DataTableDefaults[K] }
+
+type BuiltIn = ReturnType<typeof createBuiltIn>
+
+/** 內建值是 undefined 的（theme、mode）解析後仍可能沒有值 */
+type Setting<K extends SettingKey> = BuiltIn[K] extends undefined ? DataTableDefaults[K] : NonNullable<DataTableDefaults[K]>
+
+/** 略過值為 undefined 的 key：`{ emptyMessage: 條件 ? '…' : undefined }` 不應該把文字變成空白 */
+const omitUndefined = (overrides: Partial<DataTableLocale> | null | undefined): Partial<DataTableLocale> =>
+	Object.fromEntries(Object.entries(overrides ?? {}).filter(([, value]) => value !== undefined))
+
+/** 優先序：元件的 prop ＞ 全域預設值 ＞ 內建預設值 */
+export default function useDefaults(props: DataTableDefaults) {
+	// 可能是使用端傳入的 reactive 物件：在 computed 內讀取，變更才會即時反映
+	const defaults = inject(tableDefaultsKey, undefined)
+	// 每個表格各自一份：rowsItems 會經實例與 slot props 交給使用端，共用的話改一個會影響全部
+	const builtIn = createBuiltIn()
+
+	const setting = <K extends SettingKey>(key: K): ComputedRef<Setting<K>> =>
+		// 只有 undefined 才往下找。不用 ??：null 不是「沒傳」，沿用 3.2 的行為（布林 prop 傳 null 等於 false）
+		computed(() => [props[key], defaults?.[key], builtIn[key]].find((value) => value !== undefined) as Setting<K>)
+
+	const locale = setting('locale')
+
+	const localeMessages = computed(() => {
+		// 全域文字只屬於全域的語系：表格改用其他語系時不沿用，否則會混入另一種語言。傳 null 同樣不沿用
+		const inheritsOverrides = props.localeOverrides !== null && locale.value === (defaults?.locale ?? defaultLocale)
+		return {
+			// 以英文墊底：使用端自行加進 locales 的語系可能沒有較新的 key
+			...locales[defaultLocale],
+			...locales[locale.value],
+			...omitUndefined(inheritsOverrides ? defaults?.localeOverrides : undefined),
+			...omitUndefined(props.localeOverrides),
+		} as Required<DataTableLocale> // 內建的英文一定有全部的 key（由測試確認）
+	})
+
+	return {
+		theme: setting('theme'),
+		mode: setting('mode'),
+		alternating: setting('alternating'),
+		noHover: setting('noHover'),
+		borderRow: setting('borderRow'),
+		borderCell: setting('borderCell'),
+		fixedHeader: setting('fixedHeader'),
+		showScrollHint: setting('showScrollHint'),
+		rowsPerPage: setting('rowsPerPage'),
+		rowsItems: setting('rowsItems'),
+		localeMessages,
+	}
+}

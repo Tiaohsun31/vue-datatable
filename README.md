@@ -24,6 +24,14 @@ import '@tiaohsun/vue-datatable/style.css'
 app.component('DataTable', DataTable) // or app.use(DataTable), or import it where you use it
 ```
 
+Same look on every table? Set it once (3.3+). A prop on a table still wins:
+
+```ts
+app.use(DataTable, { defaults: { theme: 'violet', mode: 'light', locale: 'en', fixedHeader: true } })
+```
+
+Available keys: [App-wide defaults](docs/api/reference.md#app-wide-defaults).
+
 ## Quick start
 
 ```vue
@@ -78,6 +86,7 @@ function edit(id: number) { /* open your editor */ }
 | Wide tables | `fixed` / `fixedPosition` on headers, `fixed-header`, `scroll-region-label`, `show-scroll-hint` |
 | Look and feel | `theme`, `mode`, `.vdt-*` CSS classes, `--color-vdt-*` / `--vdt-*` variables |
 | Language | `locale` (`en`, `zh-TW`, `zh-CN`), `locale-overrides` |
+| App-wide defaults | `app.use(DataTable, { defaults })` |
 
 Every prop, event and slot, with defaults and examples: **[API reference](docs/api/reference.md)**.
 Topic pages: [slots](docs/api/slot.md) · [filter options](docs/api/filterOptions.md) ·
@@ -138,12 +147,12 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 - `hasHorizontalOverflow` is exposed on the instance and emitted as `update:hasHorizontalOverflow` (read-only; don't `v-model` it).
 - Without Tailwind: `.page { display: flex; flex-direction: column; height: 100vh }` and `.table { flex: 1 1 auto; min-height: 0 }`.
 
-Also built in: `aria-sort` and Enter / Space on sortable headers, `aria-expanded` on expand
+Also built in: `aria-sort` and Enter / Space on sortable headers, Enter / Space and `aria-current` on page numbers, `aria-expanded` on expand
 buttons, an indeterminate select-all checkbox.
 
 ## Versions
 
-- **v3** (current): `@tiaohsun/vue-datatable`, self-contained CSS, Vue 3.5+. 3.2 adds typed rows (generic component).
+- **v3** (current): `@tiaohsun/vue-datatable`, self-contained CSS, Vue 3.5+. 3.2 adds typed rows (generic component), 3.3 adds app-wide defaults.
 - **v2**: `@tiaohsun/vue-datatable-tailwind`, required Tailwind 4 (deprecated).
 - **v1**: Tailwind 3.
 

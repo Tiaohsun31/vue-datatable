@@ -1,5 +1,52 @@
 # Changelog
 
+## [3.3.0] - 未發布
+
+**升級前請確認**：
+
+- 使用 `customize-headers` slot 時，內建表頭不再出現。先前兩個表頭會同時顯示；已經加 `hideHeader` 避開的寫法不受影響。
+- server 模式加上 `multiSort` 時，點擊表頭送出的 `sortBy`、`sortType` 一律是陣列。先前沒有給初始陣列時送出字串，而且只能排一欄。
+- `clickRowToExpand` 需要 `expand` slot 才會作用。先前沒有 slot 時仍送出 `expandRow`，並多出一列空白。
+- 展開狀態改以 `itemKey`（或列資料的 `key` 欄位）記錄。這個值必須唯一，重複的列現在會一起展開。
+- 頁碼按鈕外層不再有 `role="navigation"` 與 `aria-label="Pagination"`。如果測試用這個標籤找元素，請改用外層的 `Pagination navigation`。
+- `expand` 與頁尾 slot（`footer-desktop`、`footer-mobile`、`rows-per-page`、`pagination-info`、`pagination`）內沒有指定顏色的文字，改用表格的文字色，先前沿用頁面的文字色。用 `bodyExpandRowClassName`、`footerClassName` 指定的顏色仍然有效；`footer-content` 取代整個頁尾，不受影響。
+
+### Features
+
+- **全域預設值**：`app.use(DataTable, { defaults })` 一次設定所有表格共用的外觀、語系與每頁筆數，不必在每個表格重複。
+  - 可設定 `theme`、`mode`、`alternating`、`noHover`、`borderRow`、`borderCell`、`fixedHeader`、`showScrollHint`、`locale`、`localeOverrides`、`rowsPerPage`、`rowsItems`。
+  - 表格自己的 prop 優先，包含明確傳 `false`；各頁自行 import 元件時也有效；傳入 `reactive` 物件可動態切換。
+  - 表格的 `locale` 與全域不同時，不套用全域的 `localeOverrides`。
+  - 新增型別 `DataTableDefaults`、`DataTablePluginOptions`。
+  - 不設定時行為不變。唯一差別是從 template ref 讀 `$props` 時，上述 prop 沒傳會得到 `undefined`，而不是內建預設值。
+
+- **無障礙標籤支援多語系**：分頁區、上一頁、下一頁與展開鈕的標籤跟著 `locale`，先前固定是英文。`DataTableLocale` 新增選填的 `paginationLabel`、`previousPageLabel`、`nextPageLabel`、`expandRowLabel`。
+
+### Bug Fixes
+
+- **資料改變後展開到錯的列**：展開狀態改以 `itemKey`（或 `item.key`）記錄，插入或移除其他列時跟著原本的列。沒有識別欄位時仍以位置記錄。
+- **server 模式由使用端改 `serverOptions.rowsPerPage` 時，頁尾沒有跟著改**：現在每頁筆數與頁碼會同步更新，不會再送出事件。
+- **`customize-headers` slot 沒有取代內建表頭**。
+- **server 模式的 `multiSort` 沒給初始陣列時，退回單欄排序**。
+- **`contextmenuRow` 的 `indexInCurrentPage` 永遠是 0**：現在與 `clickRow` 相同。
+- **`localeOverrides` 內值為 `undefined` 的 key 會讓文字變成空白**：現在視為沒有設定。
+- **分頁區有兩層重複的導覽區域**：頁碼按鈕外層的 `role="navigation"` 已移除，螢幕報讀器只會唸一次。
+- **頁碼無法用鍵盤操作**：現在可以用 Tab 聚焦、Enter 或空白鍵切換，目前頁有 `aria-current="page"`，換頁後焦點留在選到的頁碼。
+- **深色模式下展開內容與自訂頁尾可能是黑字深底**：現在使用表格的文字色。
+- **單列勾選、`clickRow` 與 `contextmenuRow` 會弄丟資料自己的 `index`／`checkbox` 欄位**：現在交回完整的資料，與表頭全選一致。
+- **Safari：表頭與表身都由使用端取代時，欄寬被壓縮**：`hideHeader` 或 `customize-headers` 搭配 `body` slot 時，每一欄都有設定 `width` 時，現在會維持寬度並橫向捲動。
+- **`header` slot 的 `sortable` 可能是 `undefined`**：沒有設定時現在是 `false`，與文件和型別一致。
+- **用 `v-if` 控制的 slot 在掛載後才出現時沒有作用**：影響 `expand` 的展開欄、`body` 與頁尾的 slot。
+- **沒有載入 `vite/client` 型別的專案，匯入 `style.css` 時出現 TS2882**：套件現在附上型別宣告。
+
+### Deprecated
+
+- `DataTableInstance` 的 `props`：執行時從來沒有這個成員，將在 v4 移除。
+
+### Docs
+
+- `reference.md` 補充：`hideFooter` 不會關閉分頁，只會顯示前 `rowsPerPage` 筆。
+
 ## [3.2.3] - 2026-12-23
 
 修正既有缺陷，沒有新增 API。

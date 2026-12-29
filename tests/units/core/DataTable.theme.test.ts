@@ -29,6 +29,7 @@ describe('TableFooter shadow', () => {
 		rowsItems: [10],
 		rowsPerPageMessage: '',
 		rowsOfPageSeparatorMessage: '',
+		paginationLabels: { navigation: '', previous: '', next: '' },
 		currentPageFirstIndex: 1,
 		currentPageLastIndex: 1,
 		totalItemsLength: 1,

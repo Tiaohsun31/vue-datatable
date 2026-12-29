@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import DataTable from '@/core/DataTable.vue'
+import type { Item } from '@/types/public'
 
 const headers = [
 	{ text: 'Name', value: 'name', sortable: true },
@@ -29,7 +30,7 @@ describe('DataTable row identity', () => {
 		const w = mount(DataTable, {
 			props: { headers, items, itemKey: 'id' },
 			slots: {
-				'item-name': (item: { name: string }) => h(Stateful, { name: item.name }),
+				'item-name': (item: Item) => h(Stateful, { name: item.name }),
 			},
 		})
 		await w.findAll('.vdt-thead-th')[0].trigger('click') // name asc
@@ -47,7 +48,7 @@ describe('DataTable disabledRows reactivity', () => {
 		const w = mount(DataTable, {
 			props: { headers, items, itemKey: 'id', itemsSelected: [], disabledRows: () => false },
 		})
-		await w.setProps({ disabledRows: (item: { id: number }) => item.id === 1 })
+		await w.setProps({ disabledRows: (item: Item) => item.id === 1 })
 
 		await w.get('.vdt-thead-th .vdt-checkbox').trigger('click')
 
@@ -71,7 +72,7 @@ describe('DataTable disabledRows reactivity', () => {
 		expect(headerInput().indeterminate).toBe(true)
 
 		// 第 1 筆改為停用後，可選的兩筆都已選取 → 全選
-		await w.setProps({ disabledRows: (item: { id: number }) => item.id === 1 })
+		await w.setProps({ disabledRows: (item: Item) => item.id === 1 })
 		expect(headerInput().checked).toBe(true)
 		expect(headerInput().indeterminate).toBe(false)
 	})
@@ -93,7 +94,7 @@ describe('DataTable selection with default props', () => {
 
 	it('bodyRowClassName accepts a function', () => {
 		const w = mount(DataTable, {
-			props: { headers, items, bodyRowClassName: (item: { id: number }) => `row-${item.id}` },
+			props: { headers, items, bodyRowClassName: (item: Item) => `row-${item.id}` },
 		})
 		expect(w.findAll('.vdt-tbody-tr')[0].classes()).toContain('row-1')
 	})

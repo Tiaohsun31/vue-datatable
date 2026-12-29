@@ -3,7 +3,7 @@ import { type Ref, computed, type ComputedRef } from 'vue'
 import type { ClientSortOptions, DataTableEmitFn } from '../types/internal'
 import type { BodyRowDisabledFunction, Item, FilterOption, NumberFilterOption } from '../types/public'
 import { isNumeric, isArrayFilterOption, isNumberFilterOption, isCustomFilterOption } from '../utils/filter'
-import { getItemKey, omitUiFields } from '../utils/itemKey'
+import { getItemKey, getSourceItem } from '../utils/itemKey'
 import { getItemValue } from '../utils/itemValue'
 
 export interface UseTotalItemsOptions {
@@ -190,15 +190,16 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 		if (isDisabled(item)) return
 
 		const key = getItemKey(item, itemKey.value)
-		// 移除 UI 注入欄位後存入，避免污染使用者資料（不改動原物件）
-		const cleanItem = omitUiFields(item)
+		// 交出原始列的複本：不帶暫時欄位，修改選取結果也不會動到使用端的 items。
+		// key 要用傳入的 item 算：原始列的內容 key 有快取，原地修改後會過期
+		const selectedItem = { ...getSourceItem(item) }
 
 		if (selectedKeys.value.has(key)) {
 			selectItemsComputed.value = selectItemsComputed.value.filter((selected) => getItemKey(selected, itemKey.value) !== key)
-			emits('deselectRow', cleanItem)
+			emits('deselectRow', selectedItem)
 		} else {
-			selectItemsComputed.value = [cleanItem, ...selectItemsComputed.value]
-			emits('selectRow', cleanItem)
+			selectItemsComputed.value = [selectedItem, ...selectItemsComputed.value]
+			emits('selectRow', selectedItem)
 		}
 	}
 

@@ -18,6 +18,19 @@
 	color: inherit;
 }
 
+/* 使用端可能以 class 指定的樣式。放在 layer 才不會蓋過使用端的 Tailwind 4 utility（它們也在 layer 裡） */
+@layer base {
+	/* 展開列與頁尾有自己的底色，slot 內沒有指定顏色的文字要跟著表格，不能沿用頁面的顏色 */
+	:where(.vdt-expand-row, .vdt-footer) {
+		color: var(--color-vdt-content);
+	}
+
+	/* 沒有內建儲存格可以撐開欄寬時，由元件寫入欄寬總和。只比對自己帶有變數的表格，巢狀表格不會繼承 */
+	:where(.vdt-table):where([style*='--vdt-table-min-width']) {
+		min-width: var(--vdt-table-min-width);
+	}
+}
+
 /* ===== 容器結構 ===== */
 /* 直向 flex：未限制高度時排版與 block 相同；放進固定高度的 flex 版面
    （使用端傳 class="min-h-0 flex-1"）時，容器吃掉剩餘高度並自行捲動，不會撐出外層捲軸。 */
@@ -296,18 +309,18 @@
 	background-color: var(--color-vdt-interactive-hover);
 }
 
-.vdt-pagination-item--button:focus {
-	z-index: 10;
-	outline: none;
-	border-color: var(--color-vdt-primary);
-	box-shadow: 0 0 0 1px var(--color-vdt-primary);
-}
-
 .vdt-pagination-item--active {
 	z-index: 10;
 	background-color: var(--color-vdt-primary);
 	border-color: var(--color-vdt-primary);
 	color: var(--color-vdt-on-primary);
+}
+
+/* 外框留 2px 間隔，目前頁的主色底上也看得見；z-index 高於相鄰的目前頁 */
+.vdt-pagination-item:focus-visible {
+	z-index: 20;
+	outline: 2px solid var(--color-vdt-primary);
+	outline-offset: 2px;
 }
 
 .vdt-pagination-item--omission {

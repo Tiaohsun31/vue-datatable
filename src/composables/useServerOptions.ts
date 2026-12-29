@@ -51,10 +51,12 @@ export default function useServerOptions(options: UseServerOptionsOptions) {
 		const current = serverOptionsComputed.value
 		if (!current) return
 
-		if (multiSort.value && Array.isArray(current.sortBy) && Array.isArray(current.sortType)) {
+		if (multiSort.value) {
+			// 初始值可能沒給或是字串，一律轉成陣列。只給一個、空字串、或一個是陣列一個不是，都視為沒有排序，與表頭顯示一致。
 			// 以新陣列更新，避免就地改動 props 物件
-			const sortBy = [...current.sortBy]
-			const sortType = [...current.sortType] as SortType[]
+			const hasSort = !!current.sortBy && !!current.sortType && Array.isArray(current.sortBy) === Array.isArray(current.sortType)
+			const sortBy = hasSort ? [current.sortBy!].flat() : []
+			const sortType = hasSort ? [current.sortType!].flat() : []
 			const index = sortBy.findIndex((val) => val === newSortBy)
 
 			if (index === -1) {

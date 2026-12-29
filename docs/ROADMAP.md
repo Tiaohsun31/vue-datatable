@@ -7,7 +7,7 @@
 ## 下一個 major（v4）候選　—　破壞性
 
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
-> 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，目前沒有排程。標「實驗」的是實驗中實際遇到的摩擦點，優先考慮。
+> 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。標「實驗」的是實驗中實際遇到的摩擦點，優先考慮。
 
 - **模式開關改為明確 prop**：`itemsSelected: null` 與 `[]` 意義不同、`serverOptions: null` 切換 client／server。可改為 `selectable` / `server` 之類明確 prop。工作量 M。
 - **掛載後才改的 prop 不生效**：`currentPage`、`rowsPerPage`、`sortBy`、`sortType` 只在掛載時讀取。改為可受控（`v-model:page` 等）。工作量 M。
@@ -49,7 +49,7 @@
 
 ## 無障礙（a11y）
 
-- v3 已有：可排序表頭 `aria-sort` + 鍵盤、展開鈕 `aria-expanded`、全選 `indeterminate`。
+- v3 已有：可排序表頭 `aria-sort` + 鍵盤、展開鈕 `aria-expanded`、全選 `indeterminate`、頁碼 `aria-current` + 鍵盤（3.3）。
 - 後續：完整鍵盤**網格導覽**（roving tabindex / 方向鍵在儲存格間移動）、`role="grid"` 語義、選取與展開的 focus 管理。工作量 M。
 
 ## 設計系統 / 主題
@@ -66,7 +66,7 @@
 
 ## 測試 / 品質
 
-- 主要缺口（分頁邊界、展開、`disabledRows`、固定欄、i18n、型別測試）已排入階段二 A，見 [decisions/project-direction.md](decisions/project-direction.md)〈階段二 A 的範圍〉。
+- 主要缺口（分頁邊界、展開、`disabledRows`、固定欄、i18n；型別測試已於 3.3 建立，見 `tests/types/`）已排入階段二 A，見 [decisions/project-direction.md](decisions/project-direction.md)〈階段二 A 的範圍〉。
 - 另可考慮：深淺模式 render 斷言、a11y 自動化（如 jest-axe）。工作量 S–M。
 
 ## 工具 / 文件
@@ -80,5 +80,5 @@
 ## 內部重構（可維護性）
 
 ### 選取渲染狀態徹底解耦　—　是否破壞性待決定
-- 已排入階段二 A。目前 render 複本仍注入 `checkbox` / `index` 暫時欄位；選取與 `clickRow` 事件會清掉，但 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 仍帶有這兩個欄位，移除前要先決定是否視為公開行為（見 [todo.md](todo.md)）。
+- 已排入階段二 A。目前 render 複本仍注入 `checkbox` / `index` 暫時欄位；選取與 `clickRow` 事件交回原始資料，但 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 仍帶有這兩個欄位，移除前要先決定是否視為公開行為（見 [todo.md](todo.md)）。
 - 可改為以 `getItemKey` 為鍵的獨立 render-state map，完全不碰使用者物件，邏輯更集中。順帶讓 `selection-checkbox` slot 的 `isSelected` 不再依賴 `item.checkbox`。工作量 M。

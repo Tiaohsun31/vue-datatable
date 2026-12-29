@@ -16,12 +16,7 @@
 		<!-- Expand Button -->
 		<template v-else-if="isExpandColumn">
 			<slot name="expand-button" v-bind="{ item, expanded: isExpanded, toggle: handleExpandToggle }">
-				<button
-					@click.stop="handleExpandToggle"
-					class="vdt-expand-btn"
-					type="button"
-					:aria-expanded="!!isExpanded"
-					aria-label="Toggle row details">
+				<button @click.stop="handleExpandToggle" class="vdt-expand-btn" type="button" :aria-expanded="!!isExpanded" :aria-label="expandLabel">
 					<IconExpand :class="{ 'vdt-rotate-90': isExpanded }" />
 				</button>
 			</slot>
@@ -55,6 +50,7 @@ const props = defineProps<{
 	style?: string
 	isDisabled?: boolean
 	expandColumn?: string
+	expandLabel?: string
 	isExpanded?: boolean
 	bodyItemClassName?: string | ((column: string, index: number) => string)
 	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined

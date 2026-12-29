@@ -29,7 +29,7 @@
 		<!-- Regular Header Content -->
 		<div v-else class="vdt-thead-th__content">
 			<!-- Header Slots -->
-			<slot :name="getHeaderSlotName(header)" v-bind="{ header, index, sortable: header.sortable }">
+			<slot :name="getHeaderSlotName(header)" v-bind="{ header, index, sortable: !!header.sortable }">
 				<span>{{ header.text }}</span>
 			</slot>
 

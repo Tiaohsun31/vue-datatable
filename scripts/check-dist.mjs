@@ -10,6 +10,7 @@ const expected = [
 	'dist/index.js',
 	'dist/index.umd.cjs',
 	'dist/vue-datatable.css',
+	'dist/vue-datatable.css.d.ts',
 	// build:types 為每個原始檔輸出一個宣告檔：a.ts → a.d.ts、A.vue → A.vue.d.ts
 	...sources.map((path) => `dist/${path.replace(/\.ts$/, '')}.d.ts`),
 ]

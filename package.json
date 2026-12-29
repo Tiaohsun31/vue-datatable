@@ -30,6 +30,7 @@
       "require": "./dist/index.umd.cjs"
     },
     "./style.css": {
+      "types": "./dist/vue-datatable.css.d.ts",
       "import": "./dist/vue-datatable.css",
       "require": "./dist/vue-datatable.css"
     }
@@ -61,7 +62,7 @@
     "test:unit": "vitest",
     "test:e2e": "playwright test",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build tsconfig.json tsconfig.e2e.json --force",
+    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.e2e.json --force",
     "lint": "oxlint .",
     "format": "oxfmt src/ tests/",
     "prepack": "node scripts/check-dist.mjs",
