@@ -1,27 +1,27 @@
 <template>
-	<div class="vdt-pagination vdt-pagination-buttons" role="navigation" aria-label="Pagination">
-		<div
-			v-for="(item, i) in paginationItemsForRender"
-			:key="i"
-			class="vdt-pagination-item"
-			:class="{
-				'vdt-pagination-item--button': item.type === 'button' && !item.active,
-				'vdt-pagination-item--active': item.type === 'button' && item.active,
-				'vdt-pagination-item--omission': item.type === 'omission',
-			}"
-			@click="changePage(item)">
-			<!-- Button Content -->
-			<template v-if="item.type === 'button'">
+	<div class="vdt-pagination vdt-pagination-buttons">
+		<!-- 以頁碼當 key：換頁後焦點留在使用者選的那一頁，不會落到同一格的其他頁碼 -->
+		<template v-for="(item, i) in paginationItemsForRender" :key="item.type === 'button' ? `page-${item.page}` : `omission-${i}`">
+			<!-- 不用 <button>：Tailwind 3 等重置樣式會把按鈕背景設為透明，目前頁會變成白底白字 -->
+			<div
+				v-if="item.type === 'button'"
+				role="button"
+				tabindex="0"
+				class="vdt-pagination-item"
+				:class="item.active ? 'vdt-pagination-item--active' : 'vdt-pagination-item--button'"
+				:aria-current="item.active ? 'page' : undefined"
+				@click="changePage(item)"
+				@keydown.enter.prevent="changePage(item)"
+				@keydown.space.prevent="changePage(item)">
 				<span class="vdt-pagination-item__label">
 					{{ item.page }}
 				</span>
-			</template>
+			</div>
 
-			<!-- Ellipsis -->
-			<template v-else>
+			<div v-else class="vdt-pagination-item vdt-pagination-item--omission">
 				<IconEllipsis></IconEllipsis>
-			</template>
-		</div>
+			</div>
+		</template>
 	</div>
 </template>
 

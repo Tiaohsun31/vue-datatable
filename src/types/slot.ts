@@ -167,7 +167,7 @@ export interface FooterContentSlotProps<T extends Item = Item> {
 	headers: Header[]
 	selectedItems: T[]
 	multipleSelectStatus: 'allSelected' | 'noneSelected' | 'partSelected'
-	/** The `theme` prop; `undefined` when not set. */
+	/** The `theme` prop or the app-wide default; `undefined` when neither is set. */
 	theme?: string
 }
 

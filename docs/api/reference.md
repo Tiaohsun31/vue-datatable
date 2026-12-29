@@ -1,11 +1,12 @@
 # `@tiaohsun/vue-datatable` API reference
 
-Complete, self-contained reference for `<DataTable>` (v3.2). It ships inside the npm package at
+Complete, self-contained reference for `<DataTable>` (v3.3). It ships inside the npm package at
 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`, so it can be read without network access.
 Everything here is also in the type declarations (`dist/types/public.d.ts`, `dist/types/slot.d.ts`).
 
 - [When to use it](#when-to-use-it)
 - [Setup](#setup)
+- [App-wide defaults](#app-wide-defaults)
 - [Recipes](#recipes)
 - [Props](#props)
 - [`Header`](#header)
@@ -66,6 +67,27 @@ const users: User[] = [/* … */]
 
 The row type is inferred from `items`: slot props and event payloads are typed as `User`, so
 `vue-tsc` catches typos such as `row.nmae`.
+
+## App-wide defaults
+
+Since 3.3. Set the look and language once instead of repeating the props on every table:
+
+```ts
+// main.ts
+app.use(DataTable, {
+  defaults: { theme: 'violet', mode: 'light', locale: 'zh-TW', alternating: false, fixedHeader: true, rowsPerPage: 20 },
+})
+```
+
+- Order: prop on the table > `defaults` > built-in default. Leaving a prop out (or passing `undefined`)
+  inherits; an explicit value wins, including `false`: `<DataTable :fixed-header="false" … />`.
+- Only these props: `theme`, `mode`, `alternating`, `noHover`, `borderRow`, `borderCell`, `fixedHeader`,
+  `showScrollHint`, `locale`, `localeOverrides`, `rowsPerPage`, `rowsItems` (type `DataTableDefaults`).
+- Works for every `<DataTable>` in the app, also when the component is imported locally.
+- `localeOverrides` merges key by key with the table's own. A table whose `locale` differs from the
+  app-wide one (`'en'` when unset) ignores the app-wide `localeOverrides`.
+- Pass a `reactive()` object to change the defaults later. `rowsPerPage` is still read once on mount.
+- Once `defaults.mode` is set, a single table cannot go back to following the OS; give it `'light'` or `'dark'`.
 
 ## Recipes
 
@@ -148,7 +170,9 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
 
 Using the `expand` slot adds a leading expand-button column. `expand-column="name"` puts the button
 inside an existing column instead; `click-row-to-expand` toggles on row click. `expandRow` gives
-`(index, item)` for lazy loading. Expanded rows collapse when the page, sort, search or filters change.
+`(index, item)` for lazy loading. Expanded rows collapse when the page, sort, search or filters
+change, and in server-side mode after each reload (`loading` `true → false`). With `item-key` (or a `key` field on the
+row), a row stays expanded when `items` changes around it; otherwise the expanded position stays, whatever row is there.
 
 ### Server-side paging and sorting
 
@@ -217,7 +241,9 @@ Also in server-side mode:
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does). If you keep rows from other pages selected, note that the header checkbox **replaces** the whole selection: checking it leaves only the current page's rows, unchecking it empties the selection.
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
 - `updateSort` is not emitted; watch `serverOptions`.
-- After the user clears a sort (`mustSort: false`), the emitted `sortBy` / `sortType` are `null`, as typed in `ServerOptionsComputed` (the `ServerOptions` type only says optional). If your API expects `undefined`, convert before sending: `sortBy ?? undefined`.
+- With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `null`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
+- Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
+- After the user clears a sort (`mustSort: false`, without `multiSort`), the emitted `sortBy` / `sortType` are `null`, as typed in `ServerOptionsComputed` (the `ServerOptions` type only says optional). If your API expects `undefined`, convert before sending: `sortBy ?? undefined`.
 
 ### Wide tables: pinned columns, sticky header, fill the page height
 
@@ -257,7 +283,8 @@ page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'li
 ## Props
 
 All props are optional except `headers` and `items`. Names are camelCase in TS and kebab-case in
-templates (`itemKey` ↔ `item-key`). "Mount only" props are read once; changing them later has no effect.
+templates (`itemKey` ↔ `item-key`). The defaults below are the built-in ones; some can be
+changed for the whole app, see [App-wide defaults](#app-wide-defaults). "Mount only" props are read once; changing them later has no effect.
 
 ### Data
 
@@ -275,7 +302,7 @@ templates (`itemKey` ↔ `item-key`). "Mount only" props are read once; changing
 | `rowsPerPage` | `number` | `25` | Mount only. Client-side: added to `rowsItems` if missing. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. Server-side: must contain `serverOptions.rowsPerPage` (not added automatically). |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
-| `hideFooter` | `boolean` | `false` | |
+| `hideFooter` | `boolean` | `false` | Rows are still paged: see [Pitfalls](#pitfalls). |
 | `hideRowsPerPage` | `boolean` | `false` | |
 | `hidePaginationInfo` | `boolean` | `false` | Hides "1–25 of 100". |
 
@@ -442,7 +469,7 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. |
 | `body-prepend` / `body-append` | `{ items, pagination, headers }` | Extra `<tr>`s before / after the rows (e.g. a totals row). `pagination` = `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }`. |
 | `body` | `{ items }` | The whole `<tbody>` (render your own `<tbody>`). |
-| `customize-headers` | — | The whole `<thead>`. |
+| `customize-headers` | — | The whole `<thead>` (render your own `<thead>`), including sorting and the select-all checkbox. |
 | `empty-message` | — | Empty state. |
 | `loading` | — | Loading overlay content. |
 | `scroll-hint` | `{ hasHorizontalOverflow }` | Overflow hint text (`showScrollHint`). |
@@ -462,6 +489,8 @@ const table = ref<DataTableInstance>()
 table.value?.updatePage(1)
 ```
 
+`DataTableInstance` also declares `props`; it was never available at runtime and is deprecated.
+
 | Member | Type |
 | --- | --- |
 | `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based) |
@@ -480,6 +509,9 @@ import DataTable, { install, createFilter, locales } from '@tiaohsun/vue-datatab
 import '@tiaohsun/vue-datatable/style.css'
 ```
 
+`app.use(DataTable, options?)` (same as `app.use(install, options?)`) registers `<DataTable>` globally and
+accepts [`{ defaults }`](#app-wide-defaults).
+
 `createFilter` builds typed `filterOptions` entries:
 
 | Call | Matches |
@@ -490,7 +522,7 @@ import '@tiaohsun/vue-datatable/style.css'
 | `createFilter.array(field, [a, b])` | value is one of |
 | `createFilter.custom(field, (value, criteria) => boolean, criteria)` | your predicate |
 
-Types: `DataTableProps<T>`, `DataTableInstance`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
+Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `DataTableInstance`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
 `Header`, `ServerOptions`, `ServerOptionsComputed`, `SortType`, `FilterOption` (+ `NumberFilterOption`,
 `StringFilterOption`, `ArrayFilterOption`, `CustomFilterOption`, `SimpleFilterOption`),
 `ClickRowArgument<T>`, `UpdateSortArgument`, `PaginationInfo`, `DataTableLocale`, `LocaleName`,
@@ -536,6 +568,8 @@ Types: `DataTableProps<T>`, `DataTableInstance`, `DataTableSlots<T>`, `DataTable
 9. **Rows in event payloads may be copies.** Find the original row by id.
 10. **`updateSort` does not fire in server-side mode**; watch `serverOptions` instead.
 11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
+12. **`hideFooter` does not turn paging off** (client-side mode). Only the first `rowsPerPage` rows (25, or
+    your app-wide default) are shown, with no built-in control to reach the rest. Also pass a `rowsPerPage` that covers all rows.
 
 ## Not supported
 

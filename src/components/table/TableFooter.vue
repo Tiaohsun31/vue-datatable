@@ -5,6 +5,7 @@
 		<slot name="footer-mobile" v-bind="slotProps">
 			<div class="vdt-footer-mobile" :class="mobileFooterClasses">
 				<PaginationArrows
+					:labels="paginationLabels"
 					:is-first-page="isFirstPage"
 					:is-last-page="isLastPage"
 					@click-next-page="() => emit('nextPage')"
@@ -50,6 +51,7 @@
 				<div class="vdt-footer-col vdt-footer-col--end">
 					<slot name="pagination" v-bind="slotProps.pagination" v-bind:raw-props="slotProps">
 						<PaginationArrows
+							:labels="paginationLabels"
 							:is-first-page="isFirstPage"
 							:is-last-page="isLastPage"
 							@click-next-page="() => emit('nextPage')"
@@ -71,6 +73,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import type { PaginationLabels } from '../../types/internal'
 import ButtonsPagination from '../buttons/ButtonsPagination.vue'
 import PaginationArrows from '../buttons/PaginationArrows.vue'
 import PaginationInfo from './PaginationInfo.vue'
@@ -91,6 +94,7 @@ const props = withDefaults(
 		rowsItems: number[]
 		rowsPerPageMessage: string
 		rowsOfPageSeparatorMessage: string
+		paginationLabels: PaginationLabels
 
 		currentPageFirstIndex: number
 		currentPageLastIndex: number
@@ -115,9 +119,15 @@ const emit = defineEmits<{
 	(e: 'updatePage', page: number): void
 }>()
 
+// 標籤只供內建按鈕使用，不交給 slot（slot props 是公開 API）
+const slotBaseProps = computed(() => {
+	const { paginationLabels: _, ...rest } = props
+	return rest
+})
+
 const slotProps = computed(() => ({
 	// 原始 props (扁平化，方便直接使用)
-	...props,
+	...slotBaseProps.value,
 
 	// 分頁資訊 (結構化)
 	paginationInfo: {

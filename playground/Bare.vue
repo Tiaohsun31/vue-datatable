@@ -42,6 +42,26 @@
 	<section data-testid="scroll-headless" style="width: 500px">
 		<DataTable :headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-header hide-footer />
 	</section>
+
+	<!-- 表頭與表身都由使用端取代：沒有內建儲存格可以撐開欄寬 -->
+	<section data-testid="scroll-custom-body" style="width: 500px">
+		<DataTable :headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-header hide-footer>
+			<template #body="{ items: rows }">
+				<tbody>
+					<tr v-for="row in rows" :key="row.id"><td>{{ row.name }}</td><td>{{ row.email }}</td><td>{{ row.city }}</td><td>{{ row.id }}</td></tr>
+				</tbody>
+			</template>
+		</DataTable>
+	</section>
+
+	<section data-testid="custom-footer">
+		<DataTable :headers="headers" :items="items.slice(0, 2)" item-key="id">
+			<template #footer-desktop><p class="user-footer">自訂頁尾</p></template>
+		</DataTable>
+		<DataTable :headers="headers" :items="items.slice(0, 2)" item-key="id">
+			<template #footer-content><p class="user-footer-content">取代整個頁尾</p></template>
+		</DataTable>
+	</section>
 </template>
 
 <script setup lang="ts">

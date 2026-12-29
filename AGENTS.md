@@ -35,16 +35,17 @@ src/
     loadings/       Loading、LoadingLine
     icons/          自繪 SVG 元件 + index.ts
   composables/      useHeaders / useTotalItems / usePageItems / usePagination / useRows / useServerOptions /
-                    useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme
+                    useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、tailwind4-color.ts（色名對照表）
   i18n/             index.ts（en / zh-TW / zh-CN 語系包）
   types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
 tests/units/        vitest 單元測試（jsdom），目錄對應 src/（core、composables、utils）；不進 build、不隨 npm 發布
+tests/types/        使用端型別測試（@vue-expect-error），只由 pnpm type-check 檢查，不執行
 tests/e2e/          Playwright 測試，只測 jsdom 測不到的瀏覽器行為；一律從 fixtures.ts 匯入 test（頁面有錯誤或 Vue 警告即失敗）
 scripts/            建置用腳本：check-dist.mjs 在打包前檢查 dist 是否缺檔、型別檔的 import 能否解析（prepack）；
-                    strip-css-import.mjs 移除 dist/index.d.ts 的 CSS import（build:types）；不隨 npm 發布
+                    strip-css-import.mjs 處理 CSS 的型別宣告（build:types）；不隨 npm 發布
 playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布。
                     bare.html 是 e2e 的情境頁，沒有 Tailwind 與 CSS reset，對應只 import 套件樣式的使用端
 docs/               分類與索引見 docs/README.md
@@ -55,10 +56,10 @@ docs/               分類與索引見 docs/README.md
 
 ## 公開 API（`src/index.ts`）
 
-- default export `DataTable`（附 `DataTable.install`）、具名 `install`（`app.component('DataTable', …)`）。
+- default export `DataTable`（附 `DataTable.install`）、具名 `install`（`app.component('DataTable', …)`，並接受 `{ defaults }` 全域預設值）。
 - `DataTable` 是**泛型元件**（3.2.0，`generic="T extends Item = Item"`），列型別由 `items` 推導。預設匯出的型別 = 泛型簽章 ∩ `ComponentOptions` ∩ `abstract new () => …`：後兩者是相容層，讓 `app.component(...)` 與 `InstanceType<typeof DataTable>` 照舊可用。**不要改成一般 `new` 建構子或 `DefineComponent`**：vue-tsc 會改走建構子路徑，模板裡的 `T` 推導就消失（理由見 `src/index.ts` 註解）。
 - 具名匯出：`createFilter`、`locales`。
-- 型別：`DataTableProps<T>`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`Footer*SlotProps`、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、`TextDirection`、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`、`UpdateSortArgument`、`ServerOptionsComputed`。
+- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`Footer*SlotProps`、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、`TextDirection`、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`、`UpdateSortArgument`、`ServerOptionsComputed`。
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
 - `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更。
 
@@ -78,6 +79,12 @@ docs/               分類與索引見 docs/README.md
 
 `DataTable.vue` 只做協調：props → `toRefs` → 各 composable（**一律傳 options 物件**，不用長位置參數）→ 子元件。邏輯放 composable，UI 放 `components/`。純計算抽成可單獨測試的純函式（例如 `getHorizontalScrollState`、`getItemKey`）。
 
+### 全域預設值（`composables/useDefaults.ts`，3.3.0）
+
+- `app.use(DataTable, { defaults })`，優先序：元件的 prop ＞ 全域 ＞ 內建。設計見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D1]。
+- 可設定的 prop 是**明確清單**（`DataTableDefaults`），新增 prop 不自動開放；資料、選取、server 相關的不開放。
+- 清單內的 prop：內建預設值寫在 `useDefaults`；`DataTable.vue` 的 `withDefaults` 必須是 `undefined`（布林不寫會變成 `false`，全域設定就失效）；一律讀 `settings.<prop>.value`，**不要讀 `props`**。
+
 ### 主題與顏色 token（`styles/theme.css`、`composables/useTheme.ts`）
 
 - **單一主色模型**：唯一輸入是 `--color-vdt-primary`；`-hover` / `-strong` / `-subtle` / `-border` / `-ring` 由 `color-mix()` 衍生。不再有 50–950 色階，**不要加回顏色轉換程式**。
@@ -90,11 +97,13 @@ docs/               分類與索引見 docs/README.md
 ### 列識別（`utils/itemKey.ts`）
 
 - `getItemKey` 優先序：`itemKey` 欄位 → `item.key` → 內容 key（以 WeakMap 快取）。選取以 key 的 `Set` 管理。
-- **禁止用 `JSON.stringify` 做身分比對、禁止 `delete` 使用者 item 上的欄位**。render 複本會注入暫時欄位 `checkbox` / `index`，選取結果經 `omitUiFields` 清掉，`clickRow`／`contextmenuRow` 另行移除；但 `item-{value}` 等 slot props、`expandRow`、`updatePageItems` **目前仍帶有這兩個欄位**（見 [docs/todo.md](docs/todo.md)，解耦已排入階段二 A）。新增會把列交給使用者的 slot 或事件時，不要再多帶出這兩個欄位。
+- 展開狀態用 `getRowRenderKey`（與列元件的 vnode key 相同）：沒有識別欄位時退回位置，不用內容 key，否則內容相同的兩列會一起展開。
+- **禁止用 `JSON.stringify` 做身分比對、禁止 `delete` 使用者 item 上的欄位**。render 複本會注入暫時欄位 `checkbox` / `index`，選取結果與 `clickRow`／`contextmenuRow` 用 `getSourceItem` 取回原始列，保留使用者自己的同名欄位；但 `item-{value}` 等 slot props、`expandRow`、`updatePageItems` **目前仍帶有這兩個欄位**（見 [docs/todo.md](docs/todo.md)，解耦已排入階段二 A）。新增會把列交給使用者的 slot 或事件時，不要再多帶出這兩個欄位。
 
 ### 樣式（`styles/components.css`）
 
 - `.vdt-*` 承載預設外觀，使用者可不加 `!important` 直接覆寫；所以選擇器權重保持低（單一 class 為主）。
+- **替既有元素新增樣式屬性時，放進 `components.css` 的 `@layer base` 並用 `:where()`**：Tailwind 4 的 utility 在 layer 裡，會輸給不在 layer 的樣式，使用端以 `*ClassName` 指定的 class 會因此失效（3.3 開發中踩過）。
 - 固定欄的 `.fixed-column` 用 `background-color: inherit !important`：列一定要有明確底色（關閉 `alternating` 時也是 `bg-vdt-surface`），否則橫向捲動時會透出底下內容（3.0.3 修過的 bug）。
 - `.vdt-table-wrapper` 是直向 flex：未限制高度時排版與 block 相同；宿主給 `min-h-0 flex-1` 時容器吃掉剩餘高度並自行捲動。改版面時兩種情境都要確認。
 
@@ -108,17 +117,17 @@ docs/               分類與索引見 docs/README.md
 
 ### i18n（`i18n/index.ts`）
 
-- 內建 `en`（預設）/ `zh-TW` / `zh-CN`。解析優先序：個別 message prop（`emptyMessage` 等，向後相容）＞ `localeOverrides` ＞ 內建語系包。
-- **新增 UI 文字時：`DataTableLocale` 加 key，三個語系都要補**；為了不破壞「自建完整語系物件」的使用者，新 key 設為**選填**，並在使用處退回 `locales.en`（同 `horizontalScrollHint`）。文件 `docs/api/i18n.md` 的表格一併更新。
+- 內建 `en`（預設）/ `zh-TW` / `zh-CN`。解析優先序：個別 message prop（`emptyMessage` 等，向後相容）＞ `localeOverrides` ＞ 全域預設值的 `localeOverrides` ＞ 內建語系包 ＞ `en`。
+- **新增 UI 文字時：`DataTableLocale` 加 key，三個語系都要補**；為了不破壞「自建完整語系物件」的使用者，新 key 設為**選填**；`useDefaults` 的 `localeMessages` 會補齊缺少的 key，使用處直接讀 `messages` 即可。文件 `docs/api/i18n.md` 的表格一併更新。
 
 ### Slots 與事件
 
-- `DataTable.vue` 以 `v-for="(_, name) in $slots"` 把 slot 原樣轉發給 `TableHeader` / `TableBodyRow`；footer 相關 slot 由 `footerSlotNames` 過濾。新增 slot 要同步 `DataTableSlots` 型別與 `docs/api/slot.md`。
+- `DataTable.vue` 以 `v-for="(_, name) in $slots"` 把 slot 原樣轉發給 `TableHeader` / `TableBodyRow`；footer 相關 slot 由 `footerSlotNames` 過濾。新增 slot 要同步 `DataTableSlots` 型別與 `docs/api/slot.md`。判斷 slot 是否存在用 `hasSlot()`：`slots` 不是響應式的，在 `computed` 直接讀會停在第一次的結果。
 - server-side 模式（`serverOptions` 非 null）：元件不自行排序／分頁，改 emit `update:serverOptions`，`loading` 由 true 轉 false 時才同步頁碼。改分頁或排序邏輯時，client 與 server 兩種模式都要測。
 
 ### 無障礙
 
-可排序表頭有 `aria-sort` 並支援 Enter / Space；展開鈕有 `aria-expanded`；全選有 `indeterminate`。新增互動元素時，動作要能用鍵盤觸發（不要只綁 `@mousedown`）。
+可排序表頭有 `aria-sort` 並支援 Enter / Space；展開鈕有 `aria-expanded`；頁碼是 `role="button"` 的 `<div>`（不用 `<button>`，理由見 `ButtonsPagination.vue`），目前頁有 `aria-current="page"`；全選有 `indeterminate`；`aria-label` 一律走語系包，不寫死。新增互動元素時，動作要能用鍵盤觸發（不要只綁 `@mousedown`）。
 
 ## 建置與發布
 
@@ -129,7 +138,7 @@ docs/               分類與索引見 docs/README.md
   - `pnpm dev`：playground（Claude Code 用 `.claude/launch.json` 的 `playground` 預覽）。
   - `pnpm test:unit`：vitest + jsdom（預設 watch；agent 執行請用 `pnpm test:unit --run`）。
   - `pnpm test:e2e`：Playwright，自動在專用埠 3218 啟動 playground。沒有安裝 Playwright 瀏覽器時，用本機 Chrome：`PW_CHANNEL=chrome pnpm test:e2e --project=chromium --project=mobile-chrome`。
-  - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src` 與 `tests/e2e/`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
+  - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src`、`playground` 與 `tests/`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
   - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt src/ tests/`（設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。
 - `src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；`scripts/check-dist.mjs` 會檢查）。
@@ -142,7 +151,7 @@ docs/               分類與索引見 docs/README.md
 
 - 每次改完至少跑 `pnpm format`、`pnpm lint`、`pnpm test:unit --run`、`pnpm type-check`。
 - 改到公開型別、`src/index.ts` 或建置設定：再跑 `pnpm build` 確認 `dist/` 輸出。
-- 改到公開型別或泛型：做使用端型別探針（驗證手冊第 2 節），確認 slot props／事件 payload 寫錯欄位會報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 仍通過。發布前另做打包後探針（第 2b 節）。
+- 改到公開型別或泛型：在 `tests/types/` 補上使用端寫法（驗證手冊第 2 節），slot props／事件 payload 寫錯欄位必須報錯、`app.component(...)` 與 `InstanceType<typeof DataTable>` 必須通過，由 `pnpm type-check` 檢查。發布前另做打包後探針（第 2b 節）。
 - 改到 UI、CSS 或瀏覽器行為：跑 `pnpm test:e2e`，並在 playground 實機確認（深淺模式、主色切換、固定欄、橫向捲動、sticky header、手機寬度）。jsdom 不排版、不算 `color-mix()`、沒有真實的 `ResizeObserver`，這類行為只有真實瀏覽器驗得到。
 - **行為有改動就要有測試**：
   - 修 bug 先寫重現的測試。
@@ -154,6 +163,7 @@ docs/               分類與索引見 docs/README.md
   | --- | --- |
   | `tests/units/<對應 src 的目錄>/` | 邏輯與元件行為（vitest + jsdom），以 `@/` 匯入 `src` |
   | `tests/units/core/DataTable.<主題>.test.ts` | 掛載整個 `DataTable` 才測得到的行為 |
+  | `tests/types/` | 使用端的型別推導：正確寫法必須通過，寫錯的以 `@vue-expect-error`／`@ts-expect-error` 標記 |
   | `tests/e2e/` | jsdom 測不到的版面、CSS、真實點擊順序與觸控（Playwright）。`test`、`expect` 從 `./fixtures` 匯入；手機尺寸的放 `mobile.spec.ts`；情境頁是 `playground/Bare.vue` |
 
 - e2e 遇到未捕捉的例外、`console.error` 或 Vue 警告就會失敗。修正原因，不要過濾訊息。

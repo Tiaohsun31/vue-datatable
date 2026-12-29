@@ -58,6 +58,41 @@ test.describe('深淺模式', () => {
 		await expect(surface(page, 'basic')).not.toHaveCSS('background-color', LIGHT)
 		await expect(surface(page, 'light')).toHaveCSS('background-color', LIGHT)
 	})
+
+	test('展開內容與自訂頁尾的文字顏色跟著表格，不跟著頁面', async ({ page }) => {
+		await openBare(page)
+		await page.evaluate(() => document.documentElement.classList.add('dark'))
+		const basic = page.getByTestId('basic')
+		await basic.locator('.vdt-expand-btn').first().click()
+		// 一般列切換深淺時顏色有過渡，等兩者一致
+		const color = (selector: string) =>
+			basic
+				.locator(selector)
+				.first()
+				.evaluate((el) => getComputedStyle(el).color)
+		await expect.poll(async () => (await color('.user-detail')) === (await color('.vdt-tbody-tr'))).toBe(true)
+		await expect(page.getByTestId('custom-footer').locator('.user-footer')).toHaveCSS('color', await color('.user-detail'))
+		// footer-content 取代整個頁尾，底下是頁面而不是表格的底色，所以跟著頁面
+		const pageColor = await page.evaluate(() => getComputedStyle(document.body).color)
+		await expect(page.getByTestId('custom-footer').locator('.user-footer-content')).toHaveCSS('color', pageColor)
+	})
+
+	// Tailwind 4 的 utility 在 layer 裡，會輸給不在 layer 的樣式
+	test('使用端以 layer 內的 class 指定展開列、頁尾的顏色與表格寬度時，以使用端為準', async ({ page }) => {
+		await openBare(page)
+		await page.addStyleTag({ content: '@layer utilities { .u { color: rgb(200, 0, 0); min-width: 1440px } }' })
+		for (const [testId, selector] of [
+			['basic', '.vdt-expand-row'],
+			['basic', '.vdt-footer'],
+			['scroll-custom-body', '.vdt-table'],
+		] as const) {
+			const element = page.getByTestId(testId).locator(selector).first()
+			await element.evaluate((el) => el.classList.add('u'))
+			await expect(element).toHaveCSS('color', 'rgb(200, 0, 0)')
+			await expect(element).toHaveCSS('min-width', '1440px')
+		}
+	})
+
 	test('系統為深色時，頁面的 data-tia-mode="light" 讓表格維持淺色，內層仍可指定深色', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'dark' })
 		await openBare(page)

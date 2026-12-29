@@ -24,6 +24,14 @@ import '@tiaohsun/vue-datatable/style.css'
 app.component('DataTable', DataTable) // 或 app.use(DataTable)，或在使用處直接 import
 ```
 
+每個表格的外觀都一樣時，可以只設定一次（3.3 起）。表格自己的 prop 仍然優先：
+
+```ts
+app.use(DataTable, { defaults: { theme: 'violet', mode: 'light', locale: 'zh-TW', fixedHeader: true } })
+```
+
+可以設定的項目見 [App-wide defaults](docs/api/reference.md#app-wide-defaults)。
+
 ## 快速開始
 
 ```vue
@@ -78,6 +86,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 | 寬表格 | header 的 `fixed` / `fixedPosition`、`fixed-header`、`scroll-region-label`、`show-scroll-hint` |
 | 外觀 | `theme`、`mode`、`.vdt-*` class、`--color-vdt-*` / `--vdt-*` 變數 |
 | 語系 | `locale`（`en`、`zh-TW`、`zh-CN`）、`locale-overrides` |
+| 全域預設值 | `app.use(DataTable, { defaults })` |
 
 所有 props、事件、slot 的預設值與範例：**[API 參考](docs/api/reference.md)**。
 主題頁：[slot](docs/api/slot.md) · [篩選](docs/api/filterOptions.md) ·
@@ -137,11 +146,11 @@ function edit(id: number) { /* 開啟編輯 */ }
 - `hasHorizontalOverflow` 公開在元件實例上，並以 `update:hasHorizontalOverflow` emit（唯讀，不要用 `v-model`）。
 - 不使用 Tailwind 時：`.page { display: flex; flex-direction: column; height: 100vh }`、`.table { flex: 1 1 auto; min-height: 0 }`。
 
-另外內建：可排序表頭有 `aria-sort` 並支援 Enter / Space、展開鈕有 `aria-expanded`、全選框有半選狀態。
+另外內建：可排序表頭有 `aria-sort` 並支援 Enter / Space、頁碼支援 Enter / Space 並標示 `aria-current`、展開鈕有 `aria-expanded`、全選框有半選狀態。
 
 ## 版本
 
-- **v3**（目前）：`@tiaohsun/vue-datatable`，自包含 CSS，需 Vue 3.5+。3.2 起列資料有型別（泛型元件）。
+- **v3**（目前）：`@tiaohsun/vue-datatable`，自包含 CSS，需 Vue 3.5+。3.2 起列資料有型別（泛型元件），3.3 新增全域預設值。
 - **v2**：`@tiaohsun/vue-datatable-tailwind`，需要 Tailwind 4（已停止維護）。
 - **v1**：Tailwind 3。
 

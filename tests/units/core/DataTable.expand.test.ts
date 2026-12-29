@@ -51,4 +51,44 @@ describe('DataTable row expansion', () => {
 		await w.findAll('.vdt-expand-btn')[1].trigger('click')
 		expect(expandedStates(w)).toEqual(['false', 'true'])
 	})
+
+	it('keeps the same row expanded when rows are inserted, removed or edited', async () => {
+		const w = mountTable({ rowsPerPage: 10 })
+		await w.findAll('.vdt-expand-btn')[0].trigger('click')
+
+		await w.setProps({ items: [{ id: 9, name: 'new' }, ...items] })
+		expect(expandedStates(w).slice(0, 3)).toEqual(['false', 'true', 'false'])
+
+		await w.setProps({ items: items.map((item) => ({ ...item, name: 'edited' })) })
+		expect(expandedStates(w).slice(0, 2)).toEqual(['true', 'false'])
+
+		await w.setProps({ items: items.slice(1) })
+		expect(expandedStates(w)).not.toContain('true')
+	})
+
+	it('can collapse the expanded row after it moved', async () => {
+		const w = mountTable({ rowsPerPage: 10 })
+		await w.findAll('.vdt-expand-btn')[0].trigger('click')
+		await w.setProps({ items: [{ id: 9, name: 'new' }, ...items] })
+		await w.findAll('.vdt-expand-btn')[1].trigger('click')
+		expect(expandedStates(w)).not.toContain('true')
+		expect(w.emitted('expandRow')).toHaveLength(1)
+	})
+
+	it('clickRowToExpand does nothing without the expand slot', async () => {
+		const w = mount(DataTable, { props: { headers, items, itemKey: 'id', clickRowToExpand: true } })
+		await w.findAll('.vdt-tbody-tr')[0].trigger('click')
+		expect(w.emitted('expandRow')).toBeUndefined()
+		expect(w.find('.vdt-expand-row').exists()).toBe(false)
+		expect(w.emitted('clickRow')).toHaveLength(1)
+	})
+
+	it('server-side mode collapses all rows after a reload', async () => {
+		const w = mountTable({ serverOptions: { page: 1, rowsPerPage: 2 }, serverItemsLength: 5, items: items.slice(0, 2) })
+		await w.findAll('.vdt-expand-btn')[0].trigger('click')
+		await w.setProps({ loading: true })
+		expect(expandedStates(w)).toEqual(['true', 'false'])
+		await w.setProps({ loading: false })
+		expect(expandedStates(w)).toEqual(['false', 'false'])
+	})
 })

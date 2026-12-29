@@ -20,6 +20,24 @@ test.describe('欄寬', () => {
 		await expect.poll(() => cellWidths(page.getByTestId('scroll-headless').locator('.vdt-tbody-tr').first())).toEqual([120, 260, 260, 80])
 	})
 
+	test('表頭與表身都由使用端取代時也一樣', async ({ page }) => {
+		const section = page.getByTestId('scroll-custom-body')
+		await expect.poll(() => cellWidths(section.locator('tr').first())).toEqual([120, 260, 260, 80])
+
+		// 不能傳給巢狀表格；使用端可以用自己的 min-width 覆寫
+		const nested = await section.locator('.vdt-table').evaluate((table) => {
+			const inner = document.createElement('table')
+			inner.className = 'vdt-table'
+			table.querySelector('td')!.append(inner)
+			const minWidth = getComputedStyle(inner).minWidth
+			inner.remove()
+			return minWidth
+		})
+		expect(nested).not.toBe('720px')
+		await page.addStyleTag({ content: '.vdt-table { min-width: 1440px }' })
+		await expect(section.locator('.vdt-table')).toHaveCSS('min-width', '1440px')
+	})
+
 	test('欄寬不會傳給儲存格內的巢狀表格', async ({ page }) => {
 		const nested = await page
 			.getByTestId('scroll')

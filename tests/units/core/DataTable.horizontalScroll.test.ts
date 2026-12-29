@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { nextTick } from 'vue'
 
 import { getHorizontalScrollState } from '@/composables/useHorizontalScroll'
 import DataTable from '@/core/DataTable.vue'
+import DataTablePlugin from '@/index'
 
 // jsdom 沒有版面資訊：mock ResizeObserver，並在容器實例上 stub 捲動尺寸
 class MockResizeObserver {
@@ -208,14 +209,21 @@ describe('DataTable scroll hint', () => {
 		expect(children.indexOf(hint.element)).toBeLessThan(children.indexOf(container.element))
 	})
 
+	it('can be turned on for the whole app, and off again per table', async () => {
+		const global = { plugins: [[DataTablePlugin, { defaults: { showScrollHint: true } }]] }
+		const inherited = await mountWithMetrics(OVERFLOW, {}, { global })
+		expect(inherited.wrapper.find('.vdt-scroll-hint').exists()).toBe(true)
+		const disabled = await mountWithMetrics(OVERFLOW, { showScrollHint: false }, { global })
+		expect(disabled.wrapper.find('.vdt-scroll-hint').exists()).toBe(false)
+	})
+
 	it('generates distinct hint ids for tables in the same app (useId)', async () => {
 		// useId 保證的是同一 app 內唯一，因此兩個表格掛在同一個 app 下測試
-		const wrapper = mount(
-			defineComponent({
-				render: () =>
-					h('div', [h(DataTable, { headers, items, showScrollHint: true }), h(DataTable, { headers, items, showScrollHint: true })]),
-			}),
-		)
+		const wrapper = mount({
+			components: { DataTable },
+			data: () => ({ headers, items }),
+			template: `<div><DataTable v-for="n in 2" :key="n" :headers="headers" :items="items" show-scroll-hint /></div>`,
+		})
 		wrapper.findAll('.vdt-table-container').forEach((container) => stubMetrics(container.element as HTMLElement, OVERFLOW))
 		await triggerResize()
 

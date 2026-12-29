@@ -23,6 +23,7 @@
 				:get-fixed-column-classes="getFixedColumnClasses"
 				:is-disabled="isDisabled"
 				:expand-column="expandColumn"
+				:expand-label="expandLabel"
 				:is-expanded="isExpanded"
 				:body-item-class-name="bodyItemClassName"
 				@toggle-expand="(event) => $emit('toggle-expand', event, index, item)"
@@ -54,6 +55,7 @@ const props = defineProps<{
 	isExpanded?: boolean
 	isDisabled?: boolean
 	expandColumn?: string
+	expandLabel?: string
 	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
 	getFixedColumnClasses?: (column: string) => string[] | undefined
 	bodyItemClassName?: string | ((column: string, index: number) => string)

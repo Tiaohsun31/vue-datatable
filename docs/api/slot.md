@@ -6,7 +6,7 @@ The DataTable component provides various slots for customization. Slot props are
 
 ### `customize-headers`
 
-Replace the entire headers section with custom content.
+Replace the entire headers section with custom content. The built-in header is not rendered, so sorting and the select-all checkbox are up to you.
 
 ```vue
 <template #customize-headers>

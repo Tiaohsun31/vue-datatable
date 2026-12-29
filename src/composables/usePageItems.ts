@@ -2,7 +2,7 @@ import { type Ref, computed, type ComputedRef, type WritableComputedRef } from '
 
 import type { MultipleSelectStatus } from '../types/internal'
 import type { BodyRowDisabledFunction, Item } from '../types/public'
-import { getItemKey } from '../utils/itemKey'
+import { createRenderItem, getItemKey } from '../utils/itemKey'
 
 export interface UsePageItemsOptions {
 	currentPaginationNumber: Ref<number>
@@ -51,10 +51,7 @@ export default function usePageItems(options: UsePageItemsOptions) {
 	// 加上序號（showIndex）
 	const itemsWithIndex = computed((): Item[] => {
 		if (!showIndex.value) return itemsInPage.value
-		return itemsInPage.value.map((item, idx) => ({
-			index: currentPageFirstIndex.value + idx,
-			...item,
-		}))
+		return itemsInPage.value.map((item, idx) => createRenderItem(item, { index: currentPageFirstIndex.value + idx, ...item }))
 	})
 
 	// 已選取項目的 key 集合
@@ -78,10 +75,9 @@ export default function usePageItems(options: UsePageItemsOptions) {
 	const pageItems = computed((): Item[] => {
 		if (!isMultipleSelectable.value) return itemsWithIndex.value
 		const keys = selectedKeys.value
-		return itemsWithIndex.value.map((item) => ({
-			...item,
-			checkbox: keys.has(getItemKey(item, itemKey.value)) && !isDisabled(item),
-		}))
+		return itemsWithIndex.value.map((item) =>
+			createRenderItem(item, { ...item, checkbox: keys.has(getItemKey(item, itemKey.value)) && !isDisabled(item) }),
+		)
 	})
 
 	return {

@@ -13,50 +13,31 @@ pnpm type-check
 
 動到公開型別、`src/index.ts` 或建置設定時，再跑 `pnpm build`。
 
-`pnpm type-check` 只檢查根 `tsconfig.json`（`src`，`noImplicitAny: false`）與 `tests/e2e/`，**不含 playground 與單元測試**，也**驗不到使用端模板的型別推導**——所以有第 2 節。
+`pnpm type-check` 檢查 `src`、`playground`、`tests/`，包含第 2a 節的使用端型別測試。
 
 ## 2. 使用端型別探針（改到公開型別、泛型、slot、事件時）
 
 目的：確認使用者在模板裡寫錯欄位會被擋下，且既有寫法仍通過。
 
-### 2a. 原始碼探針（快）
+### 2a. 固定的型別測試
 
-在 `playground/` 放一個暫時的 `Probe.vue`，故意寫錯欄位：
+`tests/types/` 由 `pnpm type-check` 檢查，不執行：
 
-```vue
-<template>
-  <DataTable :headers="headers" :items="users" item-key="id" @select-row="(u) => u.err0">
-    <template #item-name="row">{{ row.err1 }}</template>
-  </DataTable>
-</template>
-<script setup lang="ts">
-import { ref } from 'vue'
-import DataTable, { type Header } from '../src/index'
-interface User { id: number; name: string }
-const headers: Header[] = [{ text: 'Name', value: 'name' }]
-const users = ref<User[]>([])
-const table = ref<InstanceType<typeof DataTable>>() // 既有寫法必須通過
-</script>
-```
+- `Consumer.vue`：模板裡的列型別推導（函式 prop、事件 payload、slot props）。
+- `install.ts`：`app.component`、`app.use`、全域預設值與匯出型別。
 
-```sh
-node_modules/.bin/vue-tsc -p tsconfig.app.json --noEmit
-```
-
-預期：**只有**故意寫錯的那幾行報錯（例如 `Property 'err1' does not exist on type 'User'`）。驗完刪除 `Probe.vue`。
-
-`tsconfig.app.json` 是 strict，目前 `src/core/DataTable.vue` 有 3 個既有的 TS7053（見 [todo.md](../todo.md)），忽略即可。
+新增或修改公開型別時，補上正確寫法，以及寫錯時必須報錯的寫法（前一行加 `@vue-expect-error` 或 `@ts-expect-error`）。推導失效變成 `any` 時，不再報錯的 expect-error 會讓檢查失敗。
 
 ### 2b. 打包後探針（發布前必做）
 
-原始碼探針驗不到 `dist` 的宣告檔（3.2.0 就是在這裡抓到 `internal.d.ts` 沒被輸出）。
+第 2a 節驗不到 `dist` 的宣告檔（3.2.0 就是在這裡抓到 `internal.d.ts` 沒被輸出）。
 
 1. `pnpm build`，然後 `npm pack --pack-destination <暫存資料夾>/pack`。
 2. **在 repo 外**建立使用端資料夾。不能放在 repo 內：套件 self-reference 會讓 `@tiaohsun/vue-datatable` 解析到 repo 自己的 `dist`。
 3. 把 tarball 解到 `<使用端>/node_modules/@tiaohsun/vue-datatable`（`tar -xzf … --strip-components=1`），並把 `node_modules/vue` 連結到本 repo 的 `node_modules/vue`（macOS 用 `ln -s`，Windows 用 junction；不需連網安裝）。
 4. `tsconfig.json` 設 `strict: true`、`skipLibCheck: false`、`moduleResolution: "bundler"`，放：
    - `main.ts`：`app.component('DataTable', DataTable)`、`app.use(DataTable)`、`InstanceType<typeof DataTable>`、各個匯出型別的使用。
-   - `Probe.vue`：同 2a，但 import 自 `'@tiaohsun/vue-datatable'`。
+   - `Probe.vue`：取自 `tests/types/Consumer.vue`，但 import 自 `'@tiaohsun/vue-datatable'`。
 5. 用本 repo 的 vue-tsc 檢查：`node <repo>/node_modules/vue-tsc/bin/vue-tsc.js -p tsconfig.json`。
 
 預期：只有故意寫錯的行報錯，**套件本身的 `.d.ts` 零錯誤**。

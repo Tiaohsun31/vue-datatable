@@ -1,11 +1,12 @@
 {
+  // 單元測試（tests/units）與使用端型別測試（tests/types）
   "extends": "./tsconfig.app.json",
-  "include": ["env.d.ts", "src/**/*", "src/**/*.vue", "tests/units/**/*"],
+  "include": ["env.d.ts", "src/**/*", "src/**/*.vue", "tests/units/**/*", "tests/types/**/*"],
   "compilerOptions": {
     "composite": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.vitest.tsbuildinfo",
 
-    "lib": [],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "jsdom"]
   }
 }

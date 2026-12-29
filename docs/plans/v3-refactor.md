@@ -63,7 +63,7 @@
 ### [D8] 簡易 i18n
 
 - 內建 `en` / `zh-TW` / `zh-CN`；`locale` 選內建、`localeOverrides` 覆寫個別字串或傳完整自訂語系。
-- 解析優先序：個別 message prop（向後相容）＞ `localeOverrides` ＞ 內建語系包。
+- 解析優先序：個別 message prop（向後相容）＞ `localeOverrides` ＞ 內建語系包。3.3 起在後兩者之間多一層全域預設值，見 [v4-api.md](v4-api.md) 的 [D1]。
 - 新增的 UI 文字 key 設為選填，未提供時退回 `en`（不破壞自建完整語系物件的使用者）。
 
 ### [D9] 水平溢出偵測改為正式 API（3.1.0 追加）
@@ -103,7 +103,7 @@
 
 | 決策 | 落差 |
 | --- | --- |
-| [D3] | 單列勾選會移除使用者自己的 `index`／`checkbox` 欄位；這兩個暫時欄位也會出現在部分 slot 與事件裡 |
+| [D3] | 暫時欄位 `index`／`checkbox` 會出現在部分 slot 與事件裡（選取與點擊事件已於 3.3 修正） |
 
 ### 未排程
 

@@ -45,7 +45,7 @@ describe('createFilter', () => {
 })
 
 describe('isSameFilterOptions', () => {
-	const same = (a: number, b: number) => a === b
+	const same = (a: unknown, b: unknown) => a === b
 
 	it('compares by content', () => {
 		expect(isSameFilterOptions([createFilter.array('city', ['A', 'B'])], [createFilter.array('city', ['A', 'B'])])).toBe(true)

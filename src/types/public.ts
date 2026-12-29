@@ -20,9 +20,17 @@ export interface DataTableLocale {
 	rowsOfPageSeparatorMessage: string
 	/**
 	 * Horizontal-overflow hint (`showScrollHint`). Optional for backward compatibility:
-	 * custom locales without it fall back to the English text.
+	 * without it, the text of the current `locale` is used.
 	 */
 	horizontalScrollHint?: string
+	/** Accessible name of the pagination area. Optional, like the labels below: without it the built-in text is used. */
+	paginationLabel?: string
+	/** Accessible name of the previous-page button. */
+	previousPageLabel?: string
+	/** Accessible name of the next-page button. */
+	nextPageLabel?: string
+	/** Accessible name of the expand button (its state is announced separately through `aria-expanded`). */
+	expandRowLabel?: string
 }
 
 /** Column definition. */
@@ -127,6 +135,7 @@ export type BodyRowDisabledFunction<T extends Item = Item> = (item: T, rowNumber
 // 組件實例類型
 /** Members exposed on the component instance (`const table = ref<DataTableInstance>()`). */
 export interface DataTableInstance {
+	/** @deprecated Never available at runtime; reading it returns `undefined`. Will be removed in v4. */
 	props: DataTableProps
 
 	/** 1-based index of the first row on the current page. */
@@ -346,6 +355,33 @@ export interface DataTableProps<T extends Item = Item> {
 	scrollRegionLabel?: string
 	/** Show a hint bar above the table while it overflows horizontally (text from `locale.horizontalScrollHint` or the `scroll-hint` slot). @default false */
 	showScrollHint?: boolean
+}
+
+/**
+ * App-wide defaults: `app.use(DataTable, { defaults })`. Order: prop on the table > these defaults > built-in default.
+ * An omitted or `undefined` prop inherits; an explicit `false` does not. Pass a `reactive` object to change them later
+ * (`rowsPerPage` is still read once on mount). `localeOverrides` merges key by key with the table's own, and is ignored
+ * by tables whose `locale` differs from the one set here (`'en'` when unset).
+ */
+export type DataTableDefaults = Pick<
+	DataTableProps,
+	| 'theme'
+	| 'mode'
+	| 'alternating'
+	| 'noHover'
+	| 'borderRow'
+	| 'borderCell'
+	| 'fixedHeader'
+	| 'showScrollHint'
+	| 'locale'
+	| 'localeOverrides'
+	| 'rowsPerPage'
+	| 'rowsItems'
+>
+
+/** Options of `app.use(DataTable, options)`. */
+export interface DataTablePluginOptions {
+	defaults?: DataTableDefaults
 }
 
 /**
