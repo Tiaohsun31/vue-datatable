@@ -309,6 +309,27 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 先發布 `4.0.0-beta`，由 CMS 實際升級試用後再發布正式版。
 - 單選列與手機卡片不進 v4.0，延到 4.1 之後再評估：都不破壞相容性。
 
+### [D25] 展開控制：`expandedKeys` 與 `rowExpandable`（2026-12-30 追加，v4）
+
+新增兩個 prop，都沒有使用時行為不變。
+
+- **`expandedKeys`**：展開中的列的 `itemKey` 值，例如 `[1, 5]`，支援 `v-model:expanded-keys`。必須設定 `itemKey`。
+  - 用 key 而不是整列：重新抓資料後仍對得上，也能存進網址。
+  - client 與 server 模式都適用，與 [D2] 的四個 prop 不同。
+- **綁定的規則與 [D2] 相同**：
+  - 「綁定」指同時傳了 prop 並接了 `update:expandedKeys`；只傳 prop 時當初始值，也就是「預設展開」。
+  - 以使用端的值為準：收到事件卻不更新值，就能擋下展開或收合。
+- **綁定時表格不自動收合**：換頁、排序、搜尋、篩選與 server 模式重新載入後都保持使用端給的狀態。沒有綁定時照舊全部收合。
+  - 理由：否則「預設全部展開」一換頁就失效。想在換頁時收合，使用端清空陣列即可。
+- **`rowExpandable: (item) => boolean`**：回傳 `false` 的列不顯示展開鈕，點列也不展開。它的 key 即使在 `expandedKeys` 裡也不會展開，但保留在陣列中，表格不刪除。
+- **新展開的 key 排在陣列最後**：使用端只留最後一個，就是「一次只展開一列」。
+- **`expandRow` 維持 [D15]**：只在使用者展開時觸發，從外部展開不觸發。需要在展開時抓資料，寫在展開內容元件的 `onMounted`，兩種展開方式都適用（配合 [D13] 第一次展開才渲染）。
+- **不新增**：`expandAll()` 之類的實例方法、單列展開的選項、全部預設展開的 prop。使用端幾行就能做到，寫成範例。
+- 理由：
+  - 展開狀態目前只在元件內部，沒有 prop 也沒有公開方法。
+  - 藏不掉個別列的展開鈕（2026-12-30 實測）：`expand-button` slot 沒有輸出內容時，會改顯示預設的按鈕；`clickRowToExpand` 時點該列仍會展開空白內容。
+  - 同類套件：Quasar、Element Plus、Naive UI、Ant Design Vue 以 key 控制；Naive UI、Ant Design Vue 與 Nuxt UI 使用的 TanStack Table 可以指定哪些列能展開。
+
 ## 設計：全域預設值（3.3）
 
 ```ts
@@ -392,9 +413,10 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 S4、S5 已完成並驗證。其餘 v4 項目開始實作前，要先處理：
 
-- **v4 新增功能的設計**（2026-12-29 採納，見 [package-scope.md](../decisions/package-scope.md)）：展開控制（與 [D13] 一起設計）、`Header.sort`、排序圖示常駐。
+- **v4 新增功能的設計**（2026-12-29 採納，見 [package-scope.md](../decisions/package-scope.md)）：展開控制已定案（[D25]）；`Header.sort`、排序圖示常駐待設計。
 - **直接指定 `currentPaginationNumber` 在 v4 是否保留**：[D18] 只寫 3.x 保留。S4 先維持有效，與其他項目一起在 grilling 決定。
 - **v4 其餘項目的 grilling**：建議進行，屬於發布後不易收回的破壞性變更。
+  - [D25] 要追問的情況：綁定時沒有設定 `itemKey`；`null` 與重複的 key；數字與字串的 key 如何比對、事件送出哪一種；展開中的列改為不可展開；`rowExpandable` 與 `expandColumn`、`expand-button` slot 並用；停用列能不能展開；掛載時就展開要不要播放動畫。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 
@@ -446,6 +468,7 @@ S4、S5 已完成並驗證。其餘 v4 項目開始實作前，要先處理：
 - [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。使用端自行加入的 `locales['ja-JP']` 不被內建語系蓋掉。
 - [D21] 對照表涵蓋每一項移除與預設行為變更；標示 3.3 就能先改的寫法，在 3.3.1 實際可用。
 - [D22] 每一種問題都能查到；設定正確時沒有任何訊息；修正後消失；同一個表格不重複警告；打包後在使用端的開發環境看得到、正式環境看不到。
+- [D25] 綁定、只傳 prop、都不傳三種；換頁、排序、搜尋、篩選與 server 重新載入後，綁定的保持展開、沒綁定的全部收合；擋下事件時畫面不變；外部改值不觸發 `expandRow`；新 key 排在最後；`rowExpandable` 為 `false` 時沒有按鈕、點列不展開、key 保留；巢狀表格各自獨立；`expandedKeys` 與 `rowExpandable` 的型別由 `items` 推導。
 
 型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
 
@@ -461,7 +484,7 @@ S4、S5 已完成並驗證。其餘 v4 項目開始實作前，要先處理：
 | 待排程 | 其餘 v4 項目：移除與改名、預設行為、slot 與事件、[D22]、新增功能。設計與 grilling 完成後拆分 | — | 未開始 | — |
 | 收尾 | [D21] 的遷移對照表、[D23] 與原套件的對照頁、打包後探針；發布 `4.0.0-beta`，CMS 試用後發布正式版。[發布手冊](../guides/release.md)還沒有 beta 的步驟，發布前補上 | — | 未開始 | — |
 
-S4 與 S5 已驗證，下一步是設計 v4 新增功能。
+S4 與 S5 已驗證，展開控制已定案（[D25]），下一步是設計 `Header.sort` 與排序圖示常駐。
 
 ## 實作紀錄
 
