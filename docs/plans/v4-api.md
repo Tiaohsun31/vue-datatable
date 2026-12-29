@@ -2,8 +2,8 @@
 
 > **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；其餘已定案，待實作）
 > 適用範圍：props、事件、slot、實例成員與公開型別。內部結構不在此檔。
-> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；3.4（S4）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；標為 v4 的項目是否進行待使用者決定。
-> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]。
+> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；3.4（S4、S5）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；標為 v4 的項目是否進行待使用者決定。
+> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]；追加 [D22]、[D23]。
 
 ## 背景
 
@@ -70,6 +70,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **排序**：
   - 清除排序時 `update:sortBy` 送出 `''`，`sortType` 不變；多欄排序一律送陣列，全部清除時送 `[]`。理由：事件型別等於 prop 型別，不會出現 `null` 或 `undefined`，可以直接存回 `ref`。與 [D19] 不衝突：`serverOptions` 的排序欄位是選填，這裡的 prop 有自己的預設值。
   - 只綁 `sortBy` 時，使用端改了 `sortBy`，方向回到 `sortType` prop 的值（沒傳是升冪），不沿用使用者之前點的方向，結果才固定。多欄排序時，單一方向套用到每一欄，缺少的當成升冪。
+  - 存回表格剛送出的值不算使用端改變（複查補充，2026-12-29）。否則只綁 `sortBy` 且 `sort-type="desc"` 時，使用者點表頭得到升冪，`v-model` 存回 `sortBy` 後又跳回降冪。
   - 陣列以內容比較，模板寫 `:sort-by="['a']"` 重繪時不算改變。
 - **事件順序**：同一次操作的事件同步連續送出，只送有改變的：先 `rowsPerPage` 再 `currentPage`，先 `sortBy` 再 `sortType`。使用端自己改的值不回送，除非被修正。`updateSort` 照舊只在使用者點表頭時送出。
 - server 模式忽略這四個 prop，也不送出這四個事件。
@@ -251,6 +252,28 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **不加執行時警告**。理由：使用端若讓測試遇到 console 警告就失敗，升級 minor 會變紅。
 - **遷移對照表**放 `docs/api/migration-v4.md`，英文，隨 npm 出貨。每項列出可直接搜尋的關鍵字、替代寫法、3.4 能不能先改；也列出 v4 的預設行為變更（[D4]～[D7]、[D9]、[D13]、[D14]）與現在就能固定舊行為的寫法，例如明確傳 `:must-sort="true"`。
 - 理由：v4 移除 prop 後，使用端沒改到的會變成根元素的 HTML 屬性，不會報錯（例如 `rowsPerPageMessage` 的文字會變回預設），需要一份能逐項搜尋的清單。
+- **型別放寬是刻意的例外**（複查補充，2026-12-29）：[D11] 的 `Header.fixed` 與 [D20] 的 `LocaleName` 會讓少數使用端型別檢查失敗。[發布手冊](../guides/release.md)把這類變更列為 major，但執行結果不變、影響範圍小，使用者同意放進 3.4，並寫進 CHANGELOG。
+
+### [D22] 精簡版的設定錯誤提示（2026-12-29 追加，v4）
+
+- 實例方法 `getConfigurationIssues()`，與 vue-datepicker v3 同名；使用端的開發環境另外顯示 console 警告，正式環境不顯示。
+- 約 8 種，只檢查**目前完全沒有提示**的錯誤。候選如下，實作前逐項確認：
+  - 傳了 v4 已移除的 prop（會變成根元素的 HTML 屬性，不會報錯）。
+  - 只寫 `fixedPosition`、沒寫 `fixed`。
+  - `itemKey` 的值重複或不存在。
+  - server 模式傳了 `searchValue`／`filterOptions`，或沒傳 `serverItemsLength`。
+  - `clickRowToSelect` 沒有 `itemsSelected`、`clickRowToExpand` 沒有 `expand` slot。
+  - `locale` 或 `theme` 的名稱不存在。
+- 警告不能用 `import.meta.env.DEV`：建置本套件時就會被移除，使用端看不到（見 [todo.md](../todo.md) 的 `theme` 警告，一併處理）。
+- 排在 v4 的理由：3.4 不加警告（[D21]），以免使用端的測試在 minor 變紅；v4 移除 props 後最需要這種提示。
+- 不照 vue-datepicker 做到 25 種與分級阻擋：使用端實驗中 agent 都一次寫對，資料表也沒有會擋住操作的設定錯誤。
+
+### [D23] 遷移文件與範例網站（2026-12-29 追加）
+
+- **3.4**：與 vue3-easy-data-table 的差異寫成完整對照頁，放 `docs/api/migration-from-vue3-easy-data-table.md`，英文，隨 npm 出貨；README 只留摘要與連結。
+- **v4 正式發布前後**：以 VitePress 建範例網站，**只放可操作的範例**（約 8 個情境，包含用 CSS 覆寫樣式）。API 表格不重寫，連到 `reference.md`。
+- 理由：agent 讀 `reference.md` 與 JSDoc 就夠了，但看外觀與樣式的人目前沒有地方可看，而 v4 移除 class props 後更需要。先於 v4 建立的話，內容要改寫一次。
+- 不重寫 API 表格：vue-datepicker 的文件站中英合計約 5,900 行，每次改 API 都要同步兩種語言。
 
 ## 設計：全域預設值（3.3）
 
@@ -329,11 +352,15 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 ### 第 6 組　事件、slot、實例與型別
 
-變更見 [D14]～[D19]，其餘事件與 slot 保留。`Header` 加 `align`、`format` 不破壞相容性，留在 [ROADMAP](../ROADMAP.md) 另外評估。
+變更見 [D14]～[D19]，其餘事件與 slot 保留。`Header` 的擴充另外評估，結果見 [package-scope.md](../decisions/package-scope.md)。
 
 ## 待決事項
 
-公開 API 沒有待裁決的項目；3.4（S4）的 grilling 已完成，沒有未定案的問題。開始實作標為 v4 的項目前，要決定是否進行 grilling。
+3.4（S4、S5）的 grilling 已完成，沒有未定案的問題。以下在 3.4 完成後、開始實作 v4 前處理：
+
+- **v4 新增功能的設計**（2026-12-29 採納，見 [package-scope.md](../decisions/package-scope.md)）：展開控制（與 [D13] 一起設計）、`Header.sort`、排序圖示常駐。
+- **候選是否納入**：單選列、手機卡片。
+- 標為 v4 的項目是否進行 grilling。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 
@@ -356,7 +383,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
   - 頁碼 0、負數、`NaN`、小數、過大；先空資料再載入；掛載時修正在掛載後才通知，SSR 期間不送事件。
   - 只改筆數或搜尋時回第 1 頁；同時給頁碼時用使用端的頁碼；`loading` 期間也相同。
   - `rowsPerPage` 綁定 `undefined`、全域值掛載後改變、筆數選單切換後仍選得回來。
-  - 清除排序的單欄與多欄；只綁 `sortBy`；模板內的陣列在重繪時不重設排序；擋下 `sortBy` 時畫面的欄位與方向都不變。
+  - 清除排序的單欄與多欄；只綁 `sortBy`，包含 `sort-type="desc"` 時點表頭後方向維持升冪；模板內的陣列在重繪時不重設排序；擋下 `sortBy` 時畫面的欄位與方向都不變。
   - 事件的順序與次數，同一次操作只觸發使用端的 `watch` 一次。
   - 型別：事件的值可直接存回 `ref<string>`、`ref<string[]>`、`ref<SortType>`。
 - [D3] 目前筆數已在選單內時不重複；切換後仍能選回。
@@ -384,6 +411,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 - [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。使用端自行加入的 `locales['ja-JP']` 不被內建語系蓋掉。
 - [D21] 升級 3.4 後 console 沒有新增訊息；對照表的每一項都與型別上的 `@deprecated` 相符，寫著 3.4 能改的替代寫法實際可用。
+- [D22] 每一種問題都能查到；設定正確時沒有任何訊息；修正後消失；同一個表格不重複警告；打包後在使用端的開發環境看得到、正式環境看不到。
 
 型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
 
@@ -394,8 +422,11 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | S1 | 全域預設值（3.3） | 上方測試、型別探針、文件（reference、README 中英、CHANGELOG） | 已驗證 | 見〈實作紀錄〉 |
 | S2 | 修正盤點與審查發現的缺陷（3.3） | 每項有測試、五個 e2e 專案、打包後探針 | 已驗證 | 見〈實作紀錄〉 |
 | S3 | [D3]、[D13] 的 3.3.1 部分，以及 `alternating=false` 時展開內容仍有交替底色的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已驗證 | 見〈實作紀錄〉 |
-| S4 | [D2]、[D9] 的 `'auto'`、[D11]，[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 [D21] 的 `@deprecated` 與遷移對照表（3.4） | 測試、型別測試、SSR 渲染測試、文件（含 `docs/api/migration-v4.md`）、CHANGELOG 寫明兩處型別放寬 | 未開始（grilling 已完成） | — |
+| S4 | [D2] 分頁與排序的 `v-model`，以及 `loading` 期間搜尋或改筆數不會回到第 1 頁的缺陷（3.4） | 測試、型別測試、SSR 渲染測試、五個 e2e 專案、文件（reference、README 中英、CHANGELOG） | 未開始 | — |
+| S5 | [D9] 的 `'auto'`、[D11]、[D12] 的文件說明、[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 [D21] 的 `@deprecated` 與遷移對照表、[D23] 與原套件的對照頁；另含 [todo.md](../todo.md) 的兩個無障礙缺陷：每頁筆數選單無法用鍵盤選擇、勾選框沒有名稱；以及 `reference.md` 的兩個範例：欄位對齊（`headerItemClassName` 加 `bodyItemClassName`，含多表格共用函式、slot 內容為 flex 時的寫法）、以過濾 `headers` 隱藏欄位（3.4） | 測試、型別測試、五個 e2e 專案、文件（含 `docs/api/` 的兩份遷移文件）、CHANGELOG 寫明兩處型別放寬、打包後探針 | 未開始 | — |
 | 待排程 | 標為 v4 的項目，3.4 發布後拆分 | — | 未開始 | — |
+
+S4 與 S5 依序進行，都驗證後一起發布 3.4.0。
 
 ## 實作紀錄
 
