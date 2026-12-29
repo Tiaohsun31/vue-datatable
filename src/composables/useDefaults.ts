@@ -2,7 +2,7 @@ import { computed, type ComputedRef, inject } from 'vue'
 
 import { defaultLocale, locales } from '../i18n'
 import { tableDefaultsKey } from '../keys'
-import type { DataTableDefaults, DataTableLocale } from '../types/public'
+import type { DataTableDefaults, DataTableLocale, LocaleName } from '../types/public'
 
 type SettingKey = Exclude<keyof DataTableDefaults, 'localeOverrides'>
 
@@ -37,6 +37,12 @@ export const isValidRowsPerPage = (value: unknown): boolean => Number(value) > 0
 const omitUndefined = (overrides: Partial<DataTableLocale> | null | undefined): Partial<DataTableLocale> =>
 	Object.fromEntries(Object.entries(overrides ?? {}).filter(([, value]) => value !== undefined))
 
+/** `en` 與 `en-US` 是同一個語系的兩個名稱（en-US 是為了與姊妹套件共用同一個語系值） */
+const isSameLocale = (a: LocaleName, b: LocaleName): boolean => {
+	const normalize = (name: LocaleName) => (name === 'en-US' ? 'en' : name)
+	return normalize(a) === normalize(b)
+}
+
 /** 優先序：元件的 prop ＞ 全域預設值 ＞ 內建預設值 */
 export default function useDefaults(props: DataTableDefaults) {
 	// 可能是使用端傳入的 reactive 物件：在 computed 內讀取，變更才會即時反映
@@ -56,7 +62,7 @@ export default function useDefaults(props: DataTableDefaults) {
 
 	const localeMessages = computed(() => {
 		// 全域文字只屬於全域的語系：表格改用其他語系時不沿用，否則會混入另一種語言。傳 null 同樣不沿用
-		const inheritsOverrides = props.localeOverrides !== null && locale.value === (defaults?.locale ?? defaultLocale)
+		const inheritsOverrides = props.localeOverrides !== null && isSameLocale(locale.value, defaults?.locale ?? defaultLocale)
 		return {
 			// 以英文墊底：使用端自行加進 locales 的語系可能沒有較新的 key
 			...locales[defaultLocale],

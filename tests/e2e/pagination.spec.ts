@@ -1,4 +1,4 @@
-import { expect, openBare, test } from './fixtures'
+import { expect, openBare, test, type Page } from './fixtures'
 
 test.beforeEach(({ page }) => openBare(page))
 
@@ -34,4 +34,74 @@ test('頁碼不受使用端的 button 重置與全域樣式影響', async ({ pag
 		content: 'button, [type="button"] { padding: 12px 24px; margin: 8px; border-radius: 8px; background: transparent; font-weight: 700 }',
 	})
 	expect(await read()).toEqual(before)
+})
+
+test.describe('每頁筆數選單', () => {
+	const selector = (page: Page) => {
+		const footer = page.getByTestId('basic').locator('.vdt-footer-desktop')
+		return {
+			button: footer.getByRole('button', { name: /^rows per page: \d+$/ }),
+			menu: footer.getByRole('listbox', { name: 'rows per page:' }),
+			rows: page.getByTestId('basic').locator('.vdt-tbody-tr'),
+		}
+	}
+
+	test('只用鍵盤就能改變每頁筆數，焦點回到按鈕', async ({ page }) => {
+		const { button, menu, rows } = selector(page)
+		await button.focus()
+		await page.keyboard.press('Enter')
+		await expect(menu).toBeFocused()
+		await page.keyboard.press('ArrowDown')
+		// 目前移到的選項要看得出來
+		const option = menu.getByRole('option', { name: '10' })
+		await expect(option).toHaveCSS('outline-style', 'solid')
+		await page.keyboard.press('Enter')
+		await expect(rows).toHaveCount(10)
+		await expect(menu).toHaveCount(0)
+		await expect(button).toBeFocused()
+	})
+
+	test('空白鍵開啟後不會立刻選取，Esc 關閉且不改變筆數', async ({ page }) => {
+		const { button, menu, rows } = selector(page)
+		await button.focus()
+		await page.keyboard.press('Space')
+		await expect(menu).toBeFocused()
+		await page.keyboard.press('ArrowDown')
+		await page.keyboard.press('Escape')
+		await expect(menu).toHaveCount(0)
+		await expect(button).toBeFocused()
+		await expect(rows).toHaveCount(5)
+		// 以空白鍵選取後焦點回到按鈕，放開按鍵時不能又打開選單
+		await page.keyboard.press('Space')
+		await page.keyboard.press('ArrowDown')
+		await page.keyboard.press('Space')
+		await expect(rows).toHaveCount(10)
+		await expect(menu).toHaveCount(0)
+	})
+
+	test('Tab 關閉選單並移到下一個控制項，不改變筆數', async ({ page }) => {
+		const { button, menu, rows } = selector(page)
+		await button.focus()
+		await page.keyboard.press('ArrowDown')
+		await expect(menu).toBeFocused()
+		await page.keyboard.press('ArrowDown')
+		await page.keyboard.press('Tab')
+		await expect(menu).toHaveCount(0)
+		await expect(button).not.toBeFocused()
+		expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true)
+		await expect(rows).toHaveCount(5)
+	})
+
+	// Safari 點按鈕時不會聚焦它，選單失去焦點就先關閉，接著的 click 又會打開
+	test('滑鼠再點一次按鈕會關閉，點選項會選取', async ({ page }) => {
+		const { button, menu, rows } = selector(page)
+		await button.click()
+		await expect(menu).toBeVisible()
+		await button.click()
+		await expect(menu).toHaveCount(0)
+		await button.click()
+		await menu.getByRole('option', { name: '10' }).click()
+		await expect(rows).toHaveCount(10)
+		await expect(menu).toHaveCount(0)
+	})
 })

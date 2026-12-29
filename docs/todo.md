@@ -41,22 +41,6 @@
 - 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
 - 建議：決定是否要讓使用端看到。要的話改用使用端打包時才判斷的寫法（例如 `process.env.NODE_ENV`），並確認沒有打包工具時不會出錯；不要的話移除這段程式碼。
 
-## 每頁筆數選單無法用鍵盤選擇
-
-- 發現：2026-12-29，ROADMAP 評估（jsdom 實測，並對照程式碼）
-- 問題：選單可以用鍵盤打開，但選項不能聚焦，也沒有處理方向鍵與 Enter，鍵盤使用者無法改變每頁筆數。按鈕的名稱只有目前數字，沒有連到旁邊的「每頁筆數」文字。
-- 位置：`src/components/table/RowsPerPageSelector.vue`。
-- 建議：改用原生 `<select>`，或補上方向鍵、Enter、Esc 與焦點處理；按鈕以 `aria-labelledby` 連到說明文字。排入 v4 的 S5（使用者決定，2026-12-29）。
-- 暫時繞過：以 `rows-per-page` slot 換成自己的 `<select>`。
-
-## 勾選框沒有名稱，螢幕報讀器只會唸「核取方塊」
-
-- 發現：2026-12-29，ROADMAP 評估（jsdom 實測）
-- 問題：全選與每一列的勾選框都沒有 `aria-label`，使用者聽不出是全選，也不知道選的是哪一列。
-- 位置：`src/components/selections/BaseCheckbox.vue`、`MultipleSelectCheckBox.vue`、`SingleSelectCheckBox.vue`。
-- 建議：語系包加入選填的全選與選取列文字。新增語系（[plans/v4-api.md](plans/v4-api.md) 的 [D20]）時一起補，翻譯只要處理一次。排入 v4 的 S5（使用者決定，2026-12-29）。
-- 暫時繞過：以 `selection-checkbox` slot 自行提供有名稱的勾選框（只涵蓋各列，不含全選）。
-
 ## 表頭文字剛好是 `checkbox` 時會變成全選勾選框
 
 - 發現：2026-12-29，整理原套件 issue（#344）時發現，jsdom 實測重現
@@ -64,11 +48,3 @@
 - 位置：`src/components/table/TableHeaderCell.vue`。
 - 建議：改用元件自己加上的標記判斷，不比對使用端的文字。可隨 v4 的 [D14]（[plans/v4-api.md](plans/v4-api.md)）處理。
 - 暫時繞過：改用大小寫不同的文字，例如 `Checkbox`。
-
-## 載入中的遮罩蓋不住固定欄
-
-- 發現：2026-12-29，v4 S4 複驗（playground 實機，`elementFromPoint` 確認）
-- 問題：`loading` 時固定欄沒有變淡，而且仍然點得到；操作欄固定在右側時，按鈕在載入中還能按。固定欄的表身儲存格是 `z-index: 1`，遮罩沒有設定 `z-index`。
-- 位置：`src/styles/components.css` 的 `.vdt-loading-overlay`、`src/core/DataTable.vue` 的固定欄樣式。
-- 建議：讓遮罩高於固定欄的表身，並確認 sticky 表頭（`z-index: 3`）與橫向捲動時的範圍。改樣式要跑 e2e 與實機確認。排入 v4 的 S5（使用者決定，2026-12-29）。
-- 暫時繞過：操作按鈕自行加上 `:disabled="loading"`。

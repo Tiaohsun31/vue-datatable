@@ -41,6 +41,7 @@
 						headerItemClassName,
 						areAllVisibleRowsDisabled,
 						multipleSelectStatus,
+						selectAllLabel: messages.selectAllLabel,
 						multiSort,
 					}"
 					:is-multi-sorting="isMultiSorting"
@@ -82,6 +83,7 @@
 							:is-disabled="isItemDisabled(item)"
 							:expand-column="expandColumn"
 							:expand-label="messages.expandRowLabel"
+							:select-label="messages.selectRowLabel"
 							:get-column-style="getColumnStyle"
 							:get-fixed-column-classes="getFixedColumnClasses"
 							@click="handleRowClick($event, item, index)"
@@ -120,11 +122,13 @@
 			</table>
 
 			<!-- Loading Overlay -->
-			<div v-if="loading" class="vdt-loading-overlay">
-				<div class="vdt-loading-overlay__inner">
-					<slot name="loading">
-						<Loading />
-					</slot>
+			<div v-if="loading" class="vdt-loading-overlay" :style="overlayStyle">
+				<div class="vdt-loading-overlay__viewport">
+					<div class="vdt-loading-overlay__inner">
+						<slot name="loading">
+							<Loading />
+						</slot>
+					</div>
 				</div>
 			</div>
 
@@ -173,6 +177,7 @@ import useFixedColumn from '../composables/useFixedColumn'
 import useHeaders from '../composables/useHeaders'
 import useHorizontalScroll from '../composables/useHorizontalScroll'
 import useIsBound from '../composables/useIsBound'
+import useLoadingOverlay from '../composables/useLoadingOverlay'
 import usePageItems from '../composables/usePageItems'
 import usePagination from '../composables/usePagination'
 import useRows from '../composables/useRows'
@@ -542,6 +547,8 @@ const { hasHorizontalOverflow, showLeftShadow, showRightShadow, columnWidths } =
 	watchSources: [pageItems, headersForRender],
 	onOverflowChange: (value) => emits('update:hasHorizontalOverflow', value),
 })
+
+const { overlayStyle } = useLoadingOverlay({ containerRef: tableContainer, tableRef: tableElement, loading })
 
 const { fixedHeaders, lastLeftFixedColumn, firstRightFixedColumn, fixedColumnsInfos } = useFixedColumn({
 	headersForRender,

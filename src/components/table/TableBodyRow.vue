@@ -25,6 +25,9 @@
 				:expand-column="expandColumn"
 				:expand-label="expandLabel"
 				:is-expanded="isExpanded"
+				:select-label="selectLabel"
+				:row-name-id="rowNameId"
+				:is-row-name="columnIndex === rowNameIndex"
 				:body-item-class-name="bodyItemClassName"
 				@toggle-expand="(event) => $emit('toggle-expand', event, index, item)"
 				@toggle-select="() => $emit('toggle-select', item)">
@@ -38,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 
 import type { Item } from '../../types/public'
 import TableBodyCell from './TableBodyCell.vue'
@@ -56,6 +59,7 @@ const props = defineProps<{
 	isDisabled?: boolean
 	expandColumn?: string
 	expandLabel?: string
+	selectLabel?: string
 	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
 	getFixedColumnClasses?: (column: string) => string[] | undefined
 	bodyItemClassName?: string | ((column: string, index: number) => string)
@@ -75,6 +79,15 @@ const rowClassName = computed(() => {
 	}
 	return props.bodyRowClassName
 })
+
+// 勾選框的名稱要聽得出是哪一列：接上第一個資料欄的內容。放展開鈕的欄位沒有資料文字，略過
+const rowNameIndex = computed(() =>
+	props.columns.includes('checkbox')
+		? props.columns.findIndex((column) => !['checkbox', 'index', 'expand', props.expandColumn].includes(column))
+		: -1,
+)
+const rowId = `vdt-row-name-${useId()}`
+const rowNameId = computed(() => (rowNameIndex.value === -1 ? undefined : rowId))
 
 const handleRowClick = (event: MouseEvent) => {
 	emit('click', event, props.item, props.index)

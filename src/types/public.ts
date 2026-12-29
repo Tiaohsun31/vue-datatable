@@ -9,8 +9,9 @@ export type TextDirection = 'center' | 'left' | 'right'
 export type SortType = 'asc' | 'desc'
 
 // i18n 語系
-export type LocaleName = 'en' | 'zh-TW' | 'zh-CN'
-/** UI strings. Built-in packs: `locales.en`, `locales['zh-TW']`, `locales['zh-CN']`. */
+/** Built-in locales. `'en-US'` is another name for `'en'`. */
+export type LocaleName = 'en' | 'en-US' | 'zh-TW' | 'zh-CN' | 'ja-JP' | 'ko-KR'
+/** UI strings. Built-in packs: `locales[name]` for every `LocaleName`. */
 export interface DataTableLocale {
 	/** Empty state, e.g. `'No Available Data'`. */
 	emptyMessage: string
@@ -31,6 +32,10 @@ export interface DataTableLocale {
 	nextPageLabel?: string
 	/** Accessible name of the expand button (its state is announced separately through `aria-expanded`). */
 	expandRowLabel?: string
+	/** Accessible name of the select-all checkbox in the header. */
+	selectAllLabel?: string
+	/** Accessible name of a row checkbox. The content of the row's first data column is added after it, e.g. `"Select row Alice"`. */
+	selectRowLabel?: string
 }
 
 /** Column definition. */
@@ -41,9 +46,12 @@ export interface Header {
 	value: string
 	/** Clicking the header cycles the sort: none → asc → desc → (asc if `mustSort`, otherwise none). @default false */
 	sortable?: boolean
-	/** Pin the column while scrolling horizontally. Give fixed columns a `width`. @default false */
-	fixed?: boolean
-	/** Side a fixed column sticks to. @default 'left' */
+	/** Pin the column to a side while scrolling horizontally; `true` = `'left'`. Give fixed columns a `width`. @default false */
+	fixed?: boolean | 'left' | 'right'
+	/**
+	 * Side of a column with `fixed: true`. Has no effect without `fixed`, and is ignored when `fixed` is a side.
+	 * @deprecated Still works. Use `fixed: 'left'` or `fixed: 'right'` instead.
+	 */
 	fixedPosition?: 'left' | 'right'
 	/** Column width in px. */
 	width?: number
@@ -303,7 +311,7 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Sticky / fixed ──────────────────────────────────────
 	/** Keep the header visible while scrolling vertically (give the table a height). @default false */
 	fixedHeader?: boolean
-	/** Pin the checkbox column (automatic when any header is `fixed`). @default false */
+	/** Pin the checkbox column. Only needed when no header is `fixed`: otherwise it is pinned automatically. @default false */
 	fixedCheckbox?: boolean
 	/** Pin the row-number column (automatic when any header is `fixed`). @default false */
 	fixedIndex?: boolean
@@ -317,10 +325,10 @@ export interface DataTableProps<T extends Item = Item> {
 	 */
 	theme?: TailwindColor | (string & {})
 	/**
-	 * Force light or dark. Unset follows a page-level `.dark` class, `[data-tia-mode]` or the OS
-	 * `prefers-color-scheme`: set `'light'` if your app has no dark theme.
+	 * Force light or dark. `'auto'` follows a page-level `.dark` class, `[data-tia-mode]` or the OS
+	 * `prefers-color-scheme`; unset currently does the same. Set `'light'` if your app has no dark theme.
 	 */
-	mode?: 'light' | 'dark'
+	mode?: 'light' | 'dark' | 'auto'
 	/** Zebra-striped rows. @default true */
 	alternating?: boolean
 	/** Disable the row hover background. @default false */

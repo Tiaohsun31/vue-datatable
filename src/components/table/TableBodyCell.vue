@@ -1,6 +1,7 @@
 <!-- components/table/TableBodyCell.vue -->
 <template>
 	<td
+		:id="isRowName ? rowNameId : undefined"
 		class="vdt-tbody-td"
 		:class="[{ 'vdt-tbody-td--clickable': column === 'expand' && expandColumn === '' }, ...fixedColumnClasses, cellClassName]"
 		:style="cellStyle"
@@ -9,7 +10,12 @@
 		<!-- Selection Checkbox -->
 		<template v-if="column === 'checkbox'">
 			<slot name="selection-checkbox" v-bind="{ item, index, isSelected: !!item.checkbox, isDisabled, toggleSelectItem: handleToggleSelect }">
-				<SingleSelectCheckbox :checked="!!item.checkbox" :disabled="isDisabled" @change="handleToggleSelect" />
+				<SingleSelectCheckbox
+					:checked="!!item.checkbox"
+					:disabled="isDisabled"
+					:label="selectLabel"
+					:labelledby="rowNameId"
+					@change="handleToggleSelect" />
 			</slot>
 		</template>
 
@@ -51,6 +57,10 @@ const props = defineProps<{
 	isDisabled?: boolean
 	expandColumn?: string
 	expandLabel?: string
+	selectLabel?: string
+	/** 第一個資料欄的儲存格 id，勾選框的名稱會接上它的內容 */
+	rowNameId?: string
+	isRowName?: boolean
 	isExpanded?: boolean
 	bodyItemClassName?: string | ((column: string, index: number) => string)
 	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined

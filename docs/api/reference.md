@@ -85,9 +85,9 @@ app.use(DataTable, {
   `showScrollHint`, `locale`, `localeOverrides`, `rowsPerPage`, `rowsItems` (type `DataTableDefaults`).
 - Works for every `<DataTable>` in the app, also when the component is imported locally.
 - `localeOverrides` merges key by key with the table's own. A table whose `locale` differs from the
-  app-wide one (`'en'` when unset) ignores the app-wide `localeOverrides`.
+  app-wide one (`'en'` when unset) ignores the app-wide `localeOverrides`. `'en'` and `'en-US'` count as the same locale.
 - Pass a `reactive()` object to change the defaults later. `rowsPerPage` is still read once on mount.
-- Once `defaults.mode` is set, a single table cannot go back to following the OS; give it `'light'` or `'dark'`.
+- Once `defaults.mode` is set, a single table goes back to following the page and the OS with `mode="auto"` (since 4.0).
 
 ## Recipes
 
@@ -156,6 +156,9 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
 - Client-side mode: the header checkbox selects every selectable row across **all pages** (after
   search / filter). Server-side mode: it selects the selectable rows of the **current page** only
   (the rows you passed in `items`). It shows an indeterminate state when only some are selected.
+- Checkboxes are named for screen readers (since 4.0): "Select all", and "Select row" followed by the content of the row's
+  first data column, e.g. "Select row Alice". Put a column that identifies the row first; the words come from `selectAllLabel` / `selectRowLabel` in
+  `localeOverrides`. A `selection-checkbox` slot needs its own `aria-label`.
 - `selected` holds your rows or shallow copies of them (the table never mutates your objects): compare by id.
 
 ### Expandable rows
@@ -254,10 +257,10 @@ Also in server-side mode:
     class="table-fill"                   
     fixed-header
     :headers="[
-      { text: 'Name', value: 'name', fixed: true, width: 160 },
+      { text: 'Name', value: 'name', fixed: 'left', width: 160 },
       { text: 'Email', value: 'email', width: 240 },
       /* … many columns … */
-      { text: '', value: 'actions', fixed: true, fixedPosition: 'right', width: 120 },
+      { text: '', value: 'actions', fixed: 'right', width: 120 },
     ]"
     :items="users" item-key="id"
     scroll-region-label="Users" show-scroll-hint
@@ -267,7 +270,78 @@ Also in server-side mode:
 
 `.table-fill { flex: 1 1 auto; min-height: 0 }` (Tailwind: `class="min-h-0 flex-1"`) makes the table
 take the remaining height and scroll inside, keeping the footer visible. Give every `fixed` column a
-`width`. When any header is `fixed`, the checkbox / index / expand columns are pinned too.
+`width`. When any header is `fixed`, the checkbox / index / expand columns are pinned too, so `fixed-checkbox` is
+only needed when no header is `fixed`. Before 4.0, write `fixed: true, fixedPosition: 'right'` for the right side.
+
+### Align columns
+
+There is no `align` option on headers: return a class for the header cell and for the body cells, and set `text-align`.
+To use the same alignment in several tables, share one function:
+
+```ts
+// alignColumns.ts
+import type { Header } from '@tiaohsun/vue-datatable'
+
+export const alignColumns = (columns: Record<string, 'center' | 'right'>) => {
+  const className = (column: string) => (columns[column] ? `cell-${columns[column]}` : '')
+  return {
+    headerItemClassName: (header: Header) => className(header.value),
+    bodyItemClassName: (column: string) => className(column),
+  }
+}
+```
+
+```css
+/* global CSS; inside <style scoped> write :deep(.cell-right), because the cells belong to the table */
+.cell-center { text-align: center; }
+.cell-right { text-align: right; }
+```
+
+```vue
+<script setup lang="ts">
+const align = alignColumns({ amount: 'right', status: 'center', actions: 'right' })
+</script>
+
+<template>
+  <DataTable v-bind="align" :headers="headers" :items="orders" item-key="id">
+    <!-- text-align does not move the children of a flex container: align those with justify-content -->
+    <template #item-actions="row">
+      <div style="display: flex; justify-content: flex-end; gap: 8px">
+        <button type="button" @click.stop="edit(row.id)">Edit</button>
+      </div>
+    </template>
+  </DataTable>
+</template>
+```
+
+For one table, pass the two functions directly: `:header-item-class-name="(h) => (h.value === 'amount' ? 'cell-right' : '')"`
+and `:body-item-class-name="(column) => (column === 'amount' ? 'cell-right' : '')"`.
+
+### Show and hide columns
+
+The table shows the `headers` you pass, so hide a column by filtering them:
+
+```vue
+<script setup lang="ts">
+const allHeaders: Header[] = [
+  { text: 'Name', value: 'name', sortable: true },
+  { text: 'Email', value: 'email' },
+  { text: 'City', value: 'city' },
+]
+const hidden = ref<string[]>(['city'])
+const headers = computed(() => allHeaders.filter((header) => !hidden.value.includes(header.value)))
+</script>
+
+<template>
+  <label v-for="header in allHeaders" :key="header.value">
+    <input v-model="hidden" type="checkbox" :value="header.value" /> Hide {{ header.text }}
+  </label>
+  <DataTable :headers="headers" :items="users" item-key="id" />
+</template>
+```
+
+Only the display changes: the rows are still sorted by a hidden column, and with the default `searchField` its field
+is still searched (list the visible fields in `searchField` to avoid that). Keep the `expandColumn` visible, since it holds the expand button.
 
 ### Theme, dark mode, language
 
@@ -275,7 +349,7 @@ take the remaining height and scroll inside, keeping the footer visible. Give ev
 <DataTable theme="emerald" mode="light" locale="zh-TW" :locale-overrides="{ emptyMessage: 'No orders yet' }" … />
 ```
 
-Without `mode`, the table turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`,
+Without `mode`, or with `mode="auto"` (since 4.0), the table turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`,
 **or when the operating system is in dark mode** (`prefers-color-scheme`), unless a parent
 element has `[data-tia-mode="light"]`. If your app has no dark theme, set `mode="light"`, otherwise users with a dark OS setting get a dark table inside a light
 page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'light'"`.
@@ -383,7 +457,7 @@ Order: search → filter → sort → paginate.
 | --- | --- | --- | --- |
 | `serverOptions` | `ServerOptions \| null` | `null` | An object enables server-side mode. Use `v-model:server-options`. See [Server-side paging and sorting](#server-side-paging-and-sorting) for what it emits. |
 | `serverItemsLength` | `number` | `0` | Total rows on the server. |
-| `loading` | `boolean` | `false` | Loading overlay; the user cannot change the page while `true`. In client-side mode, changing the bound `currentPage`, the rows per page, the search or the filters still works. |
+| `loading` | `boolean` | `false` | Loading overlay; the user cannot change the page while `true`. The overlay covers the visible rows, pinned columns included; a sticky header stays usable. It blocks the mouse only: focus is left where it is, so **buttons and inputs in the rows still work with the keyboard**. Add `:disabled="loading"` to a button that must not run twice. In client-side mode, changing the bound `currentPage`, the rows per page, the search or the filters still works. |
 
 `ServerOptions = { page: number /* 1-based */; rowsPerPage: number; sortBy?: string | string[]; sortType?: 'asc' | 'desc' | SortType[] }`
 
@@ -420,7 +494,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `fixedHeader` | `boolean` | `false` | Sticky header while the table scrolls vertically (constrain its height). |
-| `fixedCheckbox` | `boolean` | `false` | Automatic when any header is `fixed`. |
+| `fixedCheckbox` | `boolean` | `false` | Pin the checkbox column. Only needed when no header is `fixed`; otherwise it is pinned automatically. |
 | `fixedIndex` | `boolean` | `false` | Automatic when any header is `fixed`. |
 | `fixedExpand` | `boolean` | `false` | Automatic when any header is `fixed`. |
 
@@ -429,7 +503,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `theme` | built-in color name \| any CSS color | `undefined` (indigo, from CSS) | Overrides `--color-vdt-primary` for this table only. Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
-| `mode` | `'light' \| 'dark'` | — | Unset: dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode; a parent with `[data-tia-mode="light"]` keeps it light. |
+| `mode` | `'light' \| 'dark' \| 'auto'` | — | Unset or `'auto'` (since 4.0): dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode; a parent with `[data-tia-mode="light"]` keeps it light. |
 | `alternating` | `boolean` | `true` | Zebra rows. |
 | `noHover` | `boolean` | `false` | |
 | `borderRow` | `boolean` | `true` | |
@@ -441,7 +515,7 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `locale` | `'en' \| 'zh-TW' \| 'zh-CN'` | `'en'` | |
+| `locale` | `'en' \| 'en-US' \| 'zh-TW' \| 'zh-CN' \| 'ja-JP' \| 'ko-KR'` | `'en'` | `'en-US'` is another name for `'en'`. `en-US`, `ja-JP`, `ko-KR`: since 4.0. |
 | `localeOverrides` | `Partial<DataTableLocale>` | — | Override strings, or pass a full locale for another language. See [i18n](./i18n.md). |
 | `emptyMessage` / `rowsPerPageMessage` / `rowsOfPageSeparatorMessage` | `string` | — | Highest priority; prefer `localeOverrides`. |
 
@@ -468,8 +542,8 @@ interface Header {
   text: string                       // header label
   value: string                      // row field; dot path allowed ('address.city'); also names slots item-{value} / header-{value}
   sortable?: boolean                 // default false
-  fixed?: boolean                    // pin while scrolling horizontally; give it a width
-  fixedPosition?: 'left' | 'right'   // default 'left'
+  fixed?: boolean | 'left' | 'right' // pin while scrolling horizontally; true = 'left'; give it a width ('left' / 'right': since 4.0)
+  fixedPosition?: 'left' | 'right'   // deprecated, still works: the side of a column with fixed: true; no effect without `fixed`, ignored when `fixed` is a side
   width?: number                     // px, minimum; longer content still widens the column
   // sortType is managed by the table — do not set it
 }
@@ -511,8 +585,8 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | --- | --- | --- |
 | `item-{value}` | **row** | One column's cell content. `#item-name="row"`. |
 | `item` | `{ column, item }` | Every cell without a column-specific slot. |
-| `header-{value}` | `{ header, index, sortable }` | One header label (sort icon still shown). |
-| `header` | `{ header, index, sortable }` | Every header label. |
+| `header-{value}` | `{ header, index, sortable, sortType }` | One header label (sort icon still shown). `sortType` (since 4.0): `'asc'`, `'desc'` or `'none'`, also `'none'` when not sortable. |
+| `header` | `{ header, index, sortable, sortType }` | Every header label, including the row-number and expand columns. |
 | `expand` | **row** | Expand area content. Using it enables expansion. |
 | `expand-button` | `{ item, expanded, toggle }` | The expand button. |
 | `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. |
@@ -624,5 +698,5 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 ## Not supported
 
 Virtual scrolling (render thousands of rows per page at your own risk; prefer pagination or
-server-side mode), column resizing / reordering, column visibility toggles, inline editing helpers,
+server-side mode), column resizing / reordering, a built-in column picker (see [Show and hide columns](#show-and-hide-columns)), inline editing helpers,
 row grouping, export. Build these around the table with slots and your own state.

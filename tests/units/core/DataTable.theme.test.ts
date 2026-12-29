@@ -23,6 +23,17 @@ describe('DataTable primary color', () => {
 	})
 })
 
+describe('DataTable mode', () => {
+	it("'auto' renders the same as leaving it out", () => {
+		expect(mountTable({ mode: 'auto' }).attributes()).toEqual(mountTable().attributes())
+		expect(mountTable({ mode: 'auto' }).attributes('data-vdt-mode')).toBeUndefined()
+	})
+
+	it.each(['light', 'dark'])('%s is written to the root element', (mode) => {
+		expect(mountTable({ mode }).attributes('data-vdt-mode')).toBe(mode)
+	})
+})
+
 describe('TableFooter shadow', () => {
 	const props = {
 		rowsPerPage: 10,

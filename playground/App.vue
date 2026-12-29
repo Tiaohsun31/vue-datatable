@@ -20,9 +20,7 @@
             <label class="flex items-center gap-2 text-sm">
                 locale：
                 <select v-model="locale" class="border rounded px-2 py-1 text-black">
-                    <option value="en">en</option>
-                    <option value="zh-TW">zh-TW</option>
-                    <option value="zh-CN">zh-CN</option>
+                    <option v-for="name in Object.keys(locales)" :key="name">{{ name }}</option>
                 </select>
             </label>
             <span class="text-sm">已選 {{ selected.length }} 筆</span>
@@ -83,6 +81,9 @@
                 <label class="flex items-center gap-2">
                     <input type="checkbox" v-model="showScrollHint" /> showScrollHint
                 </label>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" v-model="scrollLoading" /> loading
+                </label>
                 <span data-testid="overflow-state">hasHorizontalOverflow：{{ hasOverflow }}</span>
             </div>
 
@@ -92,7 +93,7 @@
                 <DataTable ref="scrollDemoTable" class="min-h-0 flex-1" :headers="scrollHeaders" :items="items"
                     :theme="theme" :mode="dark ? 'dark' : 'light'" :locale="locale" item-key="email"
                     :rows-per-page="25" fixed-checkbox fixed-header v-model:items-selected="scrollSelected"
-                    :show-scroll-hint="showScrollHint" scroll-region-label="使用者清單"
+                    :show-scroll-hint="showScrollHint" :loading="scrollLoading" scroll-region-label="使用者清單"
                     @update:has-horizontal-overflow="hasOverflow = $event">
                     <template #item-actions="item">
                         <div class="flex gap-1">
@@ -109,10 +110,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import DataTable, { type Header, type Item, type SortType } from '../src/index'
+import DataTable, { locales, type Header, type Item, type LocaleName, type SortType } from '../src/index'
 
 const theme = ref('indigo')
-const locale = ref<'en' | 'zh-TW' | 'zh-CN'>('en')
+const locale = ref<LocaleName>('en')
 const dark = ref(false)
 const borderCell = ref(false)
 const multiSort = ref(false)
@@ -139,16 +140,17 @@ const cities = ['Taipei', 'Tokyo', 'Seoul', 'Osaka', 'Kaohsiung']
 // 水平溢出示範
 const regionWidth = ref(720)
 const showScrollHint = ref(true)
+const scrollLoading = ref(false)
 const hasOverflow = ref(false)
 const scrollSelected = ref<Item[]>([])
 const lastAction = ref('')
 const scrollHeaders: Header[] = [
-    { text: 'Name', value: 'name', sortable: true, width: 140 },
+    { text: 'Name', value: 'name', sortable: true, fixed: 'left', width: 140 },
     { text: 'Gender', value: 'gender', sortable: true, width: 120 },
     { text: 'Age', value: 'age', sortable: true, width: 100 },
     { text: 'Email', value: 'email', width: 220 },
     { text: 'City', value: 'city', sortable: true, width: 140 },
-    { text: 'Actions', value: 'actions', fixed: true, fixedPosition: 'right', width: 150 },
+    { text: 'Actions', value: 'actions', fixed: 'right', width: 150 },
 ]
 
 const items: Item[] = firstNames.map((name, i) => ({

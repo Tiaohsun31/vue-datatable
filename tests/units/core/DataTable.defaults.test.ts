@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick, reactive } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import DataTable, { type DataTableDefaults } from '@/index'
+import DataTable, { locales, type DataTableDefaults } from '@/index'
 
 const headers = [{ text: 'Name', value: 'name' }]
 const items = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, name: `row-${i + 1}` }))
@@ -90,6 +90,12 @@ describe('app-wide defaults', () => {
 		expect(rowClasses(mountTable({ borderRow: true }, { borderRow: null }))).not.toContain('vdt-tbody-tr--border-row')
 	})
 
+	it("lets a table go back to following the system with mode='auto'", () => {
+		expect(mountTable({ mode: 'light' }, { mode: 'auto' }).attributes('data-vdt-mode')).toBeUndefined()
+		expect(mountTable({ mode: 'auto' }).attributes('data-vdt-mode')).toBeUndefined()
+		expect(mountTable({ mode: 'auto' }, { mode: 'light' }).attributes('data-vdt-mode')).toBe('light')
+	})
+
 	it('falls back to the built-in value when a default is undefined', () => {
 		const w = mountTable({ alternating: undefined, locale: undefined, rowsPerPage: undefined })
 		expect(rowClasses(w)).toContain('bg-vdt-surface-secondary')
@@ -147,6 +153,24 @@ describe('app-wide localeOverrides', () => {
 		const w = mountTable(defaults, { items: [], locale: 'en' })
 		expect(emptyText(w)).toBe('No Available Data')
 		expect(footerText(w)).toContain('rows per page')
+	})
+
+	it('treats `en` and `en-US` as the same locale, also after the host replaced one of the packs', () => {
+		const localeOverrides = { rowsPerPageMessage: 'Rows:' }
+		expect(footerText(mountTable({ locale: 'en', localeOverrides }, { locale: 'en-US' }))).toContain('Rows:')
+		expect(footerText(mountTable({ locale: 'en-US', localeOverrides }, { locale: 'en' }))).toContain('Rows:')
+		expect(footerText(mountTable({ localeOverrides }, { locale: 'en-US' }))).toContain('Rows:')
+		expect(footerText(mountTable({ locale: 'en-US', localeOverrides }, { locale: 'ja-JP' }))).toContain('表示件数')
+
+		const builtIn = locales['en-US']
+		locales['en-US'] = { ...builtIn, emptyMessage: 'Nothing' }
+		try {
+			const w = mountTable({ locale: 'en', localeOverrides }, { locale: 'en-US', items: [] })
+			expect(footerText(w)).toContain('Rows:')
+			expect(w.get('.vdt-empty').text()).toBe('Nothing')
+		} finally {
+			locales['en-US'] = builtIn
+		}
 	})
 
 	it('applies to the built-in locale when the defaults do not set one', () => {

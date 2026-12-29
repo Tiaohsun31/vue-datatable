@@ -21,18 +21,21 @@ Replace the entire headers section with custom content. The built-in header is n
 Customize the content of each header cell.
 
 ```vue
-<template #header="{ header, index, sortable }">
+<template #header="{ header, index, sortable, sortType }">
   <div class="custom-header">{{ header.text }}</div>
 </template>
 ```
+
+`sortType` (since 4.0) is `'asc'`, `'desc'` or `'none'`; columns that are not sortable always get `'none'`. The slot also
+renders the row-number and expand columns.
 
 ### `header-{column}`
 
 Customize a specific column's header cell. Replace {column} with the column's value.
 
 ```vue
-<template #header-name="{ header }">
-  <div class="name-header">{{ header.text }}</div>
+<template #header-name="{ header, sortType }">
+  <div class="name-header" :class="{ active: sortType !== 'none' }">{{ header.text }}</div>
 </template>
 ```
 

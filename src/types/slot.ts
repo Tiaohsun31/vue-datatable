@@ -1,5 +1,5 @@
 // slots.ts
-import { type Header, type Item, type PaginationInfo } from './public'
+import { type Header, type Item, type PaginationInfo, type SortType } from './public'
 
 /** Slots of `<DataTable>`. `T` is the row type, inferred from `items`. */
 export interface DataTableSlots<T extends Item = Item> {
@@ -16,10 +16,10 @@ export interface DataTableSlots<T extends Item = Item> {
 	}
 
 	// ── Header cells ────────────────────────────────────────
-	/** Every header cell's content (the sort icon is still rendered after it). */
-	header: { header: Header; index: number; sortable: boolean }
+	/** Every header cell's content (the sort icon is still rendered after it). `sortType` is `'none'` when the column is not sorted or not sortable. */
+	header: { header: Header; index: number; sortable: boolean; sortType: SortType | 'none' }
 	/** One column's header cell, e.g. `#header-name`. */
-	[key: `header-${string}`]: { header: Header; index: number; sortable: boolean }
+	[key: `header-${string}`]: { header: Header; index: number; sortable: boolean; sortType: SortType | 'none' }
 
 	// ── Body ────────────────────────────────────────────────
 	/** Replace the whole `<tbody>` (render your own `<tbody>`); `items` are the current page rows. */

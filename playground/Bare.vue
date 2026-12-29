@@ -25,6 +25,10 @@
 		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" mode="light" />
 	</section>
 
+	<section data-testid="auto">
+		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" mode="auto" />
+	</section>
+
 	<!-- 自訂 checkbox + 點列選取：一次點擊只能切換一次 -->
 	<section v-for="kind in checkboxKinds" :key="kind" :data-testid="`checkbox-${kind}`">
 		<output>{{ updates[kind].join(' ') }}</output>
@@ -73,6 +77,29 @@
 			<template #footer-content><p class="user-footer-content">取代整個頁尾</p></template>
 		</DataTable>
 	</section>
+
+	<!-- 載入遮罩：左右固定欄、兩個方向都會捲動；展開內容裡的表格一直在載入 -->
+	<section data-testid="loading">
+		<label><input v-model="loading.on" type="checkbox" /> loading</label>
+		<label><input v-model="loading.fixedHeader" type="checkbox" /> fixedHeader</label>
+		<label><input v-model="loading.empty" type="checkbox" /> 沒有資料</label>
+		<output>{{ loading.log.join(' ') }}</output>
+		<div style="display: flex; flex-direction: column; width: 500px; height: 320px">
+			<DataTable
+				class="scroll-table loading-table" :headers="loadingHeaders" :items="loading.empty ? [] : items" item-key="id" :rows-per-page="25"
+				:fixed-header="loading.fixedHeader" :loading="loading.on">
+				<template #item-actions="{ id }"><button class="user-action" type="button" @click="loading.log.push(`${id}`)">操作</button></template>
+				<template #expand>
+					<DataTable class="nested-loading" :headers="headers" :items="items.slice(0, 3)" item-key="id" hide-footer loading />
+				</template>
+			</DataTable>
+		</div>
+	</section>
+
+	<!-- 沒有限制高度：遮罩不能讓表格多出捲軸 -->
+	<section data-testid="loading-auto" style="width: 500px">
+		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" loading />
+	</section>
 </template>
 
 <script setup lang="ts">
@@ -90,7 +117,15 @@ const wideHeaders: Header[] = [
 	{ text: 'City', value: 'city', width: 260 },
 	{ text: 'Id', value: 'id', fixed: true, fixedPosition: 'right', width: 80 },
 ]
+const loadingHeaders: Header[] = [
+	{ text: 'Name', value: 'name', fixed: 'left', width: 120, sortable: true },
+	{ text: 'Email', value: 'email', width: 260, sortable: true },
+	{ text: 'City', value: 'city', width: 260 },
+	{ text: '', value: 'actions', fixed: 'right', width: 90 },
+]
 const items: Item[] = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `user-${i + 1}`, city: `city-${i + 1}`, email: `user-${i + 1}@example.com` }))
+
+const loading = reactive({ on: false, fixedHeader: true, empty: false, log: [] as string[] })
 
 const checkboxKinds = ['builtin', 'native', 'label', 'button', 'display'] as const
 type Kind = (typeof checkboxKinds)[number]

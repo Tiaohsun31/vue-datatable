@@ -1,12 +1,15 @@
 <template>
 	<div class="vdt-checkbox" :class="!disabled ? 'vdt-checkbox--clickable' : 'vdt-checkbox--disabled'" @click.stop="handleClick">
 		<input
+			:id="labelledby ? id : undefined"
 			ref="input"
 			type="checkbox"
 			class="vdt-checkbox__native"
 			:checked="isChecked"
 			:disabled="disabled"
 			:indeterminate.prop="isPartial"
+			:aria-label="label"
+			:aria-labelledby="labelledby ? `${id} ${labelledby}` : undefined"
 			:aria-checked="isPartial ? 'mixed' : isChecked"
 			@input.stop
 			@change.stop />
@@ -25,13 +28,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useId, useTemplateRef } from 'vue'
 
 const props = withDefaults(
 	defineProps<{
 		checked: boolean
 		partial: boolean
 		disabled?: boolean
+		label?: string
+		/** 接在 label 後面的元素 id，例如該列的第一個資料儲存格 */
+		labelledby?: string
 	}>(),
 	{
 		checked: false,
@@ -46,6 +52,8 @@ const isPartial = computed(() => props.partial)
 const emit = defineEmits(['change'])
 
 const input = useTemplateRef('input')
+// aria-labelledby 會蓋過 aria-label，要把自己也列進去，名稱才會是 label 加上儲存格的內容
+const id = `vdt-checkbox-${useId()}`
 
 const handleClick = (event: MouseEvent) => {
 	// 空白鍵會直接點在 input 上。不能取消它的預設行為，否則瀏覽器會在重繪之後把 checked 還原成點擊前的值

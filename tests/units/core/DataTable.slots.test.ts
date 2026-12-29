@@ -115,6 +115,42 @@ describe('DataTable header slot', () => {
 		})
 		expect(received).toEqual([false, true])
 	})
+
+	/** 每一欄 slot 收到的 sortType；header-{value} 與 header 都要有 */
+	const sortTypes = (props: Record<string, unknown>) => {
+		const received: Record<string, unknown> = {}
+		const record = (p: { header: { value: string }; sortType: string }) => ((received[p.header.value] = p.sortType), h('i'))
+		const columns = ['a', 'b', 'c'].map((value) => ({ text: value, value, sortable: value !== 'c' }))
+		const w = mount(DataTable, {
+			props: { headers: columns, items: [{ a: 1, b: 2, c: 3 }], ...props },
+			slots: { 'header-a': record, header: record, expand: () => h('i') },
+		})
+		return { received, w }
+	}
+
+	it('receives `sortType`, which follows the clicks; `none` when not sorted or not sortable', async () => {
+		const { received, w } = sortTypes({ mustSort: false })
+		expect(received).toEqual({ a: 'none', b: 'none', c: 'none', expand: 'none' })
+		const header = w.findAll('.vdt-thead-th').find((th) => th.attributes('aria-sort'))!
+		for (const expected of ['asc', 'desc', 'none']) {
+			await header.trigger('click')
+			expect(received.a).toBe(expected)
+		}
+	})
+
+	it.each([
+		['client', { sortBy: 'b', sortType: 'desc' }, { a: 'none', b: 'desc', c: 'none' }],
+		['client, multiSort', { multiSort: true, sortBy: ['a', 'b'], sortType: ['desc', 'asc'] }, { a: 'desc', b: 'asc', c: 'none' }],
+		['server', { serverOptions: { page: 1, rowsPerPage: 5, sortBy: 'a', sortType: 'desc' } }, { a: 'desc', b: 'none', c: 'none' }],
+		[
+			'server, multiSort',
+			{ multiSort: true, serverOptions: { page: 1, rowsPerPage: 5, sortBy: ['b', 'a'], sortType: ['desc', 'asc'] } },
+			{ a: 'asc', b: 'desc', c: 'none' },
+		],
+		['a column that is not sortable', { sortBy: 'c', sortType: 'asc' }, { a: 'none', b: 'none', c: 'none' }],
+	])('`sortType`: %s', (_, props, expected) => {
+		expect(sortTypes(props).received).toMatchObject(expected)
+	})
 })
 
 describe('DataTable customize-headers slot', () => {

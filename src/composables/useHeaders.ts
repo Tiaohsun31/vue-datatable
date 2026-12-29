@@ -2,6 +2,7 @@ import { type Ref, computed, type ComputedRef, type WritableComputedRef } from '
 
 import type { ServerOptionsComputed, HeaderForRender, ClientSortOptions, DataTableEmitFn } from '../types/internal'
 import type { Header, SortType } from '../types/public'
+import { getFixedSide } from '../utils/fixedSide'
 import useClientSort from './useClientSort'
 import type { IsBound } from './useIsBound'
 
@@ -78,9 +79,9 @@ export default function useHeaders(options: UseHeadersOptions) {
 		}))
 
 		// 再分類
-		const leftFixedHeaders = processedHeaders.filter((h) => h.fixed && (!h.fixedPosition || h.fixedPosition === 'left'))
-		const normalHeaders = processedHeaders.filter((h) => !h.fixed)
-		const rightFixedHeaders = processedHeaders.filter((h) => h.fixed && h.fixedPosition === 'right')
+		const leftFixedHeaders = processedHeaders.filter((h) => getFixedSide(h) === 'left')
+		const normalHeaders = processedHeaders.filter((h) => !getFixedSide(h))
+		const rightFixedHeaders = processedHeaders.filter((h) => getFixedSide(h) === 'right')
 
 		// 特殊列處理
 		const specialColumns = Object.values(specialColumnsConfig.value).filter(Boolean)

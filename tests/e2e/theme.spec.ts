@@ -59,6 +59,19 @@ test.describe('深淺模式', () => {
 		await expect(surface(page, 'light')).toHaveCSS('background-color', LIGHT)
 	})
 
+	test("mode='auto' 與未指定相同：跟隨系統，也跟隨頁面的 .dark 與 data-tia-mode", async ({ page }) => {
+		await openBare(page)
+		await expect(surface(page, 'auto')).toHaveCSS('background-color', LIGHT)
+		await page.evaluate(() => document.documentElement.classList.add('dark'))
+		await expect(surface(page, 'auto')).not.toHaveCSS('background-color', LIGHT)
+		await page.evaluate(() => document.documentElement.classList.remove('dark'))
+
+		await page.emulateMedia({ colorScheme: 'dark' })
+		await expect(surface(page, 'auto')).not.toHaveCSS('background-color', LIGHT)
+		await page.evaluate(() => (document.documentElement.dataset.tiaMode = 'light'))
+		await expect(surface(page, 'auto')).toHaveCSS('background-color', LIGHT)
+	})
+
 	test('展開內容與自訂頁尾的文字顏色跟著表格，不跟著頁面', async ({ page }) => {
 		await openBare(page)
 		await page.evaluate(() => document.documentElement.classList.add('dark'))

@@ -143,13 +143,36 @@
 }
 
 /* ===== 狀態區塊：loading 遮罩 / 空資料 ===== */
+/* 疊放順序：固定欄（表身 1、表頭 3）＜ 遮罩（5）＜ sticky 表頭（10）。
+   高過 sticky 表頭的話，展開內容裡的表格載入時會蓋住外層的表頭 */
 .vdt-loading-overlay {
 	position: absolute;
 	inset: 0;
+	z-index: 5;
+	/* 尺寸由 useLoadingOverlay 量測：容器會捲動，inset: 0 只蓋得住捲動前的範圍 */
+	width: var(--vdt-loading-width, 100%);
+	height: var(--vdt-loading-height, 100%);
+	min-width: 100%;
+	min-height: 100%;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	background-color: color-mix(in srgb, var(--color-vdt-surface) 65%, transparent);
+}
+
+/* 留在可視範圍，尺寸與容器相同；對齊方式沿用遮罩，使用端仍可在 .vdt-loading-overlay 上改 */
+.vdt-loading-overlay__viewport {
+	position: sticky;
+	top: 0;
+	left: 0;
+	flex: none;
+	align-self: flex-start;
+	margin-right: auto;
+	width: var(--vdt-loading-viewport-width, 100%);
+	height: var(--vdt-loading-viewport-height, 100%);
+	display: flex;
+	align-items: inherit;
+	justify-content: inherit;
 }
 
 .vdt-empty {
@@ -428,6 +451,11 @@
 		0 0 0 1px var(--color-vdt-outline);
 }
 
+/* 開啟時焦點在選單本身；移到哪個選項由 .vdt-rows-option--active 標示 */
+.vdt-rows-menu:focus {
+	outline: none;
+}
+
 .vdt-rows-menu--top {
 	bottom: 100%;
 	margin-bottom: var(--vdt-space-1);
@@ -450,6 +478,12 @@
 	color: var(--color-vdt-primary-strong);
 	background-color: var(--color-vdt-primary-subtle);
 	font-weight: var(--vdt-font-semibold);
+}
+
+/* 內縮外框：已選取的選項有自己的底色，仍看得出目前移到哪裡 */
+.vdt-rows-option--active {
+	outline: 2px solid var(--color-vdt-primary);
+	outline-offset: -2px;
 }
 
 .vdt-rows-option__check {

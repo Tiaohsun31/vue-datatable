@@ -65,3 +65,11 @@ test('以空白鍵切換：自訂的原生 checkbox', async ({ page }) => {
 	await expect(section.locator('output')).toHaveText('[1] []')
 	await expect(input).not.toBeChecked()
 })
+
+// 名稱由瀏覽器依 aria-labelledby 算出，包含儲存格 slot 內的文字
+test('勾選框的名稱說得出是全選還是哪一列', async ({ page }) => {
+	const section = page.getByTestId('checkbox-builtin')
+	await expect(section.getByRole('checkbox', { name: 'Select all', exact: true })).toHaveCount(1)
+	await section.getByRole('checkbox', { name: 'Select row user-2', exact: true }).press('Space')
+	await expect(section.locator('output')).toHaveText('[2]')
+})

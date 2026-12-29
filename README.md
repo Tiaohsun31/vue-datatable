@@ -84,9 +84,9 @@ function edit(id: number) { /* open your editor */ }
 | Expand rows | `#expand` slot, `click-row-to-expand`, `expand-column` |
 | Custom cells / headers | `#item-{value}`, `#header-{value}` slots |
 | Server-side data | `v-model:server-options`, `server-items-length`, `loading` |
-| Wide tables | `fixed` / `fixedPosition` on headers, `fixed-header`, `scroll-region-label`, `show-scroll-hint` |
+| Wide tables | `fixed: 'left'` / `fixed: 'right'` on headers, `fixed-header`, `scroll-region-label`, `show-scroll-hint` |
 | Look and feel | `theme`, `mode`, `.vdt-*` CSS classes, `--color-vdt-*` / `--vdt-*` variables |
-| Language | `locale` (`en`, `zh-TW`, `zh-CN`), `locale-overrides` |
+| Language | `locale` (`en`, `en-US`, `zh-TW`, `zh-CN`, `ja-JP`, `ko-KR`), `locale-overrides` |
 | App-wide defaults | `app.use(DataTable, { defaults })` |
 
 Every prop, event and slot, with defaults and examples: **[API reference](docs/api/reference.md)**.
@@ -126,7 +126,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 ```
 
 - Built-in color names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`.
-- Without `mode`, the table follows a page-level `.dark` class, `[data-tia-mode]`, or the OS `prefers-color-scheme`. **If your app has no dark theme, set `mode="light"`**, or the table turns dark for users whose OS is in dark mode.
+- Without `mode`, or with `mode="auto"`, the table follows a page-level `.dark` class, `[data-tia-mode]`, or the OS `prefers-color-scheme`. **If your app has no dark theme, set `mode="light"`**, or the table turns dark for users whose OS is in dark mode.
 - Sizes are tokens too (`--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, …). Details: [theme](docs/api/theme.md).
 - Using Tailwind in your app? Pass utilities to the class props (`body-row-class-name`, …); the `!`
   modifier (`'!bg-blue-100'`) beats the defaults.

@@ -13,6 +13,7 @@
 				:header-item-class-name="headerItemClassName"
 				:are-all-visible-rows-disabled="areAllVisibleRowsDisabled"
 				:multiple-select-status="multipleSelectStatus"
+				:select-all-label="selectAllLabel"
 				:multi-sort="multiSort"
 				:is-multi-sorting="isMultiSorting"
 				:get-multi-sort-number="getMultiSortNumber"
@@ -51,6 +52,7 @@ defineProps({
 	},
 	areAllVisibleRowsDisabled: Boolean,
 	multipleSelectStatus: String as PropType<MultipleSelectStatus>,
+	selectAllLabel: String,
 	multiSort: Boolean,
 	isMultiSorting: {
 		type: Function as PropType<(headerText: string) => boolean>,

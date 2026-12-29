@@ -38,6 +38,11 @@
 		:sort-type="direction"
 		@update:sort-by="(value) => typeof value === 'string' && (field = value)"
 		@update:sort-type="(value) => typeof value === 'string' && (direction = value)" />
+	<DataTable :headers="headers" :items="users" mode="auto" locale="ko-KR" />
+	<!-- reference.md 的欄位對齊範例 -->
+	<DataTable v-bind="align" :headers="headers" :items="users" @select-row="(user) => user.name" />
+	<!-- @vue-expect-error 沒有這個模式 -->
+	<DataTable :headers="headers" :items="users" mode="system" />
 	<!-- @vue-expect-error 頁碼必須是數字 -->
 	<DataTable :headers="headers" :items="users" v-model:current-page="field" />
 	<!-- @vue-expect-error 可能是陣列 -->
@@ -53,6 +58,12 @@
 		<template #item-name="user">
 			<!-- @vue-expect-error slot props 沒有這個欄位 -->
 			{{ user.missing }}
+		</template>
+		<template #header="{ sortType }">{{ sortLabels[sortType] }}</template>
+		<template #header-name="{ header, sortType }">
+			{{ header.fixed }}{{ sortLabels[sortType] }}
+			<!-- @vue-expect-error 沒有這個方向 -->
+			{{ sortType === 'ascending' }}
 		</template>
 		<template #body="{ items }">
 			<!-- @vue-expect-error slot props 沒有這個欄位 -->
@@ -74,6 +85,12 @@ interface User {
 const headers: Header[] = [{ text: 'Name', value: 'name' }]
 const users = ref<User[]>([])
 const selected = ref<User[]>([])
+const alignColumns = (columns: Record<string, 'center' | 'right'>) => {
+	const className = (column: string) => (columns[column] ? `cell-${columns[column]}` : '')
+	return { headerItemClassName: (header: Header) => className(header.value), bodyItemClassName: (column: string) => className(column) }
+}
+const align = alignColumns({ name: 'right' })
+const sortLabels = { asc: '升冪', desc: '降冪', none: '' }
 const page = ref(1)
 const size = ref(25)
 const optionalSize = ref<number>()

@@ -14,6 +14,12 @@
 - `rowsPerPage` 的全域預設值或沒有綁定的 prop 在掛載後改變時，筆數選單不再多出新的數字；筆數本身原本就不會變。
 - 同時直接指定實例的 `rowsPerPageActiveOption` 與 `currentPaginationNumber` 時，會保留指定的頁碼，先前會回到第 1 頁。
 
+型別放寬，執行結果不變，但下列寫法會出現型別錯誤：
+
+- `Header.fixed` 新增 `'left'`、`'right'`：把 `header.fixed` 指定給 `boolean` 變數。
+- `LocaleName` 新增 `en-US`、`ja-JP`、`ko-KR`：以 `Record<LocaleName, …>` 列出每個語系。
+- `mode` 新增 `'auto'`：把 `DataTableProps['mode']` 指定給只有 `'light' | 'dark'` 的變數。
+
 ### Features
 
 - **頁碼、每頁筆數與排序可以用 `v-model` 控制**：`v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type`，適合把狀態存進網址或從外部重設。只適用於 client 模式，server 模式仍使用 `serverOptions`。
@@ -22,11 +28,21 @@
   - 搜尋、篩選或改每頁筆數時回到第 1 頁並通知；同一次更新也改了 `currentPage` 時，以使用端給的為準。頁碼不存在時會修正並通知。
   - 新增事件 `update:currentPage`、`update:rowsPerPage`、`update:sortBy`、`update:sortType`，沒有綁定時也會送出，可以只監聽。
   - 完整規則見 [reference.md](docs/api/reference.md#controlling-page-and-sort)。
+- **表頭的 `fixed` 可以直接寫方向**：`fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`，`fixed: true` 仍等於左側。`fixed` 寫了方向時忽略 `fixedPosition`。`fixedPosition` 標記為棄用，仍然有效。
+- **內建語系加入 `en-US`、`ja-JP`、`ko-KR`**：可以與 `@tiaohsun/vue-datepicker` 共用同一個語系值。`en-US` 與 `en` 是同一個語系。日文與韓文沒有經過母語者確認。
+- **`mode="auto"`**：跟隨頁面與系統的深淺模式，目前與未指定的結果相同。全域設為 `'light'` 時，可以讓單一表格改回跟隨系統。
+- **`header`、`header-{value}` slot 新增 `sortType`**：`'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。
+- **勾選框有名稱**：螢幕報讀器會唸出「全選」，以及「選取此列」加上該列第一個資料欄的內容。先前只會唸「核取方塊」。`DataTableLocale` 新增選填的 `selectAllLabel`、`selectRowLabel`。
+- `reference.md` 新增[欄位對齊](docs/api/reference.md#align-columns)與[顯示、隱藏欄位](docs/api/reference.md#show-and-hide-columns)的範例，並說明有任何固定欄時不需要 `fixedCheckbox`。
 
 ### Bug Fixes
 
 - **`loading` 期間搜尋、篩選或改每頁筆數不會回到第 1 頁**：現在 `loading` 只擋使用者換頁。
 - **使用者改每頁筆數時，`updatePageItems` 多送出一次**：先前會先送出舊頁碼的列，再送出第 1 頁的列，現在只送出第 1 頁的。
+- **每頁筆數選單無法用鍵盤選擇**：現在可用上下鍵、Home、End 移動，Enter 或空白鍵選取，Esc 或 Tab 關閉。按鈕的名稱包含「每頁筆數」文字，先前只有數字。外觀與既有的 class 不變，新增 `.vdt-rows-option--active` 標示目前移到的選項。
+- **載入遮罩蓋不住固定欄，捲動後會離開畫面**：現在固定欄也會蓋住，載入圖示留在可視範圍的中央。先前往下捲之後看不到遮罩，固定欄的按鈕也點得到。sticky 表頭維持原樣，載入中仍可操作。
+  - 遮罩只擋滑鼠，鍵盤仍可操作表身的按鈕；需要防止重複送出時，請在按鈕加上 `:disabled="loading"`。
+- **`fixedPosition` 寫了 `'left'`、`'right'` 以外的值時，整欄消失**：現在當成左側。
 
 ## [3.3.1] - 2026-12-29
 

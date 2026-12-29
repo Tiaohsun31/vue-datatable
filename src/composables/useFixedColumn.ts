@@ -8,6 +8,7 @@
 import { type Ref, computed } from 'vue'
 
 import type { HeaderForRender } from '../types/internal'
+import { getFixedSide } from '../utils/fixedSide'
 
 type FixedColumnsInfo = {
 	value: string
@@ -25,15 +26,13 @@ export interface UseFixedColumnOptions {
 
 export default function useFixedColumn(options: UseFixedColumnOptions) {
 	const { headersForRender, columnWidths } = options
-	// 篩選出設置了 fixed: true 的列
+	// 篩選出設置了 fixed 的列
 	const fixedHeaders = computed((): HeaderForRender[] => headersForRender.value.filter((header) => header.fixed))
 
 	// 分別篩選左側和右側固定列
-	const leftFixedHeaders = computed((): HeaderForRender[] =>
-		fixedHeaders.value.filter((header) => !header.fixedPosition || header.fixedPosition === 'left'),
-	)
+	const leftFixedHeaders = computed((): HeaderForRender[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'left'))
 
-	const rightFixedHeaders = computed((): HeaderForRender[] => fixedHeaders.value.filter((header) => header.fixedPosition === 'right'))
+	const rightFixedHeaders = computed((): HeaderForRender[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'right'))
 
 	// 返回最後一個左側固定列和第一個右側固定列的值，用於添加陰影效果
 	const lastLeftFixedColumn = computed((): string => {

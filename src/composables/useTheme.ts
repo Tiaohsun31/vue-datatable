@@ -2,7 +2,7 @@
  * useTheme.ts
  * 以 Vue 響應式方式把主題綁定到元件根元素：
  *  - 主色：解析後輸出單一 CSS 變數 `--color-vdt-primary`，其餘狀態色由 CSS 的 color-mix() 衍生。
- *  - 深淺模式：輸出 `data-vdt-mode` 屬性；未指定時不設，交由 CSS 的 prefers-color-scheme 跟隨系統。
+ *  - 深淺模式：輸出 `data-vdt-mode` 屬性；未指定或 'auto' 時不設，交由 CSS 的 prefers-color-scheme 跟隨系統。
  * 不再使用全域單例 / setTimeout / querySelector / getComputedStyle。
  */
 import { computed, type Ref } from 'vue'
@@ -10,7 +10,7 @@ import { computed, type Ref } from 'vue'
 import type { TailwindColor } from '../types/public'
 import { tailwindBaseColors, isTailwindColorName } from '../utils/tailwind4-color'
 
-export type ThemeMode = 'light' | 'dark'
+export type ThemeMode = 'light' | 'dark' | 'auto'
 
 /**
  * 將使用者傳入的主色解析為可用的 CSS 顏色字串。
@@ -36,10 +36,10 @@ export function useTheme(theme: Ref<TailwindColor | string | undefined>, mode: R
 		return style
 	})
 
-	// 明確指定模式時設 data-vdt-mode；未指定則不設，跟隨系統偏好
+	// 明確指定深淺時設 data-vdt-mode；未指定或 'auto' 則不設，跟隨頁面與系統偏好
 	const themeAttrs = computed<Record<string, string>>(() => {
 		const attrs: Record<string, string> = {}
-		if (mode.value) attrs['data-vdt-mode'] = mode.value
+		if (mode.value && mode.value !== 'auto') attrs['data-vdt-mode'] = mode.value
 		return attrs
 	})
 

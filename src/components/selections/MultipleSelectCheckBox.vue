@@ -1,5 +1,5 @@
 <template>
-	<BaseCheckbox :checked="isChecked" :partial="isPartial" :disabled="disabled" @change="emits('change', !isChecked)" />
+	<BaseCheckbox :checked="isChecked" :partial="isPartial" :disabled="disabled" :label="label" @change="emits('change', !isChecked)" />
 </template>
 
 <script setup lang="ts">
@@ -16,6 +16,7 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	label: String,
 })
 
 const isChecked = computed(() => props.status === 'allSelected')

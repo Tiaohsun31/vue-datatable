@@ -24,12 +24,13 @@
 			v-if="header.text === 'checkbox'"
 			:disabled="areAllVisibleRowsDisabled"
 			:status="multipleSelectStatus"
+			:label="selectAllLabel"
 			@change="$emit('toggleSelectAll', $event)" />
 
 		<!-- Regular Header Content -->
 		<div v-else class="vdt-thead-th__content">
 			<!-- Header Slots -->
-			<slot :name="getHeaderSlotName(header)" v-bind="{ header, index, sortable: !!header.sortable }">
+			<slot :name="getHeaderSlotName(header)" v-bind="{ header, index, sortable: !!header.sortable, sortType: header.sortType || 'none' }">
 				<span>{{ header.text }}</span>
 			</slot>
 
@@ -74,6 +75,7 @@ const props = defineProps({
 		type: String as PropType<MultipleSelectStatus>,
 		default: 'noneSelected',
 	},
+	selectAllLabel: String,
 	multiSort: Boolean,
 	isMultiSorting: {
 		type: Function as PropType<(headerText: string) => boolean>,
