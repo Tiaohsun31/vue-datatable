@@ -70,5 +70,5 @@
 - 發現：2026-12-29，v4 S4 複驗（playground 實機，`elementFromPoint` 確認）
 - 問題：`loading` 時固定欄沒有變淡，而且仍然點得到；操作欄固定在右側時，按鈕在載入中還能按。固定欄的表身儲存格是 `z-index: 1`，遮罩沒有設定 `z-index`。
 - 位置：`src/styles/components.css` 的 `.vdt-loading-overlay`、`src/core/DataTable.vue` 的固定欄樣式。
-- 建議：讓遮罩高於固定欄的表身，並確認 sticky 表頭（`z-index: 3`）與橫向捲動時的範圍。改樣式要跑 e2e 與實機確認。
+- 建議：讓遮罩高於固定欄的表身，並確認 sticky 表頭（`z-index: 3`）與橫向捲動時的範圍。改樣式要跑 e2e 與實機確認。排入 v4 的 S5（使用者決定，2026-12-29）。
 - 暫時繞過：操作按鈕自行加上 `:disabled="loading"`。
