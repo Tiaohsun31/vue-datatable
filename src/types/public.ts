@@ -34,7 +34,7 @@ export interface DataTableLocale {
 	expandRowLabel?: string
 	/** Accessible name of the select-all checkbox in the header. */
 	selectAllLabel?: string
-	/** Accessible name of a row checkbox. The content of the row's first data column is added after it, e.g. `"Select row Alice"`. */
+	/** Accessible name of a row checkbox. The content of the row's first displayed data column (columns pinned left come first; `expandColumn` is skipped) is added after it, e.g. `"Select row Alice"`. */
 	selectRowLabel?: string
 }
 

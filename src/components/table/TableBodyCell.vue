@@ -14,7 +14,7 @@
 					:checked="!!item.checkbox"
 					:disabled="isDisabled"
 					:label="selectLabel"
-					:labelledby="rowNameId"
+					:label-suffix-id="rowNameId"
 					@change="handleToggleSelect" />
 			</slot>
 		</template>

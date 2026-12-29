@@ -16,6 +16,7 @@
 					'vdt-table-container--shadow show-shadow': showLeftShadow,
 					'vdt-table-container--shadow-left': showLeftShadow,
 					'vdt-table-container--shadow-right': showRightShadow,
+					'vdt-table-container--loading': loading,
 				},
 				containerClassName,
 			]"

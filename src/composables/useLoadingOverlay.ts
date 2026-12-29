@@ -21,12 +21,16 @@ export default function useLoadingOverlay({ containerRef, tableRef, loading }: U
 		[loading, containerRef, tableRef],
 		([isLoading, container, table], _, onCleanup) => {
 			if (!isLoading || !container || !table || typeof ResizeObserver === 'undefined') return
-			const observer = new ResizeObserver(() => {
-				const { width, height } = table.getBoundingClientRect()
+			const observer = new ResizeObserver((entries) => {
+				// 不用 getBoundingClientRect()：它受 transform 影響，在縮放動畫中掛載會量到錯的尺寸，動畫結束也不會重量
+				const size = entries.find(({ target }) => target === table)?.borderBoxSize[0]
 				overlayStyle.value = {
-					// 無條件捨去：多出不到 1px 也會讓容器出現捲軸
-					'--vdt-loading-width': `${Math.floor(width)}px`,
-					'--vdt-loading-height': `${Math.floor(height)}px`,
+					...overlayStyle.value,
+					// 只有容器改變時沒有表格的尺寸，沿用上一次的。無條件捨去：多出不到 1px 也會讓容器出現捲軸
+					...(size && {
+						'--vdt-loading-width': `${Math.floor(size.inlineSize)}px`,
+						'--vdt-loading-height': `${Math.floor(size.blockSize)}px`,
+					}),
 					'--vdt-loading-viewport-width': `${container.clientWidth}px`,
 					'--vdt-loading-viewport-height': `${container.clientHeight}px`,
 				}

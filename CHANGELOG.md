@@ -32,7 +32,7 @@
 - **內建語系加入 `en-US`、`ja-JP`、`ko-KR`**：可以與 `@tiaohsun/vue-datepicker` 共用同一個語系值。`en-US` 與 `en` 是同一個語系。日文與韓文沒有經過母語者確認。
 - **`mode="auto"`**：跟隨頁面與系統的深淺模式，目前與未指定的結果相同。全域設為 `'light'` 時，可以讓單一表格改回跟隨系統。
 - **`header`、`header-{value}` slot 新增 `sortType`**：`'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。
-- **勾選框有名稱**：螢幕報讀器會唸出「全選」，以及「選取此列」加上該列第一個資料欄的內容。先前只會唸「核取方塊」。`DataTableLocale` 新增選填的 `selectAllLabel`、`selectRowLabel`。
+- **勾選框有名稱**：螢幕報讀器會唸出「全選」，以及「選取此列」加上該列第一個資料欄的內容（依畫面順序，左側固定欄在前，並略過 `expandColumn`）。先前只會唸「核取方塊」。`DataTableLocale` 新增選填的 `selectAllLabel`、`selectRowLabel`。
 - `reference.md` 新增[欄位對齊](docs/api/reference.md#align-columns)與[顯示、隱藏欄位](docs/api/reference.md#show-and-hide-columns)的範例，並說明有任何固定欄時不需要 `fixedCheckbox`。
 
 ### Bug Fixes
@@ -40,7 +40,8 @@
 - **`loading` 期間搜尋、篩選或改每頁筆數不會回到第 1 頁**：現在 `loading` 只擋使用者換頁。
 - **使用者改每頁筆數時，`updatePageItems` 多送出一次**：先前會先送出舊頁碼的列，再送出第 1 頁的列，現在只送出第 1 頁的。
 - **每頁筆數選單無法用鍵盤選擇**：現在可用上下鍵、Home、End 移動，Enter 或空白鍵選取，Esc 或 Tab 關閉。按鈕的名稱包含「每頁筆數」文字，先前只有數字。外觀與既有的 class 不變，新增 `.vdt-rows-option--active` 標示目前移到的選項。
-- **載入遮罩蓋不住固定欄，捲動後會離開畫面**：現在固定欄也會蓋住，載入圖示留在可視範圍的中央。先前往下捲之後看不到遮罩，固定欄的按鈕也點得到。sticky 表頭維持原樣，載入中仍可操作。
+- **載入遮罩蓋不住固定欄，捲動後會離開畫面**：現在固定欄與展開內容裡的表格也會蓋住，載入圖示留在可視範圍的中央。先前往下捲之後看不到遮罩，固定欄的按鈕也點得到。sticky 表頭維持原樣，載入中仍可操作。
+  - `.vdt-loading-overlay` 與 `.vdt-loading-overlay__inner` 之間多了一層 `.vdt-loading-overlay__viewport`，用 `>` 選取內層的樣式要跟著改；載入中的容器新增 `.vdt-table-container--loading`。
   - 遮罩只擋滑鼠，鍵盤仍可操作表身的按鈕；需要防止重複送出時，請在按鈕加上 `:disabled="loading"`。
 - **`fixedPosition` 寫了 `'left'`、`'right'` 以外的值時，整欄消失**：現在當成左側。
 

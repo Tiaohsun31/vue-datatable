@@ -1,7 +1,7 @@
 <template>
 	<div class="vdt-checkbox" :class="!disabled ? 'vdt-checkbox--clickable' : 'vdt-checkbox--disabled'" @click.stop="handleClick">
 		<input
-			:id="labelledby ? id : undefined"
+			:id="labelSuffixId ? id : undefined"
 			ref="input"
 			type="checkbox"
 			class="vdt-checkbox__native"
@@ -9,7 +9,7 @@
 			:disabled="disabled"
 			:indeterminate.prop="isPartial"
 			:aria-label="label"
-			:aria-labelledby="labelledby ? `${id} ${labelledby}` : undefined"
+			:aria-labelledby="labelSuffixId ? `${id} ${labelSuffixId}` : undefined"
 			:aria-checked="isPartial ? 'mixed' : isChecked"
 			@input.stop
 			@change.stop />
@@ -36,8 +36,8 @@ const props = withDefaults(
 		partial: boolean
 		disabled?: boolean
 		label?: string
-		/** 接在 label 後面的元素 id，例如該列的第一個資料儲存格 */
-		labelledby?: string
+		/** 名稱要接在 label 後面的元素 id，例如該列的第一個資料儲存格 */
+		labelSuffixId?: string
 	}>(),
 	{
 		checked: false,

@@ -171,12 +171,14 @@ const selectActive = () => {
 	else selectRows(value)
 }
 
-// 點擊或焦點移到選單以外就關閉。只認自己的元素：同一頁可能有其他表格的選單
-const closeIfOutside = (target: EventTarget | null) => {
-	if (!wrap.value?.contains(target as Node | null)) showList.value = false
+// 只認自己的元素：同一頁可能有其他表格的選單
+const handleClickOutside = (event: MouseEvent) => {
+	if (!wrap.value?.contains(event.target as Node | null)) showList.value = false
 }
-const handleClickOutside = (event: MouseEvent) => closeIfOutside(event.target)
-const handleFocusOut = (event: FocusEvent) => closeIfOutside(event.relatedTarget)
+// 焦點離開選單就關閉，包含以 Shift+Tab 回到按鈕
+const handleFocusOut = (event: FocusEvent) => {
+	if (!list.value?.contains(event.relatedTarget as Node | null)) showList.value = false
+}
 
 // Setup event listeners
 onMounted(() => {

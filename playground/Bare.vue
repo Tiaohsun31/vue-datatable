@@ -89,8 +89,9 @@
 				class="scroll-table loading-table" :headers="loadingHeaders" :items="loading.empty ? [] : items" item-key="id" :rows-per-page="25"
 				:fixed-header="loading.fixedHeader" :loading="loading.on">
 				<template #item-actions="{ id }"><button class="user-action" type="button" @click="loading.log.push(`${id}`)">操作</button></template>
-				<template #expand>
-					<DataTable class="nested-loading" :headers="headers" :items="items.slice(0, 3)" item-key="id" hide-footer loading />
+				<template #expand="{ id }">
+					<DataTable v-if="id === 2" class="nested-static" :headers="headers" :items="items" item-key="id" :rows-per-page="3" fixed-header />
+					<DataTable v-else class="nested-loading" :headers="headers" :items="items.slice(0, 3)" item-key="id" hide-footer loading />
 				</template>
 			</DataTable>
 		</div>

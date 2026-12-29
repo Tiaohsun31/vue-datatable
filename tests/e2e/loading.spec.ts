@@ -99,7 +99,7 @@ test('載入中資料變少或變多時，遮罩跟著改變範圍', async ({ pa
 	await expect.poll(() => topmost(box)).toEqual({ header: HEADER, body: COVERED })
 })
 
-test('載入中容器變窄時，載入圖示仍在可視範圍的中央', async ({ page }) => {
+test('載入中容器變窄時，載入圖示仍在可視範圍的中央，遮罩仍涵蓋整個表格', async ({ page }) => {
 	const box = container(page)
 	await box.scrollIntoViewIfNeeded()
 	await setLoading(page)
@@ -107,6 +107,8 @@ test('載入中容器變窄時，載入圖示仍在可視範圍的中央', async
 	await box.evaluate((el) => (el.closest<HTMLElement>('.loading-table')!.parentElement!.style.width = '280px'))
 	await expect.poll(() => box.evaluate((el) => el.clientWidth)).toBeLessThan(281)
 	await expect.poll(() => spinnerOffset(box)).toBeLessThan(10)
+	await scrollTo(box, 10_000, 10_000)
+	await expect.poll(() => topmost(box)).toEqual({ header: HEADER, body: COVERED })
 })
 
 test('展開內容裡的表格載入時，遮罩不會蓋住外層的固定表頭', async ({ page }) => {
@@ -120,6 +122,60 @@ test('展開內容裡的表格載入時，遮罩不會蓋住外層的固定表�
 	await scrollTo(box, 0, 150)
 	await expect.poll(top).toBeLessThan(0)
 	expect((await topmost(box)).header).toEqual(HEADER)
+})
+
+test('外層載入時，展開內容裡的表格也被蓋住，包含它的固定表頭與目前頁碼', async ({ page }) => {
+	const box = container(page)
+	await box.scrollIntoViewIfNeeded()
+	await box.locator('.vdt-expand-btn').nth(1).click()
+	const inner = box.locator('.nested-static')
+	await expect(inner.locator('.vdt-pagination-item--active')).toBeVisible()
+	await setLoading(page)
+	for (const target of [inner.locator('.vdt-thead-th').first(), inner.locator('.vdt-pagination-item--active')]) {
+		await target.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+		const hit = () =>
+			target.evaluate((el) => {
+				const { left, top, width, height } = el.getBoundingClientRect()
+				const overlay = el.closest('.loading-table')!.querySelector(':scope > .vdt-table-container > .vdt-loading-overlay')!
+				return overlay.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+			})
+		await expect.poll(hit).toBe(true)
+	}
+})
+
+// 為了讓表身留在遮罩之下而建立的疊放層，不能蓋掉合併框線
+test('載入中不改變表格本身的外觀，例如列與列之間的框線', async ({ page }) => {
+	const box = container(page)
+	await box.scrollIntoViewIfNeeded()
+	await box.locator('.vdt-expand-btn').nth(1).click()
+	await expect(box.locator('.nested-static .vdt-pagination-item--active')).toBeVisible()
+	await page.addStyleTag({ content: '.loading-table > .vdt-table-container > .vdt-loading-overlay { visibility: hidden }' })
+	// 移開滑鼠與焦點，兩張圖才只差在是否載入中
+	const capture = async (on: boolean) => {
+		await setLoading(page, on)
+		await page.mouse.move(0, 0)
+		return box.screenshot({ animations: 'disabled' })
+	}
+	const before = await capture(false)
+	const during = await capture(true)
+	await expect(box).toHaveClass(/vdt-table-container--loading/)
+	expect(during.equals(before)).toBe(true)
+})
+
+// 例如彈出時由小變大的對話框：尺寸不能受 transform 影響
+test('在縮小的狀態下開始載入，放大後遮罩仍涵蓋整個表格', async ({ page }) => {
+	const box = container(page)
+	const scale = (value: string) => box.evaluate((el, v) => (el.closest<HTMLElement>('.loading-table')!.style.transform = v), value)
+	await scale('scale(0.5)')
+	await setLoading(page)
+	// 等量測完成才放大，否則量到的已經是放大後的尺寸
+	const measured = () =>
+		box.locator(':scope > .vdt-loading-overlay').evaluate((el: HTMLElement) => el.style.getPropertyValue('--vdt-loading-width'))
+	await expect.poll(measured).not.toBe('')
+	await scale('none')
+	await box.scrollIntoViewIfNeeded()
+	await scrollTo(box, 10_000, 10_000)
+	await expect.poll(() => topmost(box)).toEqual({ header: HEADER, body: COVERED })
 })
 
 test('沒有限制高度時，遮罩剛好蓋住表格，不多出捲軸', async ({ page }) => {

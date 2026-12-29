@@ -92,6 +92,19 @@ test.describe('每頁筆數選單', () => {
 		await expect(rows).toHaveCount(5)
 	})
 
+	test('Shift+Tab 回到按鈕時也會關閉選單', async ({ page, browserName }) => {
+		const { button, menu, rows } = selector(page)
+		await button.focus()
+		await page.keyboard.press('ArrowDown')
+		await expect(menu).toBeFocused()
+		await page.keyboard.press('ArrowDown')
+		await page.keyboard.press('Shift+Tab')
+		await expect(menu).toHaveCount(0)
+		// macOS 的 Safari 預設不讓 Tab 停在原生按鈕上，會移到更前面的元素
+		if (browserName !== 'webkit') await expect(button).toBeFocused()
+		await expect(rows).toHaveCount(5)
+	})
+
 	// Safari 點按鈕時不會聚焦它，選單失去焦點就先關閉，接著的 click 又會打開
 	test('滑鼠再點一次按鈕會關閉，點選項會選取', async ({ page }) => {
 		const { button, menu, rows } = selector(page)

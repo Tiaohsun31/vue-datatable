@@ -157,7 +157,7 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
   search / filter). Server-side mode: it selects the selectable rows of the **current page** only
   (the rows you passed in `items`). It shows an indeterminate state when only some are selected.
 - Checkboxes are named for screen readers (since 4.0): "Select all", and "Select row" followed by the content of the row's
-  first data column, e.g. "Select row Alice". Put a column that identifies the row first; the words come from `selectAllLabel` / `selectRowLabel` in
+  first displayed data column, e.g. "Select row Alice" (columns pinned left come first; `expandColumn` is skipped). Put a column that identifies the row first; the words come from `selectAllLabel` / `selectRowLabel` in
   `localeOverrides`. A `selection-checkbox` slot needs its own `aria-label`.
 - `selected` holds your rows or shallow copies of them (the table never mutates your objects): compare by id.
 
