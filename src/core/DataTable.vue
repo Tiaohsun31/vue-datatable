@@ -172,6 +172,7 @@ import useExpandableRow from '../composables/useExpandableRow'
 import useFixedColumn from '../composables/useFixedColumn'
 import useHeaders from '../composables/useHeaders'
 import useHorizontalScroll from '../composables/useHorizontalScroll'
+import useIsBound from '../composables/useIsBound'
 import usePageItems from '../composables/usePageItems'
 import usePagination from '../composables/usePagination'
 import useRows from '../composables/useRows'
@@ -281,6 +282,9 @@ const {
 
 // 可由 app.use(DataTable, { defaults }) 設定的 prop，一律讀解析後的值，不要直接讀 props
 const settings = useDefaults(props)
+
+// currentPage、rowsPerPage、sortBy、sortType 有沒有用 v-model 綁定
+const isBound = useIsBound()
 
 // 內部以 Item 運作（同 emits 的轉型理由）；傳 ref 讓父層替換函式時即時生效
 const disabledRows = toRef(props, 'disabledRows') as unknown as Ref<BodyRowDisabledFunction | undefined>
@@ -422,6 +426,7 @@ const { clientSortOptions, headerColumns, headersForRender, updateSortField, isM
 	headers,
 	ifHasExpandSlot,
 	indexColumnWidth,
+	isBound,
 	isMultipleSelectable,
 	isServerSideMode,
 	mustSort,
@@ -435,11 +440,15 @@ const { clientSortOptions, headerColumns, headersForRender, updateSortField, isM
 	emits,
 })
 
-const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync } = useRows({
+const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, hostChangeCount, forgetSentRowsPerPage } = useRows({
+	isBound,
 	isServerSideMode,
 	rowsItems: settings.rowsItems,
 	serverOptions,
 	rowsPerPage: settings.rowsPerPage,
+	onRequest: (options) => requestFirstPage(options),
+	onStored: () => applyFirstPage(),
+	emits,
 })
 
 const { searchFieldKey, totalItems, selectItemsComputed, totalItemsLength, toggleSelectAll, toggleSelectItem } = useTotalItems({
@@ -458,16 +467,45 @@ const { searchFieldKey, totalItems, selectItemsComputed, totalItemsLength, toggl
 	emits,
 })
 
-const { currentPaginationNumber, maxPaginationNumber, isLastPage, isFirstPage, nextPage, prevPage, updatePage, updateCurrentPaginationNumber } =
-	usePagination({
-		currentPage,
-		isServerSideMode,
-		loading,
-		totalItemsLength,
-		rowsPerPage: rowsPerPageRef,
-		serverOptions,
-		updateServerOptionsPage,
-	})
+// 使用端在模板寫 :filter-options="[…]" 時，每次重繪都會傳入新陣列；內容相同就沿用舊的快照，不觸發下面的 watch。
+// 比對快照而不是原陣列：使用端可能先就地修改舊陣列，再換成新的
+const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
+	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
+)
+
+// client 模式：使用端改每頁筆數、搜尋或篩選時回到第 1 頁。任一項改變就會產生新的陣列；搜尋中切換欄位會換一批結果，也算在內
+const resetKey = computed(() => [
+	hostChangeCount.value,
+	filterOptionsSnapshot.value,
+	searchValue.value,
+	searchValue.value === '' ? undefined : searchFieldKey.value,
+])
+
+const {
+	currentPaginationNumber,
+	maxPaginationNumber,
+	isLastPage,
+	isFirstPage,
+	nextPage,
+	prevPage,
+	updatePage,
+	updateCurrentPaginationNumber,
+	requestFirstPage,
+	applyFirstPage,
+} = usePagination({
+	currentPage,
+	isBound,
+	isServerSideMode,
+	loading,
+	totalItemsLength,
+	rowsPerPage: rowsPerPageRef,
+	serverOptions,
+	updateServerOptionsPage,
+	resetKey,
+	// 使用者換頁後，使用端再改成先前送出的筆數，就是它自己改的
+	onUserPageChange: forgetSentRowsPerPage,
+	emits,
+})
 
 const { currentPageFirstIndex, currentPageLastIndex, multipleSelectStatus, pageItems } = usePageItems({
 	currentPaginationNumber,
@@ -615,32 +653,12 @@ watch(loading, (newVal, oldVal) => {
 })
 
 watch(rowsPerPageRef, (value) => {
-	if (!isServerSideMode.value) {
-		updatePage(1)
-	} else if (consumeHostSync(value)) {
+	if (!isServerSideMode.value) return
+	if (consumeHostSync(value)) {
 		// 每頁筆數變了，原本的頁碼不再對應同一批資料：直接用使用端給的頁碼，不等 loading 結束
 		updateCurrentPaginationNumber(serverOptions.value!.page)
 	} else {
 		updateServerOptionsRowsPerPage(value)
-	}
-})
-
-// 使用端在模板寫 :filter-options="[…]" 時，每次重繪都會傳入新陣列；內容相同就沿用舊的快照，不觸發下面的 watch。
-// 比對快照而不是原陣列：使用端可能先就地修改舊陣列，再換成新的
-const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
-	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
-)
-
-watch([searchValue, filterOptionsSnapshot], () => {
-	if (!isServerSideMode.value) {
-		updatePage(1)
-	}
-})
-
-// 搜尋中切換欄位會換一批結果，與 searchValue 改變相同
-watch(searchFieldKey, () => {
-	if (!isServerSideMode.value && searchValue.value !== '') {
-		updatePage(1)
 	}
 })
 

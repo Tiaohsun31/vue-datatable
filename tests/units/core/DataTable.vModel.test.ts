@@ -1,0 +1,766 @@
+import { mount } from '@vue/test-utils'
+import { describe, it, expect, vi } from 'vitest'
+import { createSSRApp, defineComponent, h, nextTick, reactive, ref, watch } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+
+import DataTable from '@/index'
+import type { DataTableDefaults, FilterOption } from '@/types/public'
+
+// 見 docs/plans/v4-api.md 的 [D2]
+type Instance = {
+	currentPaginationNumber: number
+	rowsPerPageActiveOption: number
+	rowsPerPageOptions: number[]
+	updatePage: (page: number) => void
+	nextPage: () => void
+	updateRowsPerPageActiveOption: (option: number) => void
+}
+type State = Record<string, unknown>
+type Handler = (value: never, state: State) => void
+
+const MODELS = ['currentPage', 'rowsPerPage', 'sortBy', 'sortType'] as const
+type Model = (typeof MODELS)[number]
+
+const headers = [
+	{ text: 'Id', value: 'id', sortable: true },
+	{ text: 'Group', value: 'group', sortable: true },
+]
+// group 與 id 的順序相反，每兩列同一組
+const rows = (count: number) => Array.from({ length: count }, (_, i) => ({ id: i + 1, group: 9 - Math.floor(i / 2) }))
+
+interface Options {
+	/** 以 v-model 綁定的 prop；值可以換成自訂的處理函式，用來擋下或改寫 */
+	bind?: Partial<Record<Model, true | Handler>>
+	defaults?: DataTableDefaults
+}
+
+/** 掛載使用端：state 的內容當成 props 傳入，log 依序記錄送出的 update: 與 updateSort 事件 */
+const mountHost = (initial: State, { bind = {}, defaults }: Options = {}) => {
+	const state = reactive<State>({ headers, items: rows(10), itemKey: 'id', rowsItems: [2, 5], rowsPerPage: 2, ...initial })
+	const log: unknown[][] = []
+	const table = ref<Instance>()
+	const listeners: Record<string, unknown> = { onUpdateSort: (value: unknown) => log.push(['updateSort', value]) }
+	for (const name of MODELS) {
+		if (!(name in bind)) continue
+		listeners[`onUpdate:${name}`] = (value: never) => {
+			log.push([name, value])
+			const handler = bind[name]
+			if (handler === true) state[name] = value
+			else handler?.(value, state)
+		}
+	}
+	const host = defineComponent({ setup: () => () => h(DataTable as never, { ref: table, ...state, ...listeners }) })
+	const w = mount(host, { global: { plugins: defaults ? [[DataTable, { defaults }]] : [] } })
+	const ids = () => w.findAll('.vdt-tbody-tr').map((row) => Number(row.findAll('.vdt-tbody-td')[0]!.text()))
+	const sorts = () => w.findAll('.vdt-thead-th').map((th) => th.attributes('aria-sort'))
+	const clickHeader = (index: number) => w.findAll('.vdt-thead-th')[index]!.trigger('click')
+	const set = async (values: State) => {
+		Object.assign(state, values)
+		await nextTick()
+	}
+	return { w, state, log, table: () => table.value!, ids, sorts, clickHeader, set }
+}
+
+const accept = { currentPage: true, rowsPerPage: true, sortBy: true, sortType: true } as const
+const ignore = () => {}
+
+describe('binding detection', () => {
+	const mountTemplate = (template: string, setup: () => State = () => ({})) =>
+		mount({
+			components: { DataTable: DataTable as never },
+			setup: () => ({ headers, items: rows(10), page: ref(1), onUpdate: () => {}, ...setup() }),
+			template,
+		})
+	const base = ':headers="headers" :items="items" :rows-per-page="2"'
+	const firstId = (w: ReturnType<typeof mount>) => w.get('.vdt-tbody-td').text()
+
+	it.each([
+		['v-model', `<DataTable ${base} v-model:current-page="page" />`],
+		['camelCase', `<DataTable ${base} v-model:currentPage="page" />`],
+		['prop and event', `<DataTable ${base} :current-page="page" @update:current-page="onUpdate" />`],
+		['v-bind object in kebab-case', `<DataTable ${base} v-bind="{ 'current-page': page, 'onUpdate:current-page': onUpdate }" />`],
+		['dynamic argument', `<DataTable ${base} v-model:[name]="page" />`],
+	])('follows the prop with %s', async (_, template) => {
+		const w = mountTemplate(template, () => ({ name: 'current-page' }))
+		;(w.vm as unknown as { page: number }).page = 3
+		await nextTick()
+		expect(firstId(w)).toBe('5')
+	})
+
+	it('follows the prop through a wrapper component', async () => {
+		const Wrapper = defineComponent({ setup: () => () => h(DataTable as never, { headers, items: rows(10), rowsPerPage: 2 }) })
+		const page = ref(1)
+		const w = mount({ components: { Wrapper }, setup: () => ({ page }), template: '<Wrapper v-model:current-page="page" />' })
+		page.value = 3
+		await nextTick()
+		expect(firstId(w)).toBe('5')
+	})
+
+	it.each([
+		['prop only', `<DataTable ${base} :current-page="page" />`],
+		['listener is undefined', `<DataTable ${base} :current-page="page" v-bind="{ 'onUpdate:currentPage': undefined }" />`],
+	])('reads the prop once with %s', async (_, template) => {
+		const w = mountTemplate(template)
+		;(w.vm as unknown as { page: number }).page = 3
+		await nextTick()
+		expect(firstId(w)).toBe('1')
+	})
+
+	it('emits without a binding, so the host can only listen', async () => {
+		const w = mount(DataTable, { props: { headers, items: rows(10), rowsPerPage: 2, rowsItems: [2, 5], currentPage: 2 } })
+		await w.findAll('.vdt-thead-th')[0]!.trigger('click')
+		;(w.vm as unknown as Instance).updateRowsPerPageActiveOption(5)
+		await nextTick()
+		expect(w.emitted('update:sortBy')).toEqual([['id']])
+		expect(w.emitted('update:rowsPerPage')).toEqual([[5]])
+		expect(w.emitted('update:currentPage')).toEqual([[1]])
+	})
+})
+
+describe('v-model:current-page', () => {
+	it('pages both ways without echoing the value of the host', async () => {
+		const t = mountHost({ currentPage: 2 }, { bind: accept })
+		expect(t.ids()).toEqual([3, 4])
+		await t.set({ currentPage: 4 })
+		expect(t.ids()).toEqual([7, 8])
+		expect(t.log).toEqual([])
+		t.table().nextPage()
+		await nextTick()
+		expect(t.state.currentPage).toBe(5)
+		expect(t.ids()).toEqual([9, 10])
+		expect(t.log).toEqual([['currentPage', 5]])
+	})
+
+	it('stays on the page while the host ignores the event, and asks again', async () => {
+		const t = mountHost({ currentPage: 1 }, { bind: { currentPage: ignore } })
+		t.table().updatePage(3)
+		await nextTick()
+		t.table().updatePage(3)
+		await nextTick()
+		expect(t.ids()).toEqual([1, 2])
+		expect(t.log).toEqual([
+			['currentPage', 3],
+			['currentPage', 3],
+		])
+	})
+
+	it('lets the host replace the page', async () => {
+		const t = mountHost({ currentPage: 1 }, { bind: { currentPage: (page: number, s) => (s.currentPage = page + 1) } })
+		t.table().updatePage(3)
+		await nextTick()
+		expect(t.ids()).toEqual([7, 8])
+	})
+
+	it('goes back to the current page when an earlier request is still pending', async () => {
+		// 以網址保存狀態時，router.push 之後才會存回
+		const t = mountHost({ currentPage: 1 }, { bind: { currentPage: ignore } })
+		t.table().updatePage(2)
+		t.table().updatePage(1)
+		expect(t.log).toEqual([
+			['currentPage', 2],
+			['currentPage', 1],
+		])
+	})
+
+	it.each([
+		[0, 1],
+		[-2, 1],
+		[NaN, 1],
+		[1.5, 1],
+		[9, 5],
+	])('corrects %d to %d and notifies after mounting', async (currentPage, expected) => {
+		for (const bind of [accept, { currentPage: ignore }]) {
+			const t = mountHost({ currentPage }, { bind })
+			expect(t.table().currentPaginationNumber).toBe(expected)
+			await nextTick()
+			expect(t.ids()[0]).toBe((expected - 1) * 2 + 1)
+			expect(t.log).toEqual([['currentPage', expected]])
+		}
+		const unbound = mount(DataTable, { props: { headers, items: rows(10), rowsPerPage: 2, currentPage } })
+		expect(unbound.get('.vdt-tbody-td').text()).toBe(String((expected - 1) * 2 + 1))
+		expect(unbound.emitted('update:currentPage')).toEqual([[expected]])
+	})
+
+	it('corrects a value set later', async () => {
+		const t = mountHost({ currentPage: 2 }, { bind: accept })
+		await t.set({ currentPage: 0 })
+		await nextTick()
+		expect(t.state.currentPage).toBe(1)
+		await t.set({ currentPage: 99 })
+		await nextTick()
+		expect(t.state.currentPage).toBe(5)
+	})
+
+	it('keeps the page quietly until the first rows arrive', async () => {
+		const t = mountHost({ currentPage: 4, items: [] }, { bind: accept })
+		await nextTick()
+		expect(t.log).toEqual([])
+		await t.set({ items: rows(10) })
+		expect(t.ids()).toEqual([7, 8])
+		await t.set({ items: rows(3) })
+		expect(t.log).toEqual([['currentPage', 2]])
+	})
+
+	it('shows page 1 for an invalid page without rows, and notifies once rows arrive', async () => {
+		const t = mountHost({ currentPage: NaN, items: [] }, { bind: accept })
+		await nextTick()
+		expect(t.table().currentPaginationNumber).toBe(1)
+		expect(t.log).toEqual([])
+		await t.set({ items: rows(10) })
+		expect(t.log).toEqual([['currentPage', 1]])
+	})
+
+	it('returns to the page of the host when it refused the correction', async () => {
+		const t = mountHost({ currentPage: 5 }, { bind: { currentPage: ignore } })
+		await t.set({ items: rows(4) })
+		expect(t.ids()).toEqual([3, 4])
+		await t.set({ items: rows(10) })
+		expect(t.ids()).toEqual([9, 10])
+	})
+
+	it('does not return to the old page without a binding', async () => {
+		const w = mount(DataTable, { props: { headers, items: rows(10), rowsPerPage: 2, currentPage: 5 } })
+		await w.setProps({ items: rows(4) })
+		await w.setProps({ items: rows(10) })
+		expect(w.get('.vdt-tbody-td').text()).toBe('3')
+		expect(w.emitted('update:currentPage')).toEqual([[2]])
+	})
+
+	it('allows jumping to a page that only exists after the pending items update', async () => {
+		const w = mount(DataTable, { props: { headers, items: rows(4), rowsPerPage: 2 } })
+		const updated = w.setProps({ items: rows(10) })
+		;(w.vm as unknown as Instance).updatePage(5)
+		await updated
+		expect(w.get('.vdt-tbody-td').text()).toBe('9')
+		expect(w.emitted('update:currentPage')).toEqual([[5]])
+	})
+
+	it('reports the requested page and then the correction when it does not exist', async () => {
+		const t = mountHost({ currentPage: 1 }, { bind: accept })
+		t.table().updatePage(9)
+		await nextTick()
+		await nextTick()
+		expect(t.ids()).toEqual([9, 10])
+		expect(t.log).toEqual([
+			['currentPage', 9],
+			['currentPage', 5],
+		])
+	})
+
+	it('blocks only the user while loading', async () => {
+		const t = mountHost({ currentPage: 2, loading: true }, { bind: accept })
+		t.table().nextPage()
+		t.table().updatePage(4)
+		expect(t.log).toEqual([])
+		await t.set({ currentPage: 3 })
+		expect(t.ids()).toEqual([5, 6])
+	})
+})
+
+describe('back to page 1', () => {
+	const filterOptions: FilterOption[] = [{ field: 'id', comparison: '>', criteria: 1 }]
+	const changes: [string, State][] = [
+		['searchValue', { searchValue: '1' }],
+		['filterOptions', { filterOptions }],
+		['rowsPerPage', { rowsPerPage: 5 }],
+	]
+
+	it.each(changes)('notifies when the host changes %s, also while loading', async (_, change) => {
+		for (const loading of [false, true]) {
+			const t = mountHost({ currentPage: 2, loading }, { bind: accept })
+			await t.set(change)
+			await nextTick()
+			expect(t.state.currentPage).toBe(1)
+			expect(t.table().currentPaginationNumber).toBe(1)
+			expect(t.log).toEqual([['currentPage', 1]])
+		}
+	})
+
+	it.each(changes)('uses the page the host gives in the same update as %s', async (_, change) => {
+		for (const loading of [false, true]) {
+			const t = mountHost({ currentPage: 3, loading }, { bind: accept })
+			await t.set({ ...change, currentPage: 2 })
+			await nextTick()
+			// searchValue '1' 只剩 1 與 10，沒有第 2 頁，會退到第 1 頁
+			const expected = 'searchValue' in change ? 1 : 2
+			expect(t.table().currentPaginationNumber).toBe(expected)
+			expect(t.state.currentPage).toBe(expected)
+		}
+	})
+
+	// 沒有綁定時，loading 期間曾經停在原頁
+	it.each(changes.slice(0, 2))('goes back while loading without a binding: %s', async (_, change) => {
+		const w = mount(DataTable, { props: { headers, items: rows(40), rowsPerPage: 2, currentPage: 3, loading: true } })
+		await w.setProps(change)
+		expect((w.vm as unknown as Instance).currentPaginationNumber).toBe(1)
+		expect(w.emitted('update:currentPage')).toEqual([[1]])
+	})
+
+	it('goes back while loading without a binding when the user changes rows per page', async () => {
+		const w = mount(DataTable, { props: { headers, items: rows(40), rowsPerPage: 2, rowsItems: [2, 5], currentPage: 3, loading: true } })
+		const vm = w.vm as unknown as Instance
+		vm.updateRowsPerPageActiveOption(5)
+		await nextTick()
+		expect(vm.currentPaginationNumber).toBe(1)
+	})
+
+	it('goes back without a binding even if the currentPage prop changes too', async () => {
+		const w = mount(DataTable, { props: { headers, items: rows(40), rowsPerPage: 2, currentPage: 3 } })
+		await w.setProps({ searchValue: '1', currentPage: 2 })
+		expect((w.vm as unknown as Instance).currentPaginationNumber).toBe(1)
+	})
+
+	it('goes back when the searched field changes while searching', async () => {
+		const t = mountHost({ currentPage: 2, items: rows(40), searchValue: '1', searchField: 'id' }, { bind: accept })
+		await t.set({ searchField: '' })
+		await nextTick()
+		expect(t.state.currentPage).toBe(1)
+	})
+})
+
+describe('v-model:rows-per-page', () => {
+	it('emits rows per page, then the page, in the same tick', async () => {
+		const t = mountHost({ currentPage: 3 }, { bind: accept })
+		const onChange = vi.fn<() => void>()
+		watch([() => t.state.rowsPerPage, () => t.state.currentPage], onChange)
+		t.table().updateRowsPerPageActiveOption(5)
+		expect(t.log).toEqual([
+			['rowsPerPage', 5],
+			['currentPage', 1],
+		])
+		await nextTick()
+		await nextTick()
+		expect(t.ids()).toEqual([1, 2, 3, 4, 5])
+		expect(t.log).toHaveLength(2)
+		expect(onChange).toHaveBeenCalledOnce()
+	})
+
+	it('emits only what changed', async () => {
+		const t = mountHost({ currentPage: 1 }, { bind: accept })
+		t.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		t.table().updateRowsPerPageActiveOption(5)
+		expect(t.log).toEqual([['rowsPerPage', 5]])
+	})
+
+	it('does not ask for page 1 when the user returns to the current value after a refusal', async () => {
+		const t = mountHost({ currentPage: 3 }, { bind: { rowsPerPage: ignore, currentPage: ignore } })
+		t.table().updateRowsPerPageActiveOption(5)
+		t.table().updateRowsPerPageActiveOption(2)
+		expect(t.log).toEqual([
+			['rowsPerPage', 5],
+			['currentPage', 1],
+			['rowsPerPage', 2],
+		])
+	})
+
+	it('keeps rows and page while the host ignores the event', async () => {
+		const t = mountHost({ currentPage: 3 }, { bind: { rowsPerPage: ignore, currentPage: ignore } })
+		t.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		expect(t.ids()).toEqual([5, 6])
+		expect(t.table().rowsPerPageActiveOption).toBe(2)
+	})
+
+	// 只綁 rowsPerPage：頁碼等筆數真的改變才套用
+	it('keeps an unbound page until the host accepts the rows per page', async () => {
+		const pages: number[] = []
+		const refused = mountHost({ currentPage: 3 }, { bind: { rowsPerPage: ignore } })
+		refused.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		expect(refused.table().currentPaginationNumber).toBe(3)
+
+		const accepted = mountHost({ currentPage: 2, 'onUpdate:currentPage': undefined }, { bind: { rowsPerPage: true } })
+		watch(
+			() => accepted.table().currentPaginationNumber,
+			(page) => pages.push(page),
+			{ flush: 'sync' },
+		)
+		accepted.table().updateRowsPerPageActiveOption(5)
+		expect(accepted.table().currentPaginationNumber).toBe(2)
+		await nextTick()
+		expect(accepted.ids()).toEqual([1, 2, 3, 4, 5])
+		expect(pages).toEqual([1])
+	})
+
+	it('accepts a value stored later without asking for page 1 again', async () => {
+		const t = mountHost({ currentPage: 2, items: rows(20) }, { bind: { rowsPerPage: ignore, currentPage: ignore } })
+		t.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		await t.set({ rowsPerPage: 5 })
+		expect(t.ids()).toEqual([6, 7, 8, 9, 10])
+		expect(t.log).toEqual([
+			['rowsPerPage', 5],
+			['currentPage', 1],
+		])
+	})
+
+	// 換頁後，先前送出的筆數不再算數
+	it.each([
+		['updatePage', (table: Instance) => table.updatePage(3)],
+		['nextPage', (table: Instance) => table.nextPage()],
+		['direct assignment', (table: Instance) => (table.currentPaginationNumber = 3)],
+	])('treats the same value as a change by the host after %s', async (_, changePage) => {
+		const t = mountHost({ currentPage: 2, items: rows(20) }, { bind: { rowsPerPage: ignore, currentPage: true } })
+		t.table().updateRowsPerPageActiveOption(5) // 擋下筆數，頁碼變成 1
+		await nextTick()
+		await t.set({ currentPage: 2 })
+		changePage(t.table())
+		await nextTick()
+		t.log.length = 0
+		await t.set({ rowsPerPage: 5 })
+		await nextTick()
+		expect(t.log).toEqual([['currentPage', 1]])
+		expect(t.ids()).toEqual([1, 2, 3, 4, 5])
+	})
+
+	it('uses the app-wide default, then 25, when the bound value is undefined', async () => {
+		const items = rows(40)
+		const own = mountHost({ items, rowsPerPage: undefined }, { bind: accept })
+		expect(own.ids()).toHaveLength(25)
+		const t = mountHost({ items, rowsPerPage: undefined }, { bind: accept, defaults: { rowsPerPage: 20 } })
+		expect(t.ids()).toHaveLength(20)
+		expect(t.log).toEqual([])
+		await t.set({ rowsPerPage: 5 })
+		expect(t.ids()).toHaveLength(5)
+		await t.set({ rowsPerPage: undefined })
+		expect(t.ids()).toHaveLength(20)
+	})
+
+	it('ignores later changes of the app-wide default', async () => {
+		const defaults = reactive<DataTableDefaults>({ rowsPerPage: 20 })
+		for (const rowsPerPage of [undefined, 5]) {
+			defaults.rowsPerPage = 20
+			const t = mountHost({ items: rows(40), rowsPerPage }, { bind: accept, defaults })
+			const options = [...t.table().rowsPerPageOptions]
+			defaults.rowsPerPage = 10
+			await nextTick()
+			expect(t.ids()).toHaveLength(rowsPerPage ?? 20)
+			expect(t.table().rowsPerPageOptions).toEqual(options)
+		}
+	})
+
+	it.each([0, -1, NaN])('treats %d as omitted, bound or not', async (rowsPerPage) => {
+		for (const bind of [accept, {}]) {
+			const t = mountHost({ items: rows(40), rowsPerPage }, { bind })
+			await nextTick()
+			expect(t.ids()).toHaveLength(25)
+			expect(t.table().rowsPerPageOptions).toEqual([25, 2, 5])
+			expect(t.log).toEqual([])
+		}
+	})
+
+	it('shows every row with Infinity', async () => {
+		expect(mountHost({ items: rows(40), rowsPerPage: Infinity }).ids()).toHaveLength(40)
+		const t = mountHost({ items: rows(40), rowsPerPage: 2, currentPage: 3 }, { bind: accept })
+		await t.set({ rowsPerPage: Infinity, currentPage: 2 })
+		await nextTick()
+		expect(t.ids()).toHaveLength(40)
+	})
+
+	it('ignores an invalid value from a custom selector', async () => {
+		const t = mountHost({}, { bind: accept })
+		t.table().updateRowsPerPageActiveOption(0)
+		await nextTick()
+		expect(t.log).toEqual([])
+		expect(t.ids()).toEqual([1, 2])
+	})
+
+	it('keeps the mounted value and the last value of the host in the selector', async () => {
+		const t = mountHost({ rowsPerPage: 3 }, { bind: accept })
+		expect(t.table().rowsPerPageOptions).toEqual([3, 2, 5])
+		await t.set({ rowsPerPage: 4 })
+		t.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		expect(t.table().rowsPerPageOptions).toEqual([3, 4, 2, 5])
+	})
+
+	it('does not list a value that is not applied without a binding', async () => {
+		const t = mountHost({ rowsPerPage: 2 })
+		await t.set({ rowsPerPage: 3 })
+		expect(t.table().rowsPerPageOptions).toEqual([2, 5])
+		expect(t.ids()).toEqual([1, 2])
+	})
+})
+
+describe('v-model:sort-by and v-model:sort-type', () => {
+	it('sorts both ways: sortBy, sortType, then updateSort', async () => {
+		const t = mountHost({ sortBy: '', sortType: 'desc' }, { bind: accept })
+		await t.clickHeader(1)
+		expect(t.log).toEqual([
+			['sortBy', 'group'],
+			['sortType', 'asc'],
+			['updateSort', { sortBy: 'group', sortType: 'asc' }],
+		])
+		expect(t.ids()).toEqual([9, 10])
+		await t.clickHeader(1)
+		expect(t.log.slice(3)).toEqual([
+			['sortType', 'desc'],
+			['updateSort', { sortBy: 'group', sortType: 'desc' }],
+		])
+		t.log.length = 0
+		await t.set({ sortBy: 'id' })
+		expect(t.ids()).toEqual([10, 9])
+		expect(t.log).toEqual([])
+	})
+
+	it('does not report the direction again after the host changed it', async () => {
+		const t = mountHost({ sortBy: 'id', sortType: 'asc' }, { bind: accept })
+		await t.clickHeader(0)
+		await t.set({ sortType: 'asc' })
+		t.log.length = 0
+		await t.clickHeader(1)
+		expect(t.log.map(([name]) => name)).toEqual(['sortBy', 'updateSort'])
+	})
+
+	it("clears a single sort with '' and keeps the direction", async () => {
+		const t = mountHost({ sortBy: 'id', sortType: 'desc', mustSort: false }, { bind: accept })
+		await t.clickHeader(0)
+		expect(t.log).toEqual([
+			['sortBy', ''],
+			['updateSort', { sortBy: 'id', sortType: null }],
+		])
+		expect(t.ids()).toEqual([1, 2])
+		expect(t.state.sortType).toBe('desc')
+	})
+
+	it('keeps column and direction while the host ignores the events', async () => {
+		for (const bind of [{ sortBy: ignore }, { sortBy: ignore, sortType: ignore }]) {
+			const t = mountHost({ sortBy: 'id', sortType: 'desc' }, { bind })
+			await t.clickHeader(1)
+			expect(t.sorts()).toEqual(['descending', 'none'])
+			expect(t.ids()).toEqual([10, 9])
+			await t.clickHeader(1)
+			expect(t.log.filter(([name]) => name === 'sortBy')).toEqual([
+				['sortBy', 'group'],
+				['sortBy', 'group'],
+			])
+		}
+	})
+
+	it('still toggles the current column after the host refused another one', async () => {
+		const t = mountHost({ sortBy: 'id', sortType: 'desc' }, { bind: { sortBy: ignore } })
+		await t.clickHeader(1)
+		await t.clickHeader(0)
+		expect(t.sorts()).toEqual(['ascending', 'none'])
+	})
+
+	it('keeps the clicked direction when only sortBy is stored back', async () => {
+		const t = mountHost({ sortBy: '', sortType: 'desc' }, { bind: { sortBy: true } })
+		await t.clickHeader(0)
+		await nextTick()
+		expect(t.sorts()).toEqual(['ascending', 'none'])
+	})
+
+	it('keeps the clicked direction when sortBy is stored later', async () => {
+		const t = mountHost({ sortBy: '', sortType: 'desc' }, { bind: { sortBy: ignore } })
+		await t.clickHeader(0)
+		await nextTick()
+		await t.set({ sortBy: 'id' })
+		expect(t.sorts()).toEqual(['ascending', 'none'])
+	})
+
+	it('returns to the sortType prop when the host changes only sortBy, and reports it', async () => {
+		const w = mount(DataTable, {
+			props: {
+				headers,
+				items: rows(10),
+				sortBy: 'id',
+				sortType: 'asc' as const,
+				'onUpdate:sortBy': (v: unknown) => w.setProps({ sortBy: v as string } as never),
+			},
+		})
+		await w.findAll('.vdt-thead-th')[0]!.trigger('click')
+		await nextTick()
+		expect(w.findAll('.vdt-thead-th')[0]!.attributes('aria-sort')).toBe('descending')
+		await w.setProps({ sortBy: 'group' })
+		expect(w.findAll('.vdt-thead-th')[1]!.attributes('aria-sort')).toBe('ascending')
+		expect(w.emitted('update:sortType')).toEqual([['desc'], ['asc']])
+		await w.setProps({ sortBy: 'id' })
+		await w.setProps({ sortBy: 'group' })
+		expect(w.emitted('update:sortType')).toHaveLength(2)
+		// 之後只改 sortType prop 沒有作用：沒有綁定的只當初始值
+		await w.setProps({ sortType: 'desc' })
+		expect(w.findAll('.vdt-thead-th')[1]!.attributes('aria-sort')).toBe('ascending')
+	})
+
+	it('sorts by several columns with arrays only', async () => {
+		const t = mountHost({ sortBy: '', sortType: 'asc', multiSort: true, mustSort: false }, { bind: accept })
+		await t.clickHeader(1)
+		await t.clickHeader(0)
+		await t.clickHeader(0)
+		expect(t.state).toMatchObject({ sortBy: ['group', 'id'], sortType: ['asc', 'desc'] })
+		expect(t.ids()).toEqual([10, 9])
+		await t.clickHeader(0)
+		await t.clickHeader(1)
+		await t.clickHeader(1)
+		expect(t.state).toMatchObject({ sortBy: [], sortType: [] })
+		expect(t.log.filter(([name, value]) => name !== 'updateSort' && !Array.isArray(value))).toEqual([])
+	})
+
+	it.each([true, false])('applies one direction to every column and fills the missing ones, bound: %s', (bound) => {
+		const sorts = (sortBy: unknown, sortType?: unknown) => mountHost({ sortBy, sortType, multiSort: true }, { bind: bound ? accept : {} }).sorts()
+		expect(sorts(['group', 'id'], 'desc')).toEqual(['descending', 'descending'])
+		expect(sorts(['group', 'id'], ['desc'])).toEqual(['ascending', 'descending'])
+		expect(sorts(['group'])).toEqual(['none', 'ascending'])
+		expect(sorts('group')).toEqual(['none', 'ascending'])
+	})
+
+	it('adds to a sort given as a string', async () => {
+		const t = mountHost({ sortBy: 'group', multiSort: true })
+		await t.clickHeader(0)
+		expect(t.sorts()).toEqual(['ascending', 'ascending'])
+	})
+
+	it('does not reset the sort when the template passes a new array with the same content', async () => {
+		const t = mountHost({ sortBy: ['id'], sortType: ['asc'], multiSort: true }, { bind: { sortBy: true } })
+		await t.clickHeader(0)
+		await t.set({ sortBy: ['id'], borderCell: true })
+		expect(t.sorts()).toEqual(['descending', 'none'])
+	})
+
+	it('follows a bound array changed in place, and does not share its own arrays', async () => {
+		const t = mountHost({ sortBy: ['group'], sortType: ['asc'], multiSort: true }, { bind: accept })
+		;(t.state.sortBy as string[]).push('id')
+		;(t.state.sortType as string[]).push('desc')
+		await nextTick()
+		expect(t.sorts()).toEqual(['descending', 'ascending'])
+
+		const listened: string[][] = []
+		const w = mount(DataTable, {
+			props: { headers, items: rows(10), multiSort: true, 'onUpdate:sortBy': (v: unknown) => listened.push(v as string[]) },
+		})
+		await w.findAll('.vdt-thead-th')[0]!.trigger('click')
+		listened[0]!.push('group')
+		// 切換 multiSort 會重新整理排序狀態
+		await w.setProps({ multiSort: false })
+		await w.setProps({ multiSort: true })
+		expect(w.findAll('.vdt-thead-th').map((th) => th.attributes('aria-sort'))).toEqual(['ascending', 'none'])
+	})
+
+	// 3.x 的既有寫法：以 updateSort 存回單一欄位，不能蓋掉多欄排序
+	it('ignores sortBy stored by @update-sort without a binding', async () => {
+		const sortBy = ref<string>()
+		const w = mount(
+			defineComponent({
+				setup: () => () =>
+					h(DataTable as never, {
+						headers,
+						items: rows(10),
+						multiSort: true,
+						sortBy: sortBy.value,
+						onUpdateSort: (e: { sortBy: string }) => (sortBy.value = e.sortBy),
+					}),
+			}),
+		)
+		await w.findAll('.vdt-thead-th')[1]!.trigger('click')
+		await w.findAll('.vdt-thead-th')[0]!.trigger('click')
+		expect(w.findAll('.vdt-thead-th').map((th) => th.attributes('aria-sort'))).toEqual(['ascending', 'ascending'])
+	})
+})
+
+describe('assigning the instance members', () => {
+	it('works without a binding, also while loading', async () => {
+		const w = mount(DataTable, { props: { headers, items: rows(10), rowsPerPage: 2, rowsItems: [2, 3], loading: true } })
+		const vm = w.vm as unknown as Instance
+		vm.currentPaginationNumber = 3
+		await nextTick()
+		expect(w.get('.vdt-tbody-td').text()).toBe('5')
+		vm.rowsPerPageActiveOption = 3
+		vm.currentPaginationNumber = 2
+		await nextTick()
+		expect(w.findAll('.vdt-tbody-tr')).toHaveLength(3)
+		expect(w.get('.vdt-tbody-td').text()).toBe('4')
+		expect(w.emitted('update:rowsPerPage')).toEqual([[3]])
+		expect(w.emitted('update:currentPage')).toEqual([[3], [1], [2]])
+	})
+
+	it('asks the host with a binding', async () => {
+		const t = mountHost({ currentPage: 1 }, { bind: accept })
+		t.table().currentPaginationNumber = 3
+		expect(t.table().currentPaginationNumber).toBe(1)
+		await nextTick()
+		expect(t.ids()).toEqual([5, 6])
+		t.table().rowsPerPageActiveOption = 5
+		t.table().currentPaginationNumber = 2
+		await nextTick()
+		expect(t.state).toMatchObject({ rowsPerPage: 5, currentPage: 2 })
+		expect(t.ids()).toEqual([6, 7, 8, 9, 10])
+	})
+
+	it('keeps the server-side behavior', async () => {
+		const w = mount(DataTable, {
+			props: { headers, items: rows(2), serverItemsLength: 10, serverOptions: { page: 1, rowsPerPage: 2 }, rowsItems: [2, 5] },
+		})
+		const vm = w.vm as unknown as Instance
+		vm.currentPaginationNumber = 3
+		await nextTick()
+		expect(vm.currentPaginationNumber).toBe(3)
+		expect(w.emitted('update:serverOptions')).toBeUndefined()
+		vm.rowsPerPageActiveOption = 5
+		await nextTick()
+		expect(w.emitted('update:serverOptions')).toEqual([[{ page: 1, rowsPerPage: 5, sortBy: null, sortType: null }]])
+	})
+})
+
+describe('server-side mode', () => {
+	it('ignores the four props and does not emit their events', async () => {
+		const initial = { currentPage: 0, rowsPerPage: 7, sortBy: 'id', sortType: 'desc' }
+		const serverOptions = { page: 2, rowsPerPage: 2 }
+		const t = mountHost({ ...initial, items: rows(2), serverItemsLength: 10, serverOptions }, { bind: accept })
+		await t.set({ currentPage: 3, rowsPerPage: 5, sortBy: 'group', sortType: 'asc', searchValue: 'x' })
+		expect(t.sorts()).toEqual(['none', 'none'])
+		expect(t.table().currentPaginationNumber).toBe(2)
+		expect(t.table().rowsPerPageActiveOption).toBe(2)
+		expect(t.table().rowsPerPageOptions).toEqual([2, 5])
+		await t.clickHeader(0)
+		t.table().nextPage()
+		t.table().updateRowsPerPageActiveOption(5)
+		await nextTick()
+		expect(t.log).toEqual([])
+	})
+})
+
+describe('SSR', () => {
+	it('renders the corrected page and rows without emitting', async () => {
+		const onEvent = vi.fn<() => void>()
+		const listeners = Object.fromEntries(MODELS.map((name) => [`onUpdate:${name}`, onEvent]))
+		const props = { headers, items: rows(10), rowsPerPage: 2, currentPage: 9, sortBy: 'id', sortType: 'desc' }
+		const app = createSSRApp(defineComponent({ render: () => h(DataTable as never, { ...props, ...listeners }) }))
+		const html = await renderToString(app)
+		const body = document.createElement('div')
+		body.innerHTML = html
+		expect([...body.querySelectorAll('.vdt-tbody-tr')].map((tr) => tr.querySelector('td')!.textContent!.trim())).toEqual(['2', '1'])
+		expect(onEvent).not.toHaveBeenCalled()
+	})
+
+	it('hydrates without a mismatch, then notifies', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const page = ref(9)
+		const create = () =>
+			createSSRApp(
+				defineComponent({
+					render: () =>
+						h(DataTable as never, {
+							headers,
+							items: rows(10),
+							rowsPerPage: 2,
+							currentPage: page.value,
+							'onUpdate:currentPage': (v: number) => (page.value = v),
+						}),
+				}),
+			)
+		const el = document.createElement('div')
+		el.innerHTML = await renderToString(create())
+		expect(page.value).toBe(9)
+		const app = create()
+		app.mount(el)
+		expect(page.value).toBe(5)
+		await nextTick()
+		expect(el.querySelector('.vdt-tbody-td')!.textContent!.trim()).toBe('9')
+		expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+		app.unmount()
+		vi.restoreAllMocks()
+	})
+})

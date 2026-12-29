@@ -1,7 +1,9 @@
-import { ref, type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
+import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
 
 import type { ServerOptionsComputed, HeaderForRender, ClientSortOptions, DataTableEmitFn } from '../types/internal'
 import type { Header, SortType } from '../types/public'
+import useClientSort from './useClientSort'
+import type { IsBound } from './useIsBound'
 
 export interface UseHeadersOptions {
 	showIndexSymbol: Ref<string>
@@ -12,6 +14,7 @@ export interface UseHeadersOptions {
 	fixedIndex: Ref<boolean>
 	headers: Ref<Header[]>
 	ifHasExpandSlot: ComputedRef<boolean>
+	isBound: IsBound
 	indexColumnWidth: Ref<number>
 	isMultipleSelectable: ComputedRef<boolean>
 	isServerSideMode: ComputedRef<boolean>
@@ -36,6 +39,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 		fixedIndex,
 		headers,
 		ifHasExpandSlot,
+		isBound,
 		indexColumnWidth,
 		isMultipleSelectable,
 		isServerSideMode,
@@ -60,8 +64,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 		}
 	})
 
-	// 生成客戶端排序選項
-	const clientSortOptions = ref<ClientSortOptions | null>(initializeClientSortOptions(sortBy.value, sortType.value, multiSort.value))
+	const { clientSortOptions, updateClientSort } = useClientSort({ isBound, isServerSideMode, sortBy, sortType, multiSort, emits })
 
 	// 處理排序狀態
 	const { determineHeaderSortState } = useSortState(isServerSideMode, serverOptionsComputed, multiSort, clientSortOptions)
@@ -123,12 +126,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 			return
 		}
 
-		const newClientSortOptions = multiSort.value
-			? handleMultiSort(newSortBy, newSortType, clientSortOptions.value)
-			: handleSingleSort(newSortBy, newSortType)
-
-		clientSortOptions.value = newClientSortOptions
-
+		updateClientSort(newSortBy, newSortType)
 		emits('updateSort', { sortType: newSortType, sortBy: newSortBy })
 	}
 
@@ -153,63 +151,6 @@ export default function useHeaders(options: UseHeadersOptions) {
 		isMultiSorting,
 		getMultiSortNumber,
 	}
-}
-
-// 初始化客戶端排序選項
-function initializeClientSortOptions(sortBy: string | string[], sortType: SortType | SortType[], isMultiSort: boolean): ClientSortOptions | null {
-	if (isMultiSort && Array.isArray(sortBy) && Array.isArray(sortType)) {
-		return {
-			sortBy,
-			sortDesc: sortType.map((type) => type === 'desc'),
-		}
-	}
-
-	if (typeof sortBy === 'string' && sortBy !== '') {
-		return {
-			sortBy,
-			sortDesc: sortType === 'desc',
-		}
-	}
-
-	return null
-}
-
-// 處理多重排序
-const handleMultiSort = (newSortBy: string, newSortType: SortType | null, currentOptions: ClientSortOptions | null): ClientSortOptions | null => {
-	if (!currentOptions?.sortBy || !Array.isArray(currentOptions.sortBy) || !Array.isArray(currentOptions.sortDesc)) {
-		return newSortType === null
-			? null
-			: {
-					sortBy: [newSortBy],
-					sortDesc: [newSortType === 'desc'],
-				}
-	}
-
-	const index = currentOptions.sortBy.indexOf(newSortBy)
-	const newSortBy_ = [...currentOptions.sortBy]
-	const newSortDesc = [...currentOptions.sortDesc]
-
-	if (index === -1 && newSortType !== null) {
-		newSortBy_.push(newSortBy)
-		newSortDesc.push(newSortType === 'desc')
-	} else if (newSortType === null) {
-		newSortBy_.splice(index, 1)
-		newSortDesc.splice(index, 1)
-	} else {
-		newSortDesc[index] = newSortType === 'desc'
-	}
-
-	return { sortBy: newSortBy_, sortDesc: newSortDesc }
-}
-
-// 處理單一排序
-const handleSingleSort = (newSortBy: string, newSortType: SortType | null): ClientSortOptions | null => {
-	return newSortType === null
-		? null
-		: {
-				sortBy: newSortBy,
-				sortDesc: newSortType === 'desc',
-			}
 }
 
 function useSortState(

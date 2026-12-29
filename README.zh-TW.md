@@ -78,6 +78,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 | --- | --- |
 | 排序 | header 設 `sortable: true`；多欄排序用 `multi-sort` |
 | 分頁 | 內建；`rows-per-page`、`rows-items`、頁尾 slot |
+| 控制頁碼與排序 | `v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type` |
 | 搜尋／篩選 | `search-value`、`search-field`、`filter-options` + `createFilter` |
 | 選取 | `v-model:items-selected`、`disabled-rows`、`click-row-to-select` |
 | 展開列 | `#expand` slot、`click-row-to-expand`、`expand-column` |

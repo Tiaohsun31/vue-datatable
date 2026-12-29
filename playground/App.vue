@@ -45,6 +45,33 @@
                 class="border rounded px-2 py-1 text-sm text-black" />
         </div>
 
+        <!-- 分頁與排序的 v-model：表格與外部控制項雙向同步 -->
+        <section class="space-y-3 p-4 rounded-lg" :class="dark ? 'bg-neutral-800 text-white' : 'bg-white text-neutral-800'">
+            <h2 class="font-bold">分頁與排序的 v-model（4.0.0）</h2>
+            <div id="model-controls" class="flex flex-wrap items-center gap-4 text-sm">
+                <label>頁碼 <input v-model.number="page" type="number" class="w-16 rounded border bg-white px-1 text-black" /></label>
+                <label>每頁筆數 <input v-model.number="size" type="number" class="w-16 rounded border bg-white px-1 text-black" /></label>
+                <label>排序欄位
+                    <select v-model="sortBy" class="rounded border bg-white px-1 text-black">
+                        <option value="">（無）</option>
+                        <option v-for="field in ['name', 'gender', 'age', 'city']" :key="field">{{ field }}</option>
+                    </select>
+                </label>
+                <label>方向
+                    <select v-model="sortType" class="rounded border bg-white px-1 text-black">
+                        <option>asc</option>
+                        <option>desc</option>
+                    </select>
+                </label>
+                <label><input v-model="modelLoading" type="checkbox" /> loading</label>
+                <label>搜尋 <input v-model="modelSearch" class="w-24 rounded border bg-white px-1 text-black" /></label>
+                <span data-testid="model-state">{{ { page, size, sortBy, sortType } }}</span>
+            </div>
+            <DataTable :headers="headers" :items="items" :theme="theme" :mode="dark ? 'dark' : 'light'" :locale="locale"
+                item-key="email" :rows-items="[2, 5]" :must-sort="false" :loading="modelLoading" :search-value="modelSearch"
+                v-model:current-page="page" v-model:rows-per-page="size" v-model:sort-by="sortBy" v-model:sort-type="sortType" />
+        </section>
+
         <!-- 水平溢出 / 可及性示範：固定高度 flex 版面 + 窄容器 + 左 checkbox 固定 + 右操作欄固定 -->
         <section class="space-y-3 p-4 rounded-lg" :class="dark ? 'bg-neutral-800 text-white' : 'bg-white text-neutral-800'">
             <h2 class="font-bold">水平溢出偵測（3.1.0）</h2>
@@ -82,7 +109,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import DataTable, { type Header, type Item } from '../src/index'
+import DataTable, { type Header, type Item, type SortType } from '../src/index'
 
 const theme = ref('indigo')
 const locale = ref<'en' | 'zh-TW' | 'zh-CN'>('en')
@@ -91,6 +118,13 @@ const borderCell = ref(false)
 const multiSort = ref(false)
 const search = ref('')
 const selected = ref<Item[]>([])
+
+const page = ref(2)
+const size = ref(3)
+const sortBy = ref('')
+const sortType = ref<SortType>('asc')
+const modelLoading = ref(false)
+const modelSearch = ref('')
 
 const headers: Header[] = [
     { text: 'Name', value: 'name', sortable: true, fixed: true, width: 160 },

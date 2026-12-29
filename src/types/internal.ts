@@ -45,6 +45,14 @@ export type DataTableEmits<T extends Item = Item> = {
 	expandRow: [index: number, item: T]
 	/** The sort changed (client-side mode only; server-side mode emits `update:serverOptions`). */
 	updateSort: [arg: UpdateSortArgument]
+	/** Client-side mode: the page changed or an invalid page was corrected (`v-model:current-page`). */
+	'update:currentPage': [page: number]
+	/** Client-side mode: the user picked another number of rows per page (`v-model:rows-per-page`). */
+	'update:rowsPerPage': [rowsPerPage: number]
+	/** Client-side mode: the sorted field changed (`v-model:sort-by`). `''` = sort cleared; always an array when `multiSort`. */
+	'update:sortBy': [sortBy: string | string[]]
+	/** Client-side mode: the sort direction changed (`v-model:sort-type`). Always an array when `multiSort`. */
+	'update:sortType': [sortType: SortType | SortType[]]
 	/** Selection changed (`v-model:items-selected`). */
 	'update:itemsSelected': [items: T[]]
 	/** Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed; fetch new data. Not emitted on mount. */

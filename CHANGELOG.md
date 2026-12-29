@@ -1,5 +1,30 @@
 # Changelog
 
+## [4.0.0] - 未發布
+
+**升級前請確認**（沒有使用 `v-model` 綁定時也會改變的行為）：
+
+- 使用 `multiSort` 而 `sortBy`、`sortType` 沒有都給陣列時，現在會套用排序：
+  - `:sort-by="['age']"` 沒給 `sortType` 時，先前完全不排序，現在以升冪排序。單一方向套用到每一欄，陣列中缺少的方向當成升冪。
+  - `sort-by="age"`（字串）時，先前點其他欄會取代它，現在會追加成多欄排序。
+- `rowsPerPage` 是 0、負數或 `NaN` 時當成沒傳，使用全域預設值或 25；先前 0 與 `NaN` 顯示空白，負數會少幾列。`Infinity` 仍可顯示全部列。使用者操作或實例方法給的無效筆數會被忽略。
+- `currentPage` 小於 1、`NaN` 或不是整數時顯示第 1 頁，先前顯示空白或從一頁的中間開始。
+- `rowsPerPage` 的全域預設值或沒有綁定的 prop 在掛載後改變時，筆數選單不再多出新的數字；筆數本身原本就不會變。
+- 同時直接指定實例的 `rowsPerPageActiveOption` 與 `currentPaginationNumber` 時，會保留指定的頁碼，先前會回到第 1 頁。
+
+### Features
+
+- **頁碼、每頁筆數與排序可以用 `v-model` 控制**：`v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type`，適合把狀態存進網址或從外部重設。只適用於 client 模式，server 模式仍使用 `serverOptions`。
+  - 同時傳 prop 並接上對應的 `update:` 事件才算綁定，四個各自判斷。只傳 prop 時與先前相同，只當初始值。
+  - 以使用端的值為準：收到事件不更新值，就可以擋下或改寫這次操作。
+  - 搜尋、篩選或改每頁筆數時回到第 1 頁並通知；同一次更新也改了 `currentPage` 時，以使用端給的為準。頁碼不存在時會修正並通知。
+  - 新增事件 `update:currentPage`、`update:rowsPerPage`、`update:sortBy`、`update:sortType`，沒有綁定時也會送出，可以只監聽。
+  - 完整規則見 [reference.md](docs/api/reference.md#controlling-page-and-sort)。
+
+### Bug Fixes
+
+- **`loading` 期間搜尋、篩選或改每頁筆數不會回到第 1 頁**：現在 `loading` 只擋使用者換頁。
+
 ## [3.3.1] - 2026-12-29
 
 ### Bug Fixes

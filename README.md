@@ -78,6 +78,7 @@ function edit(id: number) { /* open your editor */ }
 | --- | --- |
 | Sort | `sortable: true` on a header; `multi-sort` for several columns |
 | Paginate | built in; `rows-per-page`, `rows-items`, footer slots |
+| Control page and sort | `v-model:current-page`, `v-model:rows-per-page`, `v-model:sort-by`, `v-model:sort-type` |
 | Search / filter | `search-value`, `search-field`, `filter-options` + `createFilter` |
 | Select rows | `v-model:items-selected`, `disabled-rows`, `click-row-to-select` |
 | Expand rows | `#expand` slot, `click-row-to-expand`, `expand-column` |

@@ -30,6 +30,9 @@ type BuiltIn = ReturnType<typeof createBuiltIn>
 /** 內建值是 undefined 的（theme、mode）解析後仍可能沒有值 */
 type Setting<K extends SettingKey> = BuiltIn[K] extends undefined ? DataTableDefaults[K] : NonNullable<DataTableDefaults[K]>
 
+/** 每頁筆數常來自網址：0、負數與 NaN 當成沒傳。Infinity 有效，用來顯示全部列 */
+export const isValidRowsPerPage = (value: unknown): boolean => Number(value) > 0
+
 /** 略過值為 undefined 的 key：`{ emptyMessage: 條件 ? '…' : undefined }` 不應該把文字變成空白 */
 const omitUndefined = (overrides: Partial<DataTableLocale> | null | undefined): Partial<DataTableLocale> =>
 	Object.fromEntries(Object.entries(overrides ?? {}).filter(([, value]) => value !== undefined))
@@ -44,6 +47,10 @@ export default function useDefaults(props: DataTableDefaults) {
 	const setting = <K extends SettingKey>(key: K): ComputedRef<Setting<K>> =>
 		// 只有 undefined 才往下找。不用 ??：null 不是「沒傳」，沿用 3.2 的行為（布林 prop 傳 null 等於 false）
 		computed(() => [props[key], defaults?.[key], builtIn[key]].find((value) => value !== undefined) as Setting<K>)
+
+	// 全域值只在掛載時讀一次；之後改變不影響已掛載的表格
+	const defaultRowsPerPage = defaults?.rowsPerPage
+	const rowsPerPage = computed(() => Number([props.rowsPerPage, defaultRowsPerPage].find(isValidRowsPerPage) ?? builtIn.rowsPerPage))
 
 	const locale = setting('locale')
 
@@ -68,7 +75,7 @@ export default function useDefaults(props: DataTableDefaults) {
 		borderCell: setting('borderCell'),
 		fixedHeader: setting('fixedHeader'),
 		showScrollHint: setting('showScrollHint'),
-		rowsPerPage: setting('rowsPerPage'),
+		rowsPerPage,
 		rowsItems: setting('rowsItems'),
 		localeMessages,
 	}

@@ -1,0 +1,136 @@
+import { ref, type Ref, computed, watch } from 'vue'
+
+import type { ClientSortOptions, DataTableEmitFn } from '../types/internal'
+import type { SortType } from '../types/public'
+import { createSentValue } from '../utils/sentValue'
+import type { IsBound } from './useIsBound'
+
+export interface UseClientSortOptions {
+	isBound: IsBound
+	isServerSideMode: Ref<boolean>
+	sortBy: Ref<string | string[]>
+	sortType: Ref<SortType | SortType[]>
+	multiSort: Ref<boolean>
+	emits: DataTableEmitFn
+}
+
+type SortBy = string | string[]
+type SortTypes = SortType | SortType[]
+interface Sort {
+	by: SortBy
+	type: SortTypes
+}
+
+/** 以內容比較：模板寫 :sort-by="['a']" 時，每次重繪都會傳入新陣列 */
+const toKey = (value: unknown): string => JSON.stringify(value) ?? ''
+const isSame = (a: unknown, b: unknown): boolean => toKey(a) === toKey(b)
+
+/** 陣列一律複製：不改動使用端的陣列，使用端改動事件送出的陣列也不影響表格 */
+const copy = <V extends SortBy | SortTypes>(value: V): V => (Array.isArray(value) ? ([...value] as V) : value)
+
+const toDirection = (type: unknown): SortType => (type === 'desc' ? 'desc' : 'asc')
+
+/** 整理成目前模式的格式：多欄一律是陣列，單一方向套用到每一欄，缺少的當成升冪；單欄一律是字串 */
+const normalize = ({ by, type }: Sort, isMultiSort: boolean): Sort => {
+	if (!isMultiSort) return { by: typeof by === 'string' ? by : '', type: toDirection(type) }
+	const columns = [by]
+		.flat()
+		.map((column, index) => ({ column, type: toDirection(Array.isArray(type) ? type[index] : type) }))
+		.filter(({ column }) => column)
+	return { by: columns.map(({ column }) => column), type: columns.map((item) => item.type) }
+}
+
+/** client 模式的排序狀態（見 docs/plans/v4-api.md 的 [D2]） */
+export default function useClientSort(options: UseClientSortOptions) {
+	const { isBound, isServerSideMode, sortBy, sortType, multiSort, emits } = options
+
+	const currentBy = ref<SortBy>(copy(sortBy.value))
+	// undefined：跟著 sortType prop，只在使用端改了 sortBy、還沒更新完的期間
+	const currentType = ref<SortTypes | undefined>(copy(sortType.value))
+	const sort = computed(() => normalize({ by: currentBy.value, type: currentType.value ?? sortType.value }, multiSort.value))
+
+	const sentBy = createSentValue<SortBy>(isSame)
+	const sentType = createSentValue<SortTypes>(isSame)
+	// 只綁 sortBy 時，等使用端存回欄位才套用的方向；擋下時方向才會維持原狀
+	let pendingType: SortTypes = 'asc'
+
+	const clientSortOptions = computed((): ClientSortOptions | null => {
+		const { by, type } = sort.value
+		if (by.length === 0) return null
+		return { sortBy: by, sortDesc: Array.isArray(type) ? type.map((item) => item === 'desc') : type === 'desc' }
+	})
+
+	// 綁定時跟著 prop。用 sync：同一次更新的其他 watch 執行前就要是新值
+	const typeBeforeReset = ref<SortTypes>()
+	watch(
+		() => toKey(sortBy.value),
+		() => {
+			if (isServerSideMode.value || !isBound('sortBy')) return
+			const previousType = sort.value.type
+			const isStored = sentBy.take(sortBy.value)
+			currentBy.value = copy(sortBy.value)
+			if (isBound('sortType')) return
+			if (isStored) {
+				currentType.value = pendingType
+			} else {
+				// 使用端改了欄位：回到 sortType prop 的方向，不沿用使用者之前點的，結果才固定
+				currentType.value = undefined
+				typeBeforeReset.value ??= previousType
+			}
+		},
+		{ flush: 'sync' },
+	)
+	watch(
+		() => toKey(sortType.value),
+		() => {
+			if (isServerSideMode.value || !isBound('sortType')) return
+			sentType.clear()
+			currentType.value = copy(sortType.value)
+		},
+		{ flush: 'sync' },
+	)
+	// 所有 prop 都更新後才固定方向：同一次更新可能也改了 sortType
+	watch(typeBeforeReset, (previousType) => {
+		if (previousType === undefined) return
+		typeBeforeReset.value = undefined
+		currentType.value ??= copy(sortType.value)
+		if (!isSame(sort.value.type, previousType)) emits('update:sortType', copy(sort.value.type))
+	})
+
+	const getNextSort = (column: string, type: SortType | null): Sort => {
+		const current = sort.value
+		// 清除單欄排序時方向不變
+		if (!Array.isArray(current.by) || !Array.isArray(current.type)) return { by: type ? column : '', type: type ?? current.type }
+
+		const others = current.by.map((by, index) => ({ by, type: current.type[index] as SortType }))
+		const index = current.by.indexOf(column)
+		if (type === null) others.splice(index, 1)
+		else if (index === -1) others.push({ by: column, type })
+		else others[index] = { by: column, type }
+		return { by: others.map((item) => item.by), type: others.map((item) => item.type) }
+	}
+
+	/** 使用者點表頭；type 是 null 表示清除這一欄。綁定的只送出事件，等使用端更新 */
+	const updateClientSort = (column: string, type: SortType | null) => {
+		const next = getNextSort(column, type)
+		const isByBound = isBound('sortBy')
+		const isWaitingForBy = isByBound && !isSame(next.by, sort.value.by)
+		const isByChanged = sentBy.isChange(next.by, sort.value.by)
+		const isTypeChanged = sentType.isChange(next.type, sort.value.type)
+
+		if (isBound('sortType')) {
+			if (isTypeChanged) sentType.record(next.type)
+		} else if (isWaitingForBy) {
+			pendingType = next.type
+		} else {
+			currentType.value = next.type
+		}
+		if (!isByBound) currentBy.value = next.by
+		else if (isByChanged) sentBy.record(next.by)
+
+		if (isByChanged) emits('update:sortBy', copy(next.by))
+		if (isTypeChanged) emits('update:sortType', copy(next.type))
+	}
+
+	return { clientSortOptions, updateClientSort }
+}

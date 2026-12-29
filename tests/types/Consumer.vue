@@ -18,6 +18,31 @@
 		<template #footer-content="{ selectedItems }">{{ selectedItems[0]?.name }}</template>
 	</DataTable>
 
+	<!-- 分頁與排序的 v-model：單欄與多欄的 ref 都能直接綁定 -->
+	<DataTable
+		:headers="headers"
+		:items="users"
+		v-model:current-page="page"
+		v-model:rows-per-page="size"
+		v-model:sort-by="field"
+		v-model:sort-type="direction"
+		@update:current-page="(value) => value.toFixed()"
+		@update:rows-per-page="(value) => value.toFixed()" />
+	<DataTable :headers="headers" :items="users" multi-sort v-model:sort-by="fields" v-model:sort-type="directions" />
+	<DataTable :headers="headers" :items="users" v-model:rows-per-page="optionalSize" />
+	<!-- 自行處理事件時型別與 prop 相同，不會是 null 或 undefined；單欄要先排除陣列 -->
+	<DataTable
+		:headers="headers"
+		:items="users"
+		:sort-by="field"
+		:sort-type="direction"
+		@update:sort-by="(value) => typeof value === 'string' && (field = value)"
+		@update:sort-type="(value) => typeof value === 'string' && (direction = value)" />
+	<!-- @vue-expect-error 頁碼必須是數字 -->
+	<DataTable :headers="headers" :items="users" v-model:current-page="field" />
+	<!-- @vue-expect-error 可能是陣列 -->
+	<DataTable :headers="headers" :items="users" @update:sort-by="(value) => (field = value)" />
+
 	<!-- @vue-expect-error 事件 payload 沒有這個欄位 -->
 	<DataTable :headers="headers" :items="users" @select-row="(user) => user.missing" />
 	<!-- @vue-expect-error 函式 prop 的列型別由 items 推導 -->
@@ -39,7 +64,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import DataTable, { type Header } from '../../src/index'
+import DataTable, { type Header, type SortType } from '../../src/index'
 
 interface User {
 	id: number
@@ -49,5 +74,12 @@ interface User {
 const headers: Header[] = [{ text: 'Name', value: 'name' }]
 const users = ref<User[]>([])
 const selected = ref<User[]>([])
+const page = ref(1)
+const size = ref(25)
+const optionalSize = ref<number>()
+const field = ref('')
+const direction = ref<SortType>('asc')
+const fields = ref<string[]>([])
+const directions = ref<SortType[]>([])
 const table = ref<InstanceType<typeof DataTable>>()
 </script>

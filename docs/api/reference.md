@@ -237,7 +237,7 @@ What the table does in server-side mode (it never fetches; it only changes `serv
 Also in server-side mode:
 
 - A `serverOptions.rowsPerPage` missing from `rowsItems` is added to the selector, as in client-side mode, and stays available after the user picks another size (since 3.3.1; list it in `rowsItems` yourself on older versions).
-- `searchValue`, `searchField`, `filterOptions`, `currentPage` and `rowsPerPage` are ignored: send search and filters to your API, and set the initial page and size in `serverOptions`.
+- `searchValue`, `searchField`, `filterOptions`, `currentPage`, `rowsPerPage`, `sortBy` and `sortType` are ignored, also with `v-model`, and their `update:` events are not emitted: send search and filters to your API, and set the page, size and sort in `serverOptions`.
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does). If you keep rows from other pages selected, note that the header checkbox **replaces** the whole selection: checking it leaves only the current page's rows, unchecking it empties the selection.
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
 - `updateSort` is not emitted; watch `serverOptions`.
@@ -298,8 +298,8 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults). "Mount o
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `currentPage` | `number` | `1` | Mount only. Use the instance's `updatePage()` to change pages later. When the page no longer exists (fewer rows), the table goes to the last page; it keeps the page while `items` is empty. |
-| `rowsPerPage` | `number` | `25` | Mount only. Client-side: added to `rowsItems` if missing. Server-side: ignored, use `serverOptions.rowsPerPage`. |
+| `currentPage` | `number` | `1` | 1-based. `v-model:current-page`, see [below](#controlling-page-and-sort). When the page does not exist (fewer rows), the table goes to the last page; below 1, `NaN` or a fraction means page 1. It keeps the page while `items` is empty. |
+| `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | Rows are still paged: see [Pitfalls](#pitfalls). |
@@ -310,8 +310,8 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults). "Mount o
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `sortBy` | `string \| string[]` | `''` | Mount only. Initial sort field; an array when `multiSort`. |
-| `sortType` | `'asc' \| 'desc' \| SortType[]` | `'asc'` | Mount only. |
+| `sortBy` | `string \| string[]` | `''` | Sorted field; an array when `multiSort`. `v-model:sort-by`, see [below](#controlling-page-and-sort). |
+| `sortType` | `'asc' \| 'desc' \| SortType[]` | `'asc'` | `v-model:sort-type`. With `multiSort`, a single value applies to every column, and missing directions are `'asc'`. |
 | `multiSort` | `boolean` | `false` | Sort by several columns; set `sortBy` / `sortType` to arrays (`[]` for none). |
 | `mustSort` | `boolean` | `true` | `true`: a sorted column toggles asc ↔ desc and never returns to unsorted. `false`: none → asc → desc → none. |
 
@@ -320,6 +320,48 @@ missing (`null` / `undefined`) values are treated as `''`. Strings are therefore
 code, not by language (Chinese names are not in stroke or zhuyin order); for language-aware order,
 sort on the server or pass `items` already sorted with `Intl.Collator` and leave the column unsortable.
 Sort a formatted column by keeping a raw field in `value` and formatting in the slot.
+
+### Controlling page and sort
+
+Since 4.0, client-side mode only. `currentPage`, `rowsPerPage`, `sortBy` and `sortType` each work with `v-model`;
+bind any of them (server-side mode uses `serverOptions` instead):
+
+```vue
+<script setup lang="ts">
+const page = ref(1)
+const size = ref(25)
+const sortBy = ref('') // '' = not sorted; ref<string[]>([]) with multi-sort
+const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
+</script>
+
+<template>
+  <DataTable
+    :headers="headers" :items="users" item-key="id"
+    v-model:current-page="page" v-model:rows-per-page="size"
+    v-model:sort-by="sortBy" v-model:sort-type="sortType"
+  />
+</template>
+```
+
+- **Bound = the prop and its `update:` listener are both present** (that is what `v-model` does). The prop alone is only
+  the initial value: changing it later does nothing. The listener alone is fine for just observing.
+- **Your value wins.** The table asks through the event and waits. To veto or replace a change, do not store the emitted
+  value: `:current-page="page" @update:current-page="(p) => { if (!dirty) page = p }"`. Storing it later
+  (e.g. after `router.push`) works too.
+- **Back to page 1**, with an `update:currentPage` event, when rows per page, `searchValue` or `filterOptions` change, also
+  while `loading`. If you change `currentPage` in the same update (restoring all of them from a URL), your page is used.
+- **Corrected pages are emitted**: see `currentPage` above. On mount this happens after mounting, never during SSR; while
+  there are no rows, nothing is emitted, so you can mount first and load later.
+- `loading` blocks only the user's paging; changing the bound `currentPage` still works.
+- **Events of one action are emitted together**, only for what changed: `update:rowsPerPage` then `update:currentPage`;
+  `update:sortBy` then `update:sortType` (then `updateSort`). So `watch([page, size], …)` runs once. If you veto
+  only the rows per page while `currentPage` is bound too, page 1 is still stored; veto both to stay on the page.
+- Values you set yourself are not emitted back, unless corrected.
+- A bound `rowsPerPage` of `undefined` uses the app-wide default, then 25, and is not written back.
+- Clearing a sort (`mustSort: false`) emits `sortBy: ''` and keeps `sortType`; with `multiSort` both are always arrays, `[]` when empty.
+- With only `sortBy` bound, changing it yourself returns to the direction of the `sortType` prop (emitted if it changed); the user's clicks keep their own direction.
+- The `sortBy` payload is typed `string | string[]` like the prop. `v-model` accepts a `ref<string>` directly; in your own
+  handler narrow it first: `(v) => { if (typeof v === 'string') sortBy = v }`. The same goes for `sortType`.
 
 ### Search and filters (client-side mode only)
 
@@ -444,9 +486,13 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `contextmenuRow` | same as `clickRow` | Right click. |
 | `selectRow` / `deselectRow` | `(row: T)` | A row checkbox toggled. |
 | `selectAll` | — | Header checkbox selected all. |
+| `update:currentPage` | `(page: number)` | Page changed or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
+| `update:rowsPerPage` | `(rowsPerPage: number)` | The user picked another number of rows per page. |
+| `update:sortBy` | `(sortBy: string \| string[])` | Sorted field changed; `''` = cleared, an array when `multiSort`. |
+| `update:sortType` | `(sortType: 'asc' \| 'desc' \| SortType[])` | Sort direction changed. |
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
-| `updateSort` | `({ sortBy: string, sortType: 'asc' \| 'desc' \| null })` | Sort changed — **client-side mode only**. |
+| `updateSort` | `({ sortBy: string, sortType: 'asc' \| 'desc' \| null })` | The user clicked a sortable header — **client-side mode only**. |
 | `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed. Not emitted on mount. |
 | `updatePageItems` | `(rows: T[])` | Rows on the current page changed. |
 | `updateTotalItems` | `(rows: T[])` | Rows after search / filter / sort changed. |
@@ -499,8 +545,10 @@ table.value?.updatePage(1)
 | `clientItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation |
 | `rowsPerPageOptions`, `rowsPerPageActiveOption` | `number[]`, `number` |
-| `updateRowsPerPageActiveOption(n)` | change rows per page |
+| `updateRowsPerPageActiveOption(n)` | change rows per page (values that are not above 0 are ignored in client-side mode) |
 | `hasHorizontalOverflow` | `boolean`, read-only |
+
+When `currentPage` or `rowsPerPage` is bound, these methods emit the event and wait for your value, like the footer does.
 
 ## Exports
 
@@ -552,8 +600,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
    treated as one, and editing a row's data changes its identity.
 3. **No dark theme in your app? Set `mode="light"`.** Without `mode` the table follows the OS dark
    mode and turns dark inside a light page.
-4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are mount-only.** Use the instance methods
-   (`updatePage`, `updateRowsPerPageActiveOption`) or re-mount with `:key` to reset.
+4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are only initial values unless bound with `v-model`**
+   (since 4.0; see [Controlling page and sort](#controlling-page-and-sort)).
 5. **Server-side mode** ([details](#server-side-paging-and-sorting)): the table never fetches and
    does not emit on mount (make the first request yourself); sorting keeps the current page;
    `searchValue` / `filterOptions` are ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.

@@ -185,9 +185,16 @@ export interface DataTableProps<T extends Item = Item> {
 	itemKey?: string
 
 	// ── Pagination ──────────────────────────────────────────
-	/** Initial page (client-side mode; read once on mount). @default 1 */
+	/**
+	 * Page, 1-based (client-side mode). Bind it with `v-model:current-page` to control it; without a binding (the prop plus
+	 * its `update:` listener) it is only the initial value. An invalid or missing page is corrected and emitted. @default 1
+	 */
 	currentPage?: number
-	/** Initial rows per page (read once on mount). Server-side mode ignores it: use `serverOptions.rowsPerPage`. @default 25 */
+	/**
+	 * Rows per page. Bind it with `v-model:rows-per-page` to control it; otherwise it is only the initial value. `0`, negative
+	 * numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side mode ignores it: use `serverOptions.rowsPerPage`.
+	 * @default 25
+	 */
 	rowsPerPage?: number
 	/** Options of the rows-per-page selector. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. @default [25, 50, 100] */
 	rowsItems?: number[]
@@ -213,9 +220,15 @@ export interface DataTableProps<T extends Item = Item> {
 	emptyMessage?: string
 
 	// ── Sorting ─────────────────────────────────────────────
-	/** Initial sort field (array when `multiSort`). Read once on mount. @default '' */
+	/**
+	 * Sorted field, `''` for none (array when `multiSort`; client-side mode). Bind it with `v-model:sort-by` to control it;
+	 * otherwise it is only the initial value. @default ''
+	 */
 	sortBy?: string | string[]
-	/** Initial sort direction (array when `multiSort`). Read once on mount. @default 'asc' */
+	/**
+	 * Sort direction (client-side mode). When `multiSort`, an array; a single value applies to every column and missing ones
+	 * are `'asc'`. Bind it with `v-model:sort-type` to control it; otherwise it is only the initial value. @default 'asc'
+	 */
 	sortType?: SortType | SortType[]
 	/** Allow sorting by several columns; the header shows the sort priority. Set `sortBy` / `sortType` to arrays. @default false */
 	multiSort?: boolean
