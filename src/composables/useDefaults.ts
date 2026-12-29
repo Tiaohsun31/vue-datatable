@@ -30,7 +30,7 @@ type BuiltIn = ReturnType<typeof createBuiltIn>
 /** 內建值是 undefined 的（theme、mode）解析後仍可能沒有值 */
 type Setting<K extends SettingKey> = BuiltIn[K] extends undefined ? DataTableDefaults[K] : NonNullable<DataTableDefaults[K]>
 
-/** 每頁筆數常來自網址：0、負數與 NaN 當成沒傳。Infinity 有效，用來顯示全部列 */
+/** 每頁筆數常來自網址：null、0、負數與 NaN 當成沒傳（其他 prop 的 null 不是，見下方）。Infinity 有效，用來顯示全部列 */
 export const isValidRowsPerPage = (value: unknown): boolean => Number(value) > 0
 
 /** 略過值為 undefined 的 key：`{ emptyMessage: 條件 ? '…' : undefined }` 不應該把文字變成空白 */

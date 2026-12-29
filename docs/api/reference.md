@@ -284,7 +284,7 @@ page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'li
 
 All props are optional except `headers` and `items`. Names are camelCase in TS and kebab-case in
 templates (`itemKey` ↔ `item-key`). The defaults below are the built-in ones; some can be
-changed for the whole app, see [App-wide defaults](#app-wide-defaults). "Mount only" props are read once; changing them later has no effect.
+changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 
 ### Data
 
@@ -299,7 +299,7 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults). "Mount o
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `currentPage` | `number` | `1` | 1-based. `v-model:current-page`, see [below](#controlling-page-and-sort). When the page does not exist (fewer rows), the table goes to the last page; below 1, `NaN` or a fraction means page 1. It keeps the page while `items` is empty. |
-| `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
+| `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `null`, `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | Rows are still paged: see [Pitfalls](#pitfalls). |
@@ -348,7 +348,7 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
 - **Your value wins.** The table asks through the event and waits. To veto or replace a change, do not store the emitted
   value: `:current-page="page" @update:current-page="(p) => { if (!dirty) page = p }"`. Storing it later
   (e.g. after `router.push`) works too.
-- **Back to page 1**, with an `update:currentPage` event, when rows per page, `searchValue` or `filterOptions` change, also
+- **Back to page 1**, with an `update:currentPage` event, when rows per page, `searchValue`, `filterOptions` or (during a search) `searchField` change, also
   while `loading`. If you change `currentPage` in the same update (restoring all of them from a URL), your page is used.
 - **Corrected pages are emitted**: see `currentPage` above. On mount this happens after mounting, never during SSR; while
   there are no rows, nothing is emitted, so you can mount first and load later.
@@ -356,6 +356,8 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
 - **Events of one action are emitted together**, only for what changed: `update:rowsPerPage` then `update:currentPage`;
   `update:sortBy` then `update:sortType` (then `updateSort`). So `watch([page, size], …)` runs once. If you veto
   only the rows per page while `currentPage` is bound too, page 1 is still stored; veto both to stay on the page.
+  If `currentPage` is **not** bound, `update:currentPage` is still emitted but the table stays on its page until you store
+  the rows per page, so a listener should ignore it after a veto. The same goes for `sortBy` bound without `sortType`.
 - Values you set yourself are not emitted back, unless corrected.
 - A bound `rowsPerPage` of `undefined` uses the app-wide default, then 25, and is not written back.
 - Clearing a sort (`mustSort: false`) emits `sortBy: ''` and keeps `sortType`; with `multiSort` both are always arrays, `[]` when empty.
@@ -380,7 +382,7 @@ Order: search → filter → sort → paginate.
 | --- | --- | --- | --- |
 | `serverOptions` | `ServerOptions \| null` | `null` | An object enables server-side mode. Use `v-model:server-options`. See [Server-side paging and sorting](#server-side-paging-and-sorting) for what it emits. |
 | `serverItemsLength` | `number` | `0` | Total rows on the server. |
-| `loading` | `boolean` | `false` | Loading overlay; pagination is blocked while `true`. |
+| `loading` | `boolean` | `false` | Loading overlay; the user cannot change the page while `true`. In client-side mode, changing the bound `currentPage`, the rows per page, the search or the filters still works. |
 
 `ServerOptions = { page: number /* 1-based */; rowsPerPage: number; sortBy?: string | string[]; sortType?: 'asc' | 'desc' | SortType[] }`
 
@@ -486,10 +488,10 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `contextmenuRow` | same as `clickRow` | Right click. |
 | `selectRow` / `deselectRow` | `(row: T)` | A row checkbox toggled. |
 | `selectAll` | — | Header checkbox selected all. |
-| `update:currentPage` | `(page: number)` | Page changed or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
-| `update:rowsPerPage` | `(rowsPerPage: number)` | The user picked another number of rows per page. |
-| `update:sortBy` | `(sortBy: string \| string[])` | Sorted field changed; `''` = cleared, an array when `multiSort`. |
-| `update:sortType` | `(sortType: 'asc' \| 'desc' \| SortType[])` | Sort direction changed. |
+| `update:currentPage` | `(page: number)` | Page changed (or, when bound, requested) or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
+| `update:rowsPerPage` | `(rowsPerPage: number)` | Rows per page changed by the user, or requested when bound. |
+| `update:sortBy` | `(sortBy: string \| string[])` | Sorted field changed, or requested when bound; `''` = cleared, an array when `multiSort`. |
+| `update:sortType` | `(sortType: 'asc' \| 'desc' \| SortType[])` | Sort direction changed, or requested when bound. |
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
 | `updateSort` | `({ sortBy: string, sortType: 'asc' \| 'desc' \| null })` | The user clicked a sortable header — **client-side mode only**. |

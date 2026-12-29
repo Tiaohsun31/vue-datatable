@@ -139,11 +139,12 @@ export default function usePagination(options: UsePaginationOptions) {
 		page.value = value
 	}
 
-	// 會經實例交給使用端，直接指定也有效（不受 loading 限制）
+	// 會經實例交給使用端，直接指定也有效。綁定時等同呼叫 updatePage（[D18]）；沒有綁定時不受 loading 限制，與 3.x 相同
 	const currentPaginationNumber = computed({
 		get: () => validPage.value,
 		set: (value) => {
 			if (isServerSideMode.value) updateCurrentPaginationNumber(value)
+			else if (isBound('currentPage')) updatePage(value)
 			else requestUserPage(value)
 		},
 	})

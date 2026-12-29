@@ -278,13 +278,12 @@ describe('back to page 1', () => {
 
 	it.each(changes)('uses the page the host gives in the same update as %s', async (_, change) => {
 		for (const loading of [false, true]) {
-			const t = mountHost({ currentPage: 3, loading }, { bind: accept })
+			// 40 列：搜尋後仍不只一頁，才分得出是使用端的頁碼還是回到第 1 頁
+			const t = mountHost({ currentPage: 3, items: rows(40), loading }, { bind: accept })
 			await t.set({ ...change, currentPage: 2 })
 			await nextTick()
-			// searchValue '1' 只剩 1 與 10，沒有第 2 頁，會退到第 1 頁
-			const expected = 'searchValue' in change ? 1 : 2
-			expect(t.table().currentPaginationNumber).toBe(expected)
-			expect(t.state.currentPage).toBe(expected)
+			expect(t.table().currentPaginationNumber).toBe(2)
+			expect(t.log).toEqual([])
 		}
 	})
 
@@ -686,6 +685,14 @@ describe('assigning the instance members', () => {
 		await nextTick()
 		expect(t.state).toMatchObject({ rowsPerPage: 5, currentPage: 2 })
 		expect(t.ids()).toEqual([6, 7, 8, 9, 10])
+	})
+
+	it('is the same as updatePage with a binding, so loading blocks it', async () => {
+		const t = mountHost({ currentPage: 1, loading: true }, { bind: accept })
+		t.table().currentPaginationNumber = 3
+		await nextTick()
+		expect(t.log).toEqual([])
+		expect(t.ids()).toEqual([1, 2])
 	})
 
 	it('keeps the server-side behavior', async () => {
