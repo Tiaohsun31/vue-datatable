@@ -50,10 +50,10 @@ src/
     icons/          自繪 SVG 元件 + index.ts
   composables/      useHeaders / useTotalItems / usePageItems / usePagination / useRows / useServerOptions /
                     useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults /
-                    useClientSort / useIsBound
+                    useClientSort / useIsBound / useLoadingOverlay
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
-                    tailwind4-color.ts（色名對照表）
-  i18n/             index.ts（en / zh-TW / zh-CN 語系包）
+                    fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）
+  i18n/             index.ts（en / en-US / zh-TW / zh-CN / ja-JP / ko-KR 語系包）
   types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
@@ -133,8 +133,8 @@ docs/               分類與索引見 docs/README.md
 
 ### i18n（`i18n/index.ts`）
 
-- 內建 `en`（預設）/ `zh-TW` / `zh-CN`。解析優先序：個別 message prop（`emptyMessage` 等，向後相容）＞ `localeOverrides` ＞ 全域預設值的 `localeOverrides` ＞ 內建語系包 ＞ `en`。
-- **新增 UI 文字時：`DataTableLocale` 加 key，三個語系都要補**；為了不破壞「自建完整語系物件」的使用者，新 key 設為**選填**；`useDefaults` 的 `localeMessages` 會補齊缺少的 key，使用處直接讀 `messages` 即可。文件 `docs/api/i18n.md` 的表格一併更新。
+- 內建 `en`（預設）/ `en-US` / `zh-TW` / `zh-CN` / `ja-JP` / `ko-KR`；`en-US` 與 `en` 是同一個物件。解析優先序：個別 message prop（`emptyMessage` 等，向後相容）＞ `localeOverrides` ＞ 全域預設值的 `localeOverrides` ＞ 內建語系包 ＞ `en`。
+- **新增 UI 文字時：`DataTableLocale` 加 key，每個內建語系都要補**；為了不破壞「自建完整語系物件」的使用者，新 key 設為**選填**；`useDefaults` 的 `localeMessages` 會補齊缺少的 key，使用處直接讀 `messages` 即可。文件 `docs/api/i18n.md` 的表格一併更新。
 
 ### Slots 與事件
 
@@ -248,6 +248,6 @@ docs/               分類與索引見 docs/README.md
 
 - 加功能前先確認符合〈定位〉的五項條件，再問：會不會改變既有使用者的預設行為？會不會帶入基礎設施依賴或情境假設？是否需要使用者裝 Tailwind 才能運作？任一為「會」就重新設計（例如改成 opt-in prop）。
 - 新增 prop／slot／事件 → 型別（含英文 JSDoc 與 `@default`）、`docs/api/reference.md`、README 中英兩份、`docs/api/` 其他頁、`CHANGELOG.md` 一起補。
-- 新增 UI 文字 → `DataTableLocale`（選填）+ 三語系 + `docs/api/i18n.md` 一起補。
+- 新增 UI 文字 → `DataTableLocale`（選填）+ 每個內建語系 + `docs/api/i18n.md` 一起補。
 - 改樣式 → `.vdt-*` class + token，不在模板寫 utility、不寫死顏色、不混第三方 icon。
 - 指南只改 `AGENTS.md`；`CLAUDE.md` 維持只有 `@AGENTS.md` 一行。
