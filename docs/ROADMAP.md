@@ -12,13 +12,14 @@
 
 - **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、表頭全選只影響目前範圍 [D6]、`mustSort` 預設改為 `false` [D7]、移除 14 個 props [D8]、`mode` 預設改為淺色 [D9]、移除 `item.expandLoading` [D10]、移除 `fixedIndex` 與 `fixedExpand` [D12]、第一次展開才渲染內容並移除 `expandTransition` [D13]、slot 與事件只交出原始資料 [D14]、移除 `selectAll` 與 `updateSort` [D15]、統一頁尾 slot 的參數 [D16]、移除 `prepend`／`append` [D17]、實例成員改名 [D18]、型別對齊 [D19]。頁碼、每頁筆數與排序的 `v-model` [D2]、表頭 `fixed: 'right'` [D11]、新增語系 [D20] 不破壞相容性，一併在 v4 提供（不另發布 3.4，見 [D24]）。
 
-## v4 新增功能　—　已採納
+## v4 新增功能　—　設計已定案，待實作
 
-> 依據見 [decisions/package-scope.md](decisions/package-scope.md)。實作前在 [plans/v4-api.md](plans/v4-api.md) 定案設計。
+> 依據見 [decisions/package-scope.md](decisions/package-scope.md)。設計見 [plans/v4-api.md](plans/v4-api.md)。
 
-- **展開控制**（設計已定案，見 [plans/v4-api.md](plans/v4-api.md) 的 [D25]）：`v-model:expanded-keys` 從外部展開或收合、預設展開；`rowExpandable` 指定哪些列可展開。非破壞性，工作量 M。
-- **欄位自訂排序**：`Header.sort` 比較函式，也用來處理中文排序。只影響 client 模式。非破壞性，工作量 S。
-- **排序圖示常駐**：未排序的圖示改為一直顯示（較淡），不新增 prop。會改變預設外觀，工作量 S。
+- **展開控制**（[D25]）：`v-model:expanded-keys` 從外部展開或收合、預設展開；`rowExpandable` 指定哪些列可展開。非破壞性，工作量 M。
+- **欄位自訂排序**（[D26]）：`Header.sort` 比較函式，也用來處理中文排序。只影響 client 模式。非破壞性，工作量 S。
+- **排序圖示常駐**（[D28]）：未排序時一直顯示淡色的上下雙箭頭，不新增 prop。會改變預設外觀，工作量 S。
+- **預設排序的空值排最後**（[D27]）：目前空值會夾在數字中間。會改變排序結果，工作量 S。
 
 ## 候選　—　4.1 之後再評估
 
