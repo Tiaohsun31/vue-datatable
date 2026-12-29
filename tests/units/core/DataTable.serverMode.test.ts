@@ -1,7 +1,7 @@
 // server-side 模式的行為規格：docs/api/reference.md〈Server-side paging and sorting〉寫的每一條都在這裡鎖住
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, reactive } from 'vue'
 
 import DataTable from '@/core/DataTable.vue'
 
@@ -92,16 +92,33 @@ describe('DataTable server-side mode', () => {
 			expect(options(w)).toEqual([20, 25, 50, 100])
 		})
 
-		it('follows the size and the options changed by the host', async () => {
+		it('keeps the original size when the host replaces the picked one', async () => {
+			const w = mountServer({ rowsItems: undefined })
+			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(100)
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 40 } })
+			expect(options(w)).toEqual([20, 40, 25, 50, 100])
+		})
+
+		it('keeps a size set by the host after mount', async () => {
 			const w = mountServer({ rowsItems: undefined })
 			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 30 } })
-			expect(options(w)).toEqual([30, 25, 50, 100])
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
+			expect(options(w)).toEqual([20, 30, 25, 50, 100])
+		})
 
-			await w.setProps({ rowsItems: [10, 30] })
-			expect(options(w)).toEqual([10, 30])
+		it('follows rowsItems changed by the host, replaced or in place', async () => {
+			const rowsItems = reactive([20, 50])
+			const w = mountServer({ rowsItems })
+			rowsItems.splice(0, 1)
+			await nextTick()
+			expect(options(w)).toEqual([20, 50])
 
-			await w.setProps({ rowsItems: [10, 40] })
-			expect(options(w)).toEqual([30, 10, 40])
+			await w.setProps({ rowsItems: [10, 20] })
+			expect(options(w)).toEqual([10, 20])
+
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 10 } })
+			await w.setProps({ rowsItems: [20, 50] })
+			expect(options(w)).toEqual([10, 20, 50])
 		})
 	})
 

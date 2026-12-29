@@ -65,15 +65,17 @@ test('外層收合後，巢狀表格裡已展開的內容也不能聚焦', async
 test('展開動畫有過渡，系統設定「減少動態效果」時直接展開', async ({ page }) => {
 	await openBare(page)
 	const basic = page.getByTestId('basic')
+	// 展開內容與展開鈕的圖示各有一段動畫
 	const runningAnimations = async () => {
 		await basic.locator('.vdt-expand-btn').first().click()
-		return basic
-			.locator('.vdt-expand-row')
-			.first()
-			.evaluate((row) => row.getAnimations({ subtree: true }).length)
+		return basic.evaluate((section) =>
+			['.vdt-expand-row', '.vdt-expand-btn .vdt-icon'].map(
+				(selector) => section.querySelector(selector)!.getAnimations({ subtree: true }).length > 0,
+			),
+		)
 	}
-	expect(await runningAnimations()).toBeGreaterThan(0)
+	expect(await runningAnimations()).toEqual([true, true])
 
 	await page.emulateMedia({ reducedMotion: 'reduce' })
-	expect(await runningAnimations()).toBe(0)
+	expect(await runningAnimations()).toEqual([false, false])
 })

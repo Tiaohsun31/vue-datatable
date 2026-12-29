@@ -73,7 +73,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 ### [D7] `mustSort` 預設改為 `false`（2026-12-29，v4）
 
 - 第三次點擊表頭回到原順序。
-- 理由：CMS 有一個列表預先依處理優先順序排好，使用者點過表頭就回不去。
+- 理由：使用端常依自己的順序預先排好資料，使用者點過表頭就回不去。
 
 ### 第 2 組維持不變的部分（2026-12-29）
 
@@ -91,6 +91,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 | `preventContextMenuRow` | 從未實作，直接刪除 |
 
 - 3.4 先標記 `@deprecated` 並寫明替代做法，v4 移除。
+- 其中移除個別 message prop 推翻 [v3-refactor.md](v3-refactor.md) 的 [D8]（當時為了向後相容保留）。
 - 代價：不能再用 prop 加寬 checkbox 與展開欄。設得比內容寬時目前有效，設得窄則沒有作用。
 - 保留 `headerItemClassName`、`bodyRowClassName`、`bodyItemClassName`、`bodyExpandRowClassName`：可傳函式，依資料決定樣式，CSS 做不到。
 - vue-datepicker 沒有 class 或樣式 props（2026-12-29 檢查 `feat/v3` 的全部 props），已採用根元素 `class` 加固定 class 名稱的做法，不必跟著調整。
@@ -172,7 +173,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 ### [D19] 公開型別與執行時行為一致（2026-12-29，v4）
 
 - **清除排序**：`update:serverOptions` 送出 `undefined`，不再是 `null`；payload 型別改為 `ServerOptions`，移除 `ServerOptionsComputed`。理由：目前把 payload 存回 `ref<ServerOptions>` 會型別錯誤（實測），[D7] 之後清除排序會更常發生。
-- **篩選條件**：移除 `SimpleFilterOption`；`=`、`!=` 的 `criteria` 正式支援數字與布林值（執行時本來就可用，實測）。理由：把 `>=` 誤寫成 `=>` 也能通過型別檢查，執行時卻當成「不等於」。
+- **篩選條件**：移除 `SimpleFilterOption`；`=`、`!=` 的 `criteria` 正式支援數字與布林值（執行時本來就可用，實測）。理由：把 `>=` 誤寫成 `=>` 也能通過型別檢查，執行時卻當成「不等於」。推翻 [v3-refactor.md](v3-refactor.md) [D13] 的保留決定。
 - **`Header.sortType`**：從 `Header` 移除，改由 `header`、`header-{value}` slot 提供 `sortType`（3.4 先加入 slot 參數）。
 - **`TextDirection`**：沒有任何地方使用，移除。
 
@@ -318,7 +319,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | --- | --- | --- | --- | --- |
 | S1 | 全域預設值（3.3） | 上方測試、型別探針、文件（reference、README 中英、CHANGELOG） | 已驗證 | 見〈實作紀錄〉 |
 | S2 | 修正盤點與審查發現的缺陷（3.3） | 每項有測試、五個 e2e 專案、打包後探針 | 已驗證 | 見〈實作紀錄〉 |
-| S3 | [D3]、[D13] 的 3.3.1 部分與 todo 中標示 3.3.1 的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已實作，待發布 | 見 [CHANGELOG](../../CHANGELOG.md) 3.3.1 |
+| S3 | [D3]、[D13] 的 3.3.1 部分，以及 `alternating=false` 時展開內容仍有交替底色的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已驗證 | 見〈實作紀錄〉 |
 | S4 | [D2]、[D9] 的 `'auto'`、[D11]，[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 v4 要移除項目的 `@deprecated`（3.4） | 測試、型別測試、文件 | 未開始 | — |
 | 待排程 | 標為 v4 的項目，3.4 發布後拆分 | — | 未開始 | — |
 
@@ -343,3 +344,15 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 - 再追加 todo 的四項：Safari 欄寬、自訂頁尾文字色、交回資料時保留使用者的 `index`／`checkbox`、`pnpm type-check` 涵蓋 playground 與測試（並新增 `tests/types/`）。
 - 追加項目的 code review 後修正：沒有 `itemKey` 時，資料原地修改後無法取消勾選；頁碼用 `<button>` 時，Tailwind 3 的重置樣式會讓目前頁看不見，改用 `role="button"`；新增的顏色與寬度會蓋過使用端的 Tailwind 4 class，改放進 `@layer base`。
 - 不阻擋的觀察：使用端以自己的 `declare module '*.css'` 對 `style.css` 使用 default import 時會報型別錯誤，這種寫法沒有實際用途，不處理。
+
+### S3　3.3.1 的缺陷修正（2026-12-29）
+
+- 範圍見 [CHANGELOG](../../CHANGELOG.md) 3.3.1。沒有改變〈零〉的決定。
+- 實作時補充的規則：
+  - 筆數選單補上兩個值：掛載時的，以及使用端之後改成的最後一個。
+  - 收合狀態才寫 `visibility: hidden`，展開時不寫 `visible`，否則外層收合時，內層已展開的巢狀表格仍可聚焦。
+- 驗證：單元測試（194 個）與五個 e2e 專案（103 個）全過；playground 確認淺色、深色與手機寬度。
+- Code review 後修正：原本只記得最後一個不在選單內的筆數，使用者選 100、後端限制成 40 時，原本的 20 仍會消失；減少動態效果的測試沒有涵蓋展開鈕圖示；`expandTransition` 的型別說明與 `reference.md` 不一致；v3 被推翻的決策沒有互相連結。
+- 不阻擋的觀察：
+  - 使用端自己把筆數從 20 改成 25 時，20 仍留在選單，與 client 模式相同。
+  - 收合的隱藏延遲（`0.2s`）必須與展開動畫的時間一致，兩處都在 `components.css`。

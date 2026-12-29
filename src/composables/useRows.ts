@@ -13,19 +13,18 @@ export interface UseRowsOptions {
 
 export default function useRows(options: UseRowsOptions) {
 	const { isServerSideMode, rowsItems, serverOptions, rowsPerPage } = options
-	// server 模式：使用端給的筆數不在選項內時記下來。只看目前的筆數不夠，使用者切換到其他筆數後就選不回來
+	// server 模式要補上兩個筆數，使用者切換後才選得回來：掛載時的（與 client 模式一致），以及使用端之後改成的
+	const initialServerValue = serverOptions.value?.rowsPerPage
 	const unlistedServerValue = ref<number>()
-	watch(
-		[() => serverOptions.value?.rowsPerPage, rowsItems] as const,
-		([value, listed]) => {
-			if (value !== undefined && !listed.includes(value)) unlistedServerValue.value = value
-		},
-		{ immediate: true },
-	)
+	const isUnlisted = (value: number | undefined): value is number => value !== undefined && !rowsItems.value.includes(value)
+	watch([() => serverOptions.value?.rowsPerPage, () => isUnlisted(serverOptions.value?.rowsPerPage)] as const, ([value, unlisted]) => {
+		if (unlisted) unlistedServerValue.value = value
+	})
 
 	const rowsItemsComputed = computed((): number[] => {
-		const value = isServerSideMode.value ? unlistedServerValue.value : rowsPerPage.value
-		return value === undefined || rowsItems.value.includes(value) ? rowsItems.value : [value, ...rowsItems.value]
+		const values = isServerSideMode.value ? [initialServerValue, unlistedServerValue.value] : [rowsPerPage.value]
+		const missing = [...new Set(values)].filter(isUnlisted)
+		return missing.length > 0 ? [...missing, ...rowsItems.value] : rowsItems.value
 	})
 
 	const rowsPerPageRef = ref<number>(serverOptions.value?.rowsPerPage ?? rowsPerPage.value)

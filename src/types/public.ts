@@ -267,7 +267,10 @@ export interface DataTableProps<T extends Item = Item> {
 	clickRowToExpand?: boolean
 	/** Put the expand button in this existing column instead of a separate leading column. @default '' */
 	expandColumn?: string
-	/** Animate the expand row. Defaults to on when the `expand` slot is used. */
+	/**
+	 * Animate the expand row (skipped when the OS asks for reduced motion). Defaults to on when the `expand` slot is used.
+	 * While on, collapsed content is rendered but hidden and not focusable; `false` renders it only while expanded.
+	 */
 	expandTransition?: boolean
 	/** @deprecated Has no effect; `contextmenuRow` is always emitted. Call `event.preventDefault()` in your handler instead. */
 	preventContextMenuRow?: boolean

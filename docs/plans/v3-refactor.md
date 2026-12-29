@@ -64,6 +64,7 @@
 
 - 內建 `en` / `zh-TW` / `zh-CN`；`locale` 選內建、`localeOverrides` 覆寫個別字串或傳完整自訂語系。
 - 解析優先序：個別 message prop（向後相容）＞ `localeOverrides` ＞ 內建語系包。3.3 起在後兩者之間多一層全域預設值，見 [v4-api.md](v4-api.md) 的 [D1]。
+- 已變更（2026-12-29）：v4 移除個別 message prop，見 [v4-api.md](v4-api.md) 的 [D8]。3.x 仍依上述順序。
 - 新增的 UI 文字 key 設為選填，未提供時退回 `en`（不破壞自建完整語系物件的使用者）。
 
 ### [D9] 水平溢出偵測改為正式 API（3.1.0 追加）
@@ -93,7 +94,7 @@
 
 - 它是色名 shorthand 唯一需要的查表；`TailwindColor` 由其鍵衍生（單一事實來源）。
 - 未知色名不會 throw（CSS 變數無效、靜默失效），故 dev 模式對「既非內建色名、`CSS.supports('color', …)` 亦為 false」的輸入 `console.warn`。
-- `SimpleFilterOption` 依使用者決定保留不收緊（向後相容），收緊列在 [ROADMAP](../ROADMAP.md)。
+- `SimpleFilterOption` 依使用者決定保留不收緊（向後相容）。已變更（2026-12-29）：v4 移除，見 [v4-api.md](v4-api.md) 的 [D19]。
 
 ## 待決事項
 
