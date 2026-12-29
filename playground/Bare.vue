@@ -2,7 +2,18 @@
 	<section data-testid="basic">
 		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" :rows-items="[5, 10]" v-model:items-selected="selected.basic">
 			<template #item-city="{ city }"><div class="user-box">{{ city }}</div></template>
-			<template #expand="{ name }"><p class="user-detail">{{ name }} 的詳細資料</p></template>
+			<template #expand="{ name }"><p class="user-detail">{{ name }} 的詳細資料 <button type="button">編輯 {{ name }}</button></p></template>
+		</DataTable>
+	</section>
+
+	<!-- 展開內容裡還有可展開的表格 -->
+	<section data-testid="nested">
+		<DataTable :headers="headers" :items="items.slice(0, 1)" item-key="id" hide-footer>
+			<template #expand>
+				<DataTable :headers="headers" :items="items.slice(1, 2)" item-key="id" hide-footer>
+					<template #expand><button class="nested-action" type="button">操作</button></template>
+				</DataTable>
+			</template>
 		</DataTable>
 	</section>
 

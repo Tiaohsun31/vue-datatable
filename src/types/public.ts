@@ -67,7 +67,7 @@ export interface Item {
  * server-side mode: it stops sorting / paginating locally and emits
  * `update:serverOptions` instead; fetch the page yourself and pass `items` + `serverItemsLength`.
  * Nothing is emitted on mount (make the first request yourself). Changing rows per page emits page 1;
- * sorting keeps the current page. `rowsItems` must contain `rowsPerPage`.
+ * sorting keeps the current page. A `rowsPerPage` missing from `rowsItems` is added to the selector.
  */
 export interface ServerOptions {
 	/** 1-based page number. */
@@ -189,10 +189,7 @@ export interface DataTableProps<T extends Item = Item> {
 	currentPage?: number
 	/** Initial rows per page (read once on mount). Server-side mode ignores it: use `serverOptions.rowsPerPage`. @default 25 */
 	rowsPerPage?: number
-	/**
-	 * Options of the rows-per-page selector. Client-side mode adds a missing `rowsPerPage`;
-	 * server-side mode does not, so include `serverOptions.rowsPerPage` yourself. @default [25, 50, 100]
-	 */
+	/** Options of the rows-per-page selector. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. @default [25, 50, 100] */
 	rowsItems?: number[]
 	/** Hide the whole footer (pagination, rows-per-page, info). @default false */
 	hideFooter?: boolean

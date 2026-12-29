@@ -100,6 +100,7 @@
 							:item="item"
 							:index="index"
 							:columns-count="headersForRender.length"
+							:alternating="settings.alternating.value"
 							:loading="item.expandLoading"
 							:is-expanded="isRowExpanded(item, index)"
 							:body-expand-row-className="bodyExpandRowClassName">

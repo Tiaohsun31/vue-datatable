@@ -13,12 +13,19 @@ export interface UseRowsOptions {
 
 export default function useRows(options: UseRowsOptions) {
 	const { isServerSideMode, rowsItems, serverOptions, rowsPerPage } = options
+	// server 模式：使用端給的筆數不在選項內時記下來。只看目前的筆數不夠，使用者切換到其他筆數後就選不回來
+	const unlistedServerValue = ref<number>()
+	watch(
+		[() => serverOptions.value?.rowsPerPage, rowsItems] as const,
+		([value, listed]) => {
+			if (value !== undefined && !listed.includes(value)) unlistedServerValue.value = value
+		},
+		{ immediate: true },
+	)
+
 	const rowsItemsComputed = computed((): number[] => {
-		// 如果是客戶端模式，並且每頁行數選項中不包含當前每頁行數，則將當前每頁行數加入選項中
-		if (!isServerSideMode.value && rowsItems.value.findIndex((item) => item === rowsPerPage.value) === -1) {
-			return [rowsPerPage.value, ...rowsItems.value]
-		}
-		return rowsItems.value
+		const value = isServerSideMode.value ? unlistedServerValue.value : rowsPerPage.value
+		return value === undefined || rowsItems.value.includes(value) ? rowsItems.value : [value, ...rowsItems.value]
 	})
 
 	const rowsPerPageRef = ref<number>(serverOptions.value?.rowsPerPage ?? rowsPerPage.value)

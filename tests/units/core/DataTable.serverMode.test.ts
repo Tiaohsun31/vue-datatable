@@ -66,12 +66,43 @@ describe('DataTable server-side mode', () => {
 		expect(lastServerOptions(w2)).toMatchObject({ sortBy: null, sortType: null })
 	})
 
-	it('does not add serverOptions.rowsPerPage to rowsItems (unlike client-side mode)', () => {
-		const server = mountServer({ rowsItems: undefined })
-		expect((server.vm as unknown as Exposed).rowsPerPageOptions).toEqual([25, 50, 100])
+	describe('rows-per-page options', () => {
+		const options = (w: ReturnType<typeof mount>) => (w.vm as unknown as Exposed).rowsPerPageOptions
 
-		const client = mount(DataTable, { props: { headers, items: page(1), rowsPerPage: 20 } })
-		expect((client.vm as unknown as Exposed).rowsPerPageOptions).toEqual([20, 25, 50, 100])
+		it('adds a missing serverOptions.rowsPerPage, like client-side mode', () => {
+			expect(options(mountServer({ rowsItems: undefined }))).toEqual([20, 25, 50, 100])
+
+			const client = mount(DataTable, { props: { headers, items: page(1), rowsPerPage: 20 } })
+			expect(options(client)).toEqual([20, 25, 50, 100])
+		})
+
+		it('does not duplicate a size that is already listed', () => {
+			expect(options(mountServer({ rowsItems: [20, 50] }))).toEqual([20, 50])
+		})
+
+		it('keeps the added size after the user picks another one', async () => {
+			const w = mountServer({
+				rowsItems: undefined,
+				'onUpdate:serverOptions': (serverOptions: unknown) => w.setProps({ serverOptions } as never),
+			})
+			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(50)
+			await nextTick()
+			await nextTick()
+			expect(w.props('serverOptions')).toMatchObject({ rowsPerPage: 50 })
+			expect(options(w)).toEqual([20, 25, 50, 100])
+		})
+
+		it('follows the size and the options changed by the host', async () => {
+			const w = mountServer({ rowsItems: undefined })
+			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 30 } })
+			expect(options(w)).toEqual([30, 25, 50, 100])
+
+			await w.setProps({ rowsItems: [10, 30] })
+			expect(options(w)).toEqual([10, 30])
+
+			await w.setProps({ rowsItems: [10, 40] })
+			expect(options(w)).toEqual([30, 10, 40])
+		})
 	})
 
 	it('header select-all selects only the rows of the current page', async () => {
