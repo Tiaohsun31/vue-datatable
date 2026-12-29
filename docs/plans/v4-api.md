@@ -1,9 +1,9 @@
 # 公開 API 收攏（3.3 全域預設值與 v4）
 
-> **狀態：進行中**（[D1] 已隨 3.3.0 發布；v4 其餘項目討論中，下一步是第 2 組）
+> **狀態：進行中**（[D1] 已隨 3.3.0 發布；[D2]～[D20] 已全部定案，待實作）
 > 適用範圍：props、事件、slot、實例成員與公開型別。內部結構不在此檔。
-> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；v4 其餘項目定案後再決定。
-> 歷程：2026-12-29 完成盤點，[D1] 定案。
+> grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；v4 其餘項目已定案，是否進行待使用者決定。
+> 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]。
 
 ## 背景
 
@@ -26,14 +26,14 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 
 ### 盤點結果
 
-| | 目前 | CMS 用到 | 建議移除或合併 |
+| | 目前 | CMS 用到 | 定案移除 |
 | --- | --- | --- | --- |
-| props | 65 | 22 | 18（剩 47） |
+| props | 65 | 22 | 17（剩 48） |
 | 事件 | 12 | 2（只透過 `v-model`） | 2 |
-| slot | 20 | 3（`item-*` 60 次、`empty-message` 9、`expand` 2） | 待第 6 組 |
+| slot | 20 | 3（`item-*` 60 次、`empty-message` 9、`expand` 2） | 0（另移除 2 個未記載的） |
 | 實例成員 | 14 | 0 | 0（改名 4） |
 
-照下表的建議，CMS 要改的只有刪掉 3 處 `fixedCheckbox` 與 8 處 `rowsPerPageMessage`，模板結構不變。**目前的證據支持收攏，不支持重新設計。**
+照定案的內容，CMS 必須改的只有 8 處 `rowsPerPageMessage`，模板結構不變。**v4 的規模是收攏，不是重新設計。**
 
 ## 零、已拍板決定
 
@@ -42,6 +42,149 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - `app.use(DataTable, { defaults })`。不設定時行為與現在完全相同，屬 opt-in，不必等 v4。
 - 理由：CMS 的列表頁重複同一組設定 8～10 次，是盤點中最明顯的摩擦。
 - 細節見〈設計：全域預設值〉，2026-12-29 使用者核准，包含開放的 12 個 prop，以及不做 `ConfigProvider` 與 `null` 重設。
+
+### [D2] 頁碼、每頁筆數與排序可受控（2026-12-29，3.4）
+
+- 支援 `v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type`；掛載後改 prop 會生效。沒有綁定時與現在相同，只當初始值。
+- **沿用現有 prop 名稱**，不改成 `page`：使用端不必改，也不是破壞性變更，可在 3.x 提供。
+- server 模式仍由 `serverOptions` 控制，忽略這四個 prop。
+- 理由：目前只在掛載時讀取，實測掛載後改值沒有作用。CMS 沒有用到，是本組證據最弱的一項。
+
+### [D3] server 模式的筆數選單自動補上目前的筆數（2026-12-29，3.3.1）
+
+- `serverOptions.rowsPerPage` 不在 `rowsItems` 內時自動加入，與 client 模式一致。
+- 理由：每頁 20 筆時，實測選單只有 25、50、100，切換後選不回 20。CMS 的兩個 server 頁面都符合這個情況。視為缺陷，不等 v4。
+
+### [D4] `hideFooter` 顯示全部列（2026-12-29，v4）
+
+- 隱藏頁尾時不分頁。表格自己傳了 `rowsPerPage` 時仍照它分頁，讓自製分頁的使用端不受影響；全域預設值的 `rowsPerPage` 不算。
+- 理由：沒有頁尾就沒有換頁方式，第 26 筆起看不到也沒有提示（實測）。CMS 有一個表格抓 50 筆，已受影響。
+
+### [D5] 排序後回到第 1 頁（2026-12-29，v4）
+
+- client 與 server 模式一致；server 模式在同一次 `update:serverOptions` 送出 `page: 1`。
+- 理由：實驗中 agent 多半自行補上；CMS 的排序快捷鈕自己加了 `page: 1`，點表頭排序卻留在原頁。
+
+### [D6] 表頭全選只影響目前範圍（2026-12-29，v4）
+
+- 範圍：server 模式是當頁，client 模式是符合搜尋與篩選的列。全選時併入既有選取，取消全選時只移除範圍內的列。
+- 理由：目前直接取代或清空整個選取。server 模式會弄丟其他頁的選取；client 模式先選一筆、搜尋後再全選，原本那筆會消失（實測）。
+
+### [D7] `mustSort` 預設改為 `false`（2026-12-29，v4）
+
+- 第三次點擊表頭回到原順序。
+- 理由：CMS 有一個列表預先依處理優先順序排好，使用者點過表頭就回不去。
+
+### 第 2 組維持不變的部分（2026-12-29）
+
+- 以 `itemsSelected`、`serverOptions` 是否為 `null` 切換模式：實驗與 CMS 都沒有用錯，改成 `selectable`／`server` 只增加 prop。
+- `serverItemsLength`、`loading`、`rowsItems`、`multiSort`、`disabledRows`、`hideRowsPerPage`、`hidePaginationInfo`、`buttonsPagination`、搜尋與篩選、`items`、`headers`、`itemKey`。
+
+### [D8] 移除 14 個 props（2026-12-29，v4）
+
+| props | 移除後的做法 |
+| --- | --- |
+| `wrapperClassName` | 直接在 `<DataTable>` 寫 `class` |
+| `containerClassName`、`tableClassName`、`headerClassName`、`bodyClassName`、`footerClassName`、`mobileFooterClasses`、`desktopFooterClasses` | 用 CSS 覆寫，例如 `.my-table .vdt-thead` |
+| `rowsPerPageMessage`、`rowsOfPageSeparatorMessage`、`emptyMessage` | `localeOverrides`，可全域設定 |
+| `checkboxColumnWidth`、`expandColumnWidth` | 由內容決定寬度 |
+| `preventContextMenuRow` | 從未實作，直接刪除 |
+
+- 3.4 先標記 `@deprecated` 並寫明替代做法，v4 移除。
+- 代價：不能再用 prop 加寬 checkbox 與展開欄。設得比內容寬時目前有效，設得窄則沒有作用。
+- 保留 `headerItemClassName`、`bodyRowClassName`、`bodyItemClassName`、`bodyExpandRowClassName`：可傳函式，依資料決定樣式，CSS 做不到。
+- vue-datepicker 沒有 class 或樣式 props（2026-12-29 檢查 `feat/v3` 的全部 props），已採用根元素 `class` 加固定 class 名稱的做法，不必跟著調整。
+
+### [D9] `mode` 預設改為淺色，新增 `'auto'`（2026-12-29）
+
+- `'auto'` 跟隨系統，3.4 先提供；v4 把未指定時的行為改為淺色。頁面有 `.dark` 或 `[data-tia-mode]` 時仍跟著切換。
+- 理由：實驗 8/8、CMS 9/11 都手動加 `mode="light"`。
+- 姊妹套件的預設值不一致（rich-text-editor 是 `light`，datepicker v3 是 `auto`），但都有 `'auto'` 這個值，沿用同名。
+
+### [D10] 移除 `item.expandLoading`（2026-12-29，v4）
+
+- 載入狀態由使用端在 `expand` slot 顯示。
+- 理由：寫在使用者資料上的魔法欄位；列還沒展開也會顯示載入條（實測）。CMS 沒有使用。
+
+### [D11] 表頭的 `fixed` 接受 `'left'`／`'right'`（2026-12-29，3.4）
+
+- `fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`；`fixed: true` 仍等於左側。`fixed` 指定了方向時，忽略 `fixedPosition`。
+- `fixedPosition` 在 3.4 標記 `@deprecated`，**v4 仍然有效**。直接移除的話，操作欄會無聲地移到左側；`headers` 沒有標註型別時，型別檢查也抓不到。CMS 有 8 個表格使用。
+- 理由：只寫 `fixedPosition` 沒有作用也沒有提示，討論時使用者就誤以為單獨寫即可。
+
+### [D12] 保留 `fixedCheckbox`，移除 `fixedIndex`、`fixedExpand`（2026-12-29，v4）
+
+- 有任何固定欄時，checkbox、序號與展開欄會自動固定，規則不變。`fixedCheckbox` 只用於沒有其他固定欄、但要固定 checkbox 的表格。
+- `fixedCheckbox` 的 JSDoc 與文件要寫明「只有沒有其他固定欄時才需要」（3.4）：CMS 的 3 處都是多寫的。
+- `fixedIndex`、`fixedExpand` 在 3.4 標記 `@deprecated`。
+- 理由：移除 `fixedCheckbox` 後就無法只固定 checkbox 欄；只固定序號或展開欄沒有使用證據。
+- 不處理：只固定操作欄而讓 checkbox 跟著捲動，目前沒有需求。
+
+### [D13] 展開內容維持現有結構，調整動畫與渲染時機（2026-12-29）
+
+- **3.3.1**：動畫改為 `0.2s ease-out`；系統設定「減少動態效果」時不播放；收合的內容不可聚焦。
+- **v4**：第一次展開才渲染內容，收合後保留；移除 `expandTransition`（3.4 標記 `@deprecated`）。第一次展開也要有動畫。
+- **不改用 `<details>`**：觸發鈕與內容在不同的 `<tr>`，不能包成同一個 `<details>`；Firefox 162 不支援 `interpolate-size`，沒有展開動畫。
+- 理由（2026-12-29 以模擬內容實測，未測使用端頁面）：
+  - 停頓感不是掉幀。Chromium（含 CPU 降速 4 倍、100 列）與 WebKit 動畫期間每幀約 17～18ms。`0.3s ease-in-out` 多數情況要 80～110ms 才展開 10%，`0.2s ease-out` 約 30～60ms。
+  - 未展開的列也會先渲染內容（3 列渲染 3 份），`expandTransition` 是目前唯一的關閉方式。
+
+### 第 3～5 組維持不變的部分（2026-12-29）
+
+- `alternating` 預設維持 `true`：只有一個專案全部關閉，全域預設值一行就能處理。
+- 第 3～5 組盤點表中標為「保留」的項目。
+
+### [D14] slot 與事件只交出使用端的原始資料（2026-12-29，v4）
+
+- 不帶 `checkbox`、`index` 與 Vue 內部的 `ref_for`。適用於所有交出列資料的 slot 與事件；`header-*` 也不帶 `ref_for`。
+- 序號欄的 `#item-index` 仍提供 `index`。勾選狀態由 `selection-checkbox` 的 `isSelected` 取得。
+- 當頁的列沒有改變時不觸發 `updatePageItems`；`updateTotalItems` 只在 client 模式觸發，與型別說明一致。
+- 理由（實測）：使用端把整列送到後端時會多帶欄位；使用者自己的 `checkbox` 欄位會被蓋掉；只勾選一列也會觸發 `updatePageItems`；server 模式也會觸發 `updateTotalItems`。
+
+### [D15] 事件只移除 `selectAll` 與 `updateSort`（2026-12-29，v4）
+
+- `selectAll` 沒有 payload，由 `update:itemsSelected` 涵蓋；`updateSort` 由 `update:sortBy`、`update:sortType` 取代（[D2]）。3.4 標記 `@deprecated`。
+- `expandRow` 仍只在展開時觸發。盤點時曾建議收合也觸發，不採用：在展開時抓資料的寫法會多抓一次，也沒有收合事件的需求。
+- 不做事件全面改名，沒有用錯的證據。
+
+### [D16] 頁尾的 6 個 slot 保留，參數統一為一套（2026-12-29，v4）
+
+- `pagination`、`pagination-info`、`rows-per-page`、`footer-mobile`、`footer-desktop` 都改為提供與 `footer-content` 相同的參數；移除 `rawProps`、短名稱（`total`、`current`、`options` 等）與巢狀物件。
+- 理由：`rowsPerPage` 在 `footer-content` 是數字，在 `footer-desktop` 卻是物件；總筆數有 `total` 與 `totalItemsLength` 兩個名稱。
+
+### [D17] 移除 `prepend`、`append` slot 與 `body` slot 的數字鍵（2026-12-29，v4）
+
+- `prepend`、`append` 會在每一列的 `<tr>` 內插入內容，但沒有參數、沒有對應的表頭與欄寬，也從未寫進文件與型別。要在列的前後加內容時，多定義一欄並使用 `item-{value}`。
+- 名稱相近的 `body-prepend`、`body-append` **保留**：用於合計列、置頂提示列等不屬於資料的列。
+- `body` slot 的數字鍵只為相容 3.2.0 以前的寫法，改用 `items`。
+
+### [D18] 實例成員與 slot 使用相同名稱（2026-12-29）
+
+| 現在 | 改為 |
+| --- | --- |
+| `clientItemsLength` | `totalItemsLength` |
+| `rowsPerPageOptions` | `rowsItems` |
+| `rowsPerPageActiveOption` | `rowsPerPage` |
+| `updateRowsPerPageActiveOption` | `updateRowsPerPage` |
+
+- 3.4 加入新名稱並把舊名稱標記 `@deprecated`，v4 移除舊名稱與執行時不存在的 `props`。
+
+### [D19] 公開型別與執行時行為一致（2026-12-29，v4）
+
+- **清除排序**：`update:serverOptions` 送出 `undefined`，不再是 `null`；payload 型別改為 `ServerOptions`，移除 `ServerOptionsComputed`。理由：目前把 payload 存回 `ref<ServerOptions>` 會型別錯誤（實測），[D7] 之後清除排序會更常發生。
+- **篩選條件**：移除 `SimpleFilterOption`；`=`、`!=` 的 `criteria` 正式支援數字與布林值（執行時本來就可用，實測）。理由：把 `>=` 誤寫成 `=>` 也能通過型別檢查，執行時卻當成「不等於」。
+- **`Header.sortType`**：從 `Header` 移除，改由 `header`、`header-{value}` slot 提供 `sortType`（3.4 先加入 slot 參數）。
+- **`TextDirection`**：沒有任何地方使用，移除。
+
+### [D20] 內建語系加入 `en-US`、`ja-JP`、`ko-KR`（2026-12-29 追加，3.4）
+
+- 讓同一個語系值能同時傳給 vue-datepicker（v3 內建 `zh-TW`、`zh-CN`、`en-US`、`ja-JP`、`ko-KR`，不接受 `en`）。
+- `en` 照常可用，與 `en-US` 視為同一語系：文字相同，全域的 `localeOverrides` 也互相沿用。
+- 理由：目前傳 `en-US`、`ja-JP` 會型別錯誤，執行時日文顯示成英文（實測）。CMS 只用繁中，這項是為了家族一致。
+- 不做：
+  - 備用語系 prop：缺少的文字已自動以英文補上。
+  - 預設語系改為繁中：既有英文使用者會受影響。
+  - `localeOverrides` 改名為 `customLocaleMessages`：只有名稱不同，使用端卻要跟著改。
 
 ## 設計：全域預設值（3.3）
 
@@ -80,7 +223,7 @@ app.use(DataTable, {
 
 ## 盤點
 
-「CMS」欄是使用該項目的表格數（共 11 個）。建議都待使用者裁決。
+「CMS」欄是使用該項目的表格數（共 11 個）。各組已裁決，下表只列保留的項目，移除與變更見〈零〉。
 
 ### 第 1 組　全域預設值（[D1]，3.3 提供）
 
@@ -88,77 +231,43 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 設計見〈設計：全域預設值〉。
 
-### 第 2 組　分頁與狀態
+### 第 2 組　分頁與狀態（[D2]～[D7]，已定案）
 
-| 項目 | CMS | 建議 | 理由 |
-| --- | --- | --- | --- |
-| `hideFooter` | 3 | **改行為** | 隱藏頁尾後仍以 25 筆分頁，第 26 筆起看不到也沒有提示（實測）。CMS 有一個表格每次抓 50 筆，已受影響；`reference.md` 的 Pitfalls 已說明（3.3），繞過方式是同時傳足夠大的 `rowsPerPage`。建議 v4 隱藏頁尾時顯示全部列；自製頁尾改用 `footer-content` slot |
-| `currentPage`、`rowsPerPage` | 0、6 | **改受控** | 只在掛載時讀取。改為 `v-model:page`、`v-model:rows-per-page`，不綁定時仍是初始值 |
-| `sortBy`、`sortType` | 0 | **改受控** | 同上，取代 `updateSort` 事件 |
-| `mustSort` | 0 | **改預設** `true → false` | 排序後無法回到原順序，不符合慣例 |
-| `itemsSelected`、`serverOptions` 以 `null` 切換模式 | 3、2 | 保留 | ROADMAP 提案改為 `selectable`／`server`。實驗與 CMS 都沒有用錯，改了只增加 prop |
-| `serverItemsLength`、`loading`、`rowsItems`、`multiSort`、`disabledRows` | 2、8、0、0、1 | 保留 | |
-| `hideRowsPerPage`、`hidePaginationInfo`、`buttonsPagination` | 0 | 保留 | |
-| `searchValue`、`searchField`、`searchType`、`filterOptions` | 1、1、0、0 | 保留 | |
-| `items`、`headers`、`itemKey` | 11、11、9 | 保留 | |
+決定與理由見〈零〉。
 
 ### 第 3 組　外觀
 
+已定案的見 [D8]、[D9]，下表是保留的項目。
+
 | 項目 | CMS | 建議 | 理由 |
 | --- | --- | --- | --- |
-| `wrapperClassName` | 0 | **移除** | 根元素已接受 `class`，CMS 就是這樣用（9 次） |
-| `containerClassName`、`tableClassName`、`headerClassName`、`bodyClassName`、`footerClassName`、`mobileFooterClasses`、`desktopFooterClasses` | 0 | **移除** | 都有固定的 `.vdt-*` class 可覆寫 |
 | `headerItemClassName`、`bodyRowClassName`、`bodyItemClassName`、`bodyExpandRowClassName` | 0、0、0、2 | 保留 | 可傳函式，依資料決定樣式，CSS 做不到 |
-| `mode` | 9 | **改預設** | 未指定時改為淺色，不跟隨系統。實驗 8/8、CMS 9/11 都手動加 `mode="light"` |
-| `alternating` | 9 | 待決 | CMS 全部設為 `false`，但只有一個專案；有了全域預設值就不急著改 |
 | `theme`、`fixedHeader`、`noHover`、`borderCell`、`borderRow`、`hideHeader`、`tableNodeId`、`scrollRegionLabel`、`showScrollHint` | 10、9、0、0、0、0、0、8、8 | 保留 | |
 
 ### 第 4 組　文字
 
+已定案的見 [D8]，下表是保留的項目。
+
 | 項目 | CMS | 建議 | 理由 |
 | --- | --- | --- | --- |
-| `rowsPerPageMessage`、`rowsOfPageSeparatorMessage`、`emptyMessage` | 8、0、0 | **移除** | `localeOverrides` 已涵蓋；文件早已寫「prefer `localeOverrides`」 |
 | `locale`、`localeOverrides` | 9、0 | 保留 | |
 
 ### 第 5 組　特殊欄位與展開
 
+已定案的見 [D8]、[D10]～[D13]，下表是保留的項目。
+
 | 項目 | CMS | 建議 | 理由 |
 | --- | --- | --- | --- |
-| `fixedCheckbox`、`fixedIndex`、`fixedExpand` | 3、0、0 | **移除** | 有任何固定欄時就會自動固定（實測）。CMS 的 3 處都另有固定欄，傳了沒有作用。代價：不能只固定 checkbox 欄 |
-| `checkboxColumnWidth`、`expandColumnWidth` | 0 | **移除** | checkbox 欄的預設 36 從未生效（實際 52px）；固定位置已改用實際寬度 |
-| `expandTransition` | 0 | **移除** | 有 `expand` slot 時，未展開的列也會先渲染內容（實測 3 列渲染 3 份），這個 prop 是唯一的關閉方式。改為第一次展開時才渲染，就不需要它 |
-| `preventContextMenuRow` | 0 | **移除** | 已標 deprecated，從未實作 |
-| `item.expandLoading` | 0 | 待決 | 寫在使用者資料上的魔法欄位；可由使用端在 `expand` slot 自行顯示 |
 | `showIndex`、`showIndexSymbol`、`indexColumnWidth`、`expandColumn` | 0 | 保留 | |
 | `clickEventType`、`clickRowToExpand`、`clickRowToSelect` | 0 | 保留 | |
 
 ### 第 6 組　事件、slot、實例與型別
 
-| 項目 | 建議 | 理由 |
-| --- | --- | --- |
-| `selectAll` | **移除** | 只在全選時觸發、取消時沒有（實測）；`update:itemsSelected` 已涵蓋 |
-| `updateSort` | **移除** | 只在 client 模式觸發；由第 2 組的受控排序取代 |
-| `expandRow` | **改行為** | 只在展開時觸發，收合沒有。payload 加上是否展開（展開列已在 3.3 改以 `itemKey` 記錄） |
-| `updatePageItems`、`updateTotalItems` | 保留，**改 payload** | 列帶有暫時欄位 `checkbox`／`index`（實測），與〈選取渲染狀態徹底解耦〉一起處理 |
-| `clickRow`、`contextmenuRow`、`selectRow`、`deselectRow`、`update:itemsSelected`、`update:serverOptions`、`update:hasHorizontalOverflow` | 保留 | 事件名稱全面改名（ROADMAP）沒有用錯的證據，建議不做 |
-| server 模式排序 | **改行為** | 排序後回第 1 頁（實驗中 agent 多半自行補上） |
-| server 模式全選 | **改行為** | 改為合併當頁，不覆蓋其他頁（見 [todo.md](../todo.md)） |
-| `clientItemsLength`、`rowsPerPageOptions`、`rowsPerPageActiveOption`、`updateRowsPerPageActiveOption` | **改名** | 與 footer slot 的 `totalItemsLength`、`rowsItems`、`rowsPerPage`、`updateRowsPerPage` 是同一個值，卻有兩套名稱 |
-| `body` slot 的數字鍵 | **移除** | 只為相容 3.2.0 以前的寫法 |
-| footer 的 6 個 slot | 待決 | slot props 有重複（長短名稱並存、`rawProps`）；沒有使用證據，先確認有沒有人用再決定是否合併 |
-| 未記載的 `prepend`／`append` slot | **移除** | 會在每一列前後插入內容（實測），未寫進文件與型別 |
-| 其餘 slot | 保留 | |
-| `ServerOptions` 與事件 payload | **對齊** | 清除排序時送出 `null`，型別卻沒有寫 |
-| `Header.sortType`、`TextDirection`、`SimpleFilterOption` | **移除／收緊** | 內部狀態外露；沒有任何地方使用；過鬆而弱化整個 `FilterOption` |
-| `Header` 加 `align`、`format` | 另案 | 非破壞性，可在 3.x 提供 |
+變更見 [D14]～[D19]，其餘事件與 slot 保留。`Header` 加 `align`、`format` 不破壞相容性，留在 [ROADMAP](../ROADMAP.md) 另外評估。
 
 ## 待決事項
 
-依序討論，每組一次：
-
-1. 第 2 組：`hideFooter` 是否改為顯示全部列；受控狀態的命名。
-2. 第 3～5 組：18 個 props 的移除清單。
-3. 第 6 組：事件、slot、實例與型別。
+公開 API 沒有待裁決的項目。開始實作 v4 前要決定是否進行 grilling。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 
@@ -173,7 +282,35 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 - 展開列裡的巢狀表格也會繼承。
 - 型別探針：`app.use` 的選項寫錯欄位會報錯；泛型推導不變。
 
-v4 其餘項目定案後補上。型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
+第 2 組：
+
+- [D2] 綁定與未綁定；使用者操作與外部改值；外部改值不重複送出事件；與搜尋、資料變少時的頁碼退回同時發生；server 模式忽略。
+- [D3] 目前筆數已在選單內時不重複；切換後仍能選回。
+- [D4] 有無自己的 `rowsPerPage`；全域預設值有設 `rowsPerPage`；資料超過 25 筆。
+- [D5] client／server；`multiSort`；清除排序時。
+- [D6] 其他頁或搜尋範圍外的選取保留；停用列；表頭的半選狀態。
+- [D7] 第三次點擊；明確傳 `true`；server 模式送出清除後的排序。
+
+第 3～5 組：
+
+- [D8] 以 `class` 加 `.vdt-*` 覆寫能達到原本各 class prop 的效果；移除欄寬 props 後固定欄位置正確。
+- [D9] 系統深色時未指定為淺色；`'auto'` 跟隨系統；頁面 `.dark` 仍生效；全域設定 `'auto'`。
+- [D11] `'left'`、`'right'`、`true` 與舊寫法結果相同；方向衝突時以 `fixed` 為準；左右都有固定欄。
+- [D12] 只固定 checkbox 欄；有其他固定欄時自動固定。
+- [D13] 收合時不可聚焦、展開後可以；減少動態效果；第一次展開有動畫；收合再展開時保留內容狀態；換頁與重新整理資料。
+
+第 6 組：
+
+- [D14] 每個交出列資料的 slot 與事件；使用者有同名的 `checkbox`、`index` 欄位；`#item-index`；勾選、換頁、就地修改資料時 `updatePageItems` 的觸發次數。
+- [D16] 六個 slot 的參數相同，型別與執行時一致。
+- [D18] 3.4 新舊名稱的值相同。
+- [D19] payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；篩選條件寫錯時型別報錯。
+
+追加：
+
+- [D20] 每個語系的 key 完整；`en` 與 `en-US` 結果相同；全域設 `en`、表格設 `en-US` 時沿用 `localeOverrides`，換成其他語系時不沿用。
+
+型別測試與 playground 已於 3.3 納入 type-check，改動公開型別時同步更新 `tests/types/`。
 
 ## 實作進度
 
@@ -181,7 +318,9 @@ v4 其餘項目定案後補上。型別測試與 playground 已於 3.3 納入 ty
 | --- | --- | --- | --- | --- |
 | S1 | 全域預設值（3.3） | 上方測試、型別探針、文件（reference、README 中英、CHANGELOG） | 已驗證 | 見〈實作紀錄〉 |
 | S2 | 修正盤點與審查發現的缺陷（3.3） | 每項有測試、五個 e2e 專案、打包後探針 | 已驗證 | 見〈實作紀錄〉 |
-| 待排程 | v4 其餘項目，定案後拆分 | — | 未開始 | — |
+| S3 | [D3]、[D13] 的 3.3.1 部分與 todo 中標示 3.3.1 的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已實作，待發布 | 見 [CHANGELOG](../../CHANGELOG.md) 3.3.1 |
+| S4 | [D2]、[D9] 的 `'auto'`、[D11]，[D18] 的新名稱、[D19] 的 `header` slot `sortType`、[D20]，以及 v4 要移除項目的 `@deprecated`（3.4） | 測試、型別測試、文件 | 未開始 | — |
+| 待排程 | 標為 v4 的項目，3.4 發布後拆分 | — | 未開始 | — |
 
 ## 實作紀錄
 

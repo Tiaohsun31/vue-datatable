@@ -107,7 +107,7 @@
 
 ### 未排程
 
-- v3 當時評估過、未執行的對外 props 調整（`mustSort`、`checkboxColumnWidth` 預設值、`selectable` 開關、頁尾 class props 命名），見 [ROADMAP](../ROADMAP.md)「下一個 major（v4）候選」。
+- v3 當時評估過、未執行的對外 props 調整（`mustSort`、`checkboxColumnWidth` 預設值、`selectable` 開關、頁尾 class props 命名）。都已在 [v4-api.md](v4-api.md) 裁決。
 
 ## 實作紀錄
 
