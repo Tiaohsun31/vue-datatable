@@ -3,9 +3,10 @@
 Search your code for each name in the first column and apply the replacement. **On 3.3** says whether the replacement
 already works on 3.3.1: do the "Yes" items first, on your current version, and the upgrade itself gets smaller.
 
-Coming from 3.2 or older? Read the 3.2.1 to 3.3.1 sections of the [CHANGELOG](../../CHANGELOG.md) first (in Chinese;
-each section starts with what to check before upgrading). For the full v4 API see the [reference](./reference.md).
+Not on 3.3.1 yet? See [Coming from an older version](#coming-from-an-older-version) first. For the full v4 API see the
+[reference](./reference.md).
 
+- [Coming from an older version](#coming-from-an-older-version)
 - [Find what is left](#find-what-is-left)
 - [Removed props](#removed-props)
 - [Removed events](#removed-events)
@@ -15,6 +16,27 @@ each section starts with what to check before upgrading). For the full v4 API se
 - [Types](#types)
 - [CSS classes](#css-classes)
 - [Changed defaults and behavior](#changed-defaults-and-behavior)
+
+## Coming from an older version
+
+Also read every section of the [CHANGELOG](../../CHANGELOG.md) after your version, up to 3.3.1 (in Chinese; most start with
+what to check before upgrading, 升級前請確認).
+
+**From 3.1 or older, start at 3.2.0: `vue-tsc` can fail on templates that used to pass.** Slot props were `any` until 3.1. Since
+3.2.0 they have the type of your rows, taken from `items`. Nothing changes at runtime. Most often a field that can be `null` is
+passed to an attribute or a prop that does not accept `null`:
+
+```vue
+<!-- const rows: { id: string; note: string | null }[] -->
+
+<!-- TS2322: Type 'string | null' is not assignable to type 'string | undefined' -->
+<template #item-note="item"><span :title="item.note">…</span></template>
+
+<!-- Fixed -->
+<template #item-note="item"><span :title="item.note ?? undefined">…</span></template>
+```
+
+Misspelled fields, and rows passed to a function that expects another type, are reported too.
 
 ## Find what is left
 
@@ -40,6 +62,22 @@ does nothing. `vue-tsc` reports unknown props and events in templates only when 
    In a test, `table.value.getConfigurationIssues()` returns the same list. See
    [Configuration issues](./reference.md#configuration-issues). **Tests that fail on any console warning can start to fail**:
    fix what the message names.
+
+3. Search for what still works, but may need a change. Neither the first search nor the table reports these:
+
+   ```bash
+   grep -rnEi --include='*.vue' --include='*.ts' --include='*.js' --include='*.tsx' --include='*.jsx' \
+     'fixed-?position|[^a-z-]mode=|sortable|sort-?type|server-?options=|hide-?footer' src
+   ```
+
+   | Found | Check |
+   | --- | --- |
+   | `fixedPosition` | Deprecated: use `fixed: 'right'`, see [Removed props](#removed-props) |
+   | `mode=` on a table | `mode="light"` can usually be deleted. Tables without `mode` no longer follow the OS, see [Appearance](#appearance) |
+   | `sortable` | `mustSort` is now `false` for every sortable table, also where your code never mentions it, see [Sorting](#sorting) |
+   | `sortType` | **Start with lists that begin with `'desc'`**: the first click on that column now clears the sort. Add `:must-sort="true"` to keep it sorted |
+   | `serverOptions` | A sort also sends `page: 1`, and a cleared sort is `undefined` instead of `null`, see [Sorting](#sorting) |
+   | `hideFooter` | Every row is shown, see [Paging](#paging) |
 
 The table cannot notice the rest: slot props, row fields, instance members, types, CSS and changed behavior. Use the lists below.
 
@@ -193,6 +231,7 @@ app-wide default is `'auto'` or `'dark'`.
 | **`hideFooter` shows every row** (client-side mode); it used to show the first 25 | `:rows-per-page="25"` on the table. **Required when you hide the footer and page with your own controls**; an app-wide default does not count | Yes |
 | `rowsPerPage` that is `null`, `0`, negative or `NaN` counts as omitted. `Infinity` shows every row. In client-side mode, such numbers passed to `updateRowsPerPage` are ignored | — | — |
 | `currentPage` below 1, `NaN` or not a whole number shows page 1 | — | — |
+| Without rows the footer shows `0–0 of 0`: `currentPageFirstIndex` is 0, in the slots and on the instance too. It used to be 1, or 51 on page 3 | For an offset, use `Math.max(0, currentPageFirstIndex - 1)` | — |
 | Changing `rowsPerPage` after mount (the unbound prop or the app-wide default) no longer adds the number to the selector | List it in `rowsItems` | Yes |
 | Changing the rows per page with an instance method and then the page keeps that page; it used to go back to page 1 | Call `updatePage(1)` last | Yes |
 

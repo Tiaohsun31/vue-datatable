@@ -24,14 +24,6 @@
 - 建議：先決定雙擊展開鈕算不算點列；不算的話，在此略過來自展開鈕的事件。自訂的 `expand-button` 沒有固定的 class，需要另外辨認。
 - 暫時繞過：`expand-button` slot 的元素加上 `@dblclick.stop`。
 
-## 沒有資料時，手機版頁數顯示 `1 / 0`
-
-- 發現：2026-12-30，v4 S8
-- 問題：沒有任何列時總頁數是 0，手機版頁尾顯示 `1 / 0`。桌面版沒有這個問題。舊版相同。
-- 位置：`src/composables/usePagination.ts` 的 `maxPaginationNumber`，由 `src/components/table/TableFooter.vue` 顯示。
-- 建議：顯示成 `1 / 1` 或隱藏頁數。`maxPaginationNumber` 也經實例與頁尾 slot 公開，改成 1 會影響以 0 判斷沒有資料的使用端，先決定只改畫面還是改值。
-- 暫時繞過：沒有資料時隱藏頁尾，或用 `footer-mobile` slot 自訂。
-
 ## jsDelivr 上的 UMD 檔無法在瀏覽器直接載入
 
 - 發現：2026-12-30，v4 收尾（以 3.3.1 在 Chrome 實測）
@@ -39,3 +31,10 @@
 - 位置：`vite.config.ts` 的 `fileName`、`package.json` 的 `main` 與 `exports`。
 - 建議：先決定要不要支援不使用打包工具的用法。要的話，另外輸出一份 `.js` 結尾的 UMD 檔；`package.json` 是 `"type": "module"`，不能直接改副檔名，否則 `require` 會失敗。
 - 暫時繞過：改用 unpkg，或以 import map 載入 `dist/index.js`。
+
+## `footer-content` 的文件範例，沒有資料時「下一頁」沒有停用
+
+- 發現：2026-12-30，beta.1 試用回報的修正
+- 問題：範例以 `currentPaginationNumber === maxPaginationNumber` 停用按鈕，沒有資料時是 1 與 0，按鈕仍可點，但點了沒有作用。
+- 位置：`docs/api/slot.md` 的 `footer-content`。
+- 建議：改用 `isFirstPage`、`isLastPage`，與 `pagination` 的範例一致。

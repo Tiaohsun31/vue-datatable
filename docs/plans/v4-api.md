@@ -287,6 +287,10 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - 直接指定 `table.value.currentPaginationNumber = 2` 目前也能換頁（實測，型別允許）。3.x 保留，綁定 `currentPage` 時等同呼叫 `updatePage`；`rowsPerPageActiveOption` 同理。
   - 新名稱的型別標為 `readonly`，變更一律用方法。
 - **grilling 補充（2026-12-30）**：**v4 不能再直接指定** `currentPaginationNumber`（與 `rowsPerPage`），實例成員全部唯讀，換頁用 `updatePage`。理由：直接指定的行為不一致，沒綁定時不受 `loading` 限制，server 模式只改畫面、不通知使用端；CMS 沒有使用實例成員。列入遷移對照表。
+- **補充（2026-12-30，使用者核准，beta.1 試用回報）**：總筆數是 0 而且沒有列時，`currentPageFirstIndex` 是 0，與已經是 0 的 `currentPageLastIndex` 一致；先前是 1，頁尾顯示 `1–0 of 0`。
+  - 頁尾 slot 與實例相同，不是只改內建頁尾的畫面，自訂頁尾才會一起正確。
+  - 後端不提供總筆數時總筆數也是 0，但有列，維持原本的值；序號欄也用這個值。
+  - `maxPaginationNumber` 維持 0（文件已寫明）。內建的手機版頁尾在總頁數是 0 時只顯示頁碼。
 
 ### [D19] 公開型別與執行時行為一致（2026-12-29，v4）
 
@@ -633,6 +637,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 - [D14] 每個交出列資料的 slot 與事件；使用者有同名的 `checkbox`、`index`、`class`、`style` 欄位；`#item-index`；收到的列與 `items` 裡的是同一個物件（`clickRow`、`contextmenuRow` 除外），函式 prop 也相同；勾選、換頁、就地修改資料、換成內容相同的新陣列時，`updatePageItems` 與 `updateTotalItems` 的觸發次數；`header`、`headers` 不帶 `sortType`。
 - [D16] 六個 slot 的參數相同，型別與執行時一致。
+- [D18] 沒有資料時範圍是 0–0（兩種模式、搜尋與篩選無結果、停在後面的頁碼）；不知道總筆數時起始值與序號不變。
 - [D18] 新名稱的值正確、舊名稱不存在；直接指定不生效，型別報錯。S4 階段直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` 仍有效，綁定時會送出事件。
 - [D19] `header` 與 `header-{value}` slot 的 `sortType` 在 client、server 與多欄排序都正確，不可排序時為 `'none'`；payload 可直接存回 `ref<ServerOptions>`；`multiSort` 清除排序；清除後 payload 明確帶有 `undefined` 的兩個欄位；篩選條件寫錯時型別報錯。
 

@@ -143,9 +143,9 @@ export type BodyRowDisabledFunction<T extends Item = Item> = (item: T) => boolea
  * assigning to the state has no effect, use the methods. The names match the footer slot props.
  */
 export interface DataTableInstance {
-	/** 1-based index of the first row on the current page. */
+	/** 1-based index of the first row on the current page; 0 when the total is 0 and there are no rows. */
 	readonly currentPageFirstIndex: number
-	/** 1-based index of the last row on the current page. */
+	/** 1-based index of the last row on the current page; 0 when the total is 0. */
 	readonly currentPageLastIndex: number
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
 	readonly totalItemsLength: number

@@ -766,9 +766,9 @@ All six footer slots receive the same props (since 4.0):
 
 | `FooterSlotProps<T>` | Type |
 | --- | --- |
-| `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based) |
+| `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based; `maxPaginationNumber` is 0 while the total is 0) |
 | `isFirstPage`, `isLastPage` | `boolean` |
-| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
+| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based; both 0 when the total is 0 and there are no rows) |
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `rowsPerPage`, `rowsItems` | `number`, `number[]` — `rowsPerPage` can be `Infinity` |
 | `nextPage()`, `prevPage()`, `updatePage(page)`, `updateRowsPerPage(n)` | actions |
@@ -794,9 +794,9 @@ The members have the same names as the footer slot props. **The state is read-on
 
 | Member | Type |
 | --- | --- |
-| `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based) |
+| `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based; `maxPaginationNumber` is 0 while the total is 0) |
 | `isFirstPage`, `isLastPage` | `boolean` |
-| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
+| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based; both 0 when the total is 0 and there are no rows) |
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation; nothing happens while `loading` |
 | `rowsItems`, `rowsPerPage` | `number[]`, `number` — `Infinity` while every row is shown ([`hideFooter`](#hide-the-footer)) |

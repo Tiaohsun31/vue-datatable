@@ -150,7 +150,7 @@ describe('rowsPerPage: Infinity', () => {
 	})
 
 	it('shows no Infinity while there are no rows', () => {
-		expect(table({ items: [], currentPage: 3 }).w.get('.vdt-pagination-info').text()).toBe('1–0 of 0')
+		expect(table({ items: [], currentPage: 3 }).w.get('.vdt-pagination-info').text()).toBe('0–0 of 0')
 	})
 
 	it('works in server-side mode too', () => {

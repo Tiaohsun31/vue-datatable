@@ -18,9 +18,6 @@ export default function usePageItems(options: UsePageItemsOptions) {
 		currentPaginationNumber.value > 1 && Number.isFinite(rowsPerPageRef.value) ? (currentPaginationNumber.value - 1) * rowsPerPageRef.value : 0,
 	)
 
-	// 當前頁第一筆 / 最後一筆的索引
-	const currentPageFirstIndex = computed((): number => prevPageEndIndex.value + 1)
-
 	const currentPageLastIndex = computed((): number => Math.min(totalItemsLength.value, prevPageEndIndex.value + rowsPerPageRef.value))
 
 	// 當前頁的資料：使用端原本的列，不加任何欄位（見 docs/plans/v4-api.md 的 [D14]）
@@ -28,6 +25,11 @@ export default function usePageItems(options: UsePageItemsOptions) {
 		if (isServerSideMode.value) return totalItems.value
 		return totalItems.value.slice(prevPageEndIndex.value, currentPageLastIndex.value)
 	})
+
+	// 沒有資料時是 0，範圍才會是 0–0。後端不提供總筆數時總筆數也是 0，但有列，要照常計算（序號也用這個值）
+	const currentPageFirstIndex = computed((): number =>
+		totalItemsLength.value === 0 && pageItems.value.length === 0 ? 0 : prevPageEndIndex.value + 1,
+	)
 
 	return {
 		currentPageFirstIndex,

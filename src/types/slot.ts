@@ -92,9 +92,9 @@ export interface FooterSlotProps<T extends Item = Item> {
 	maxPaginationNumber: number
 	isFirstPage: boolean
 	isLastPage: boolean
-	/** 1-based index of the first row on the page. */
+	/** 1-based index of the first row on the page; 0 when the total is 0 and there are no rows. */
 	currentPageFirstIndex: number
-	/** 1-based index of the last row on the page. */
+	/** 1-based index of the last row on the page; 0 when the total is 0. */
 	currentPageLastIndex: number
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
 	totalItemsLength: number

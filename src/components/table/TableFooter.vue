@@ -13,7 +13,11 @@
 					class="vdt-pagination-arrows--full">
 					<template #buttonsPagination>
 						<div class="vdt-pagination-page-wrap">
-							<span class="vdt-pagination-page"> {{ footer.currentPaginationNumber }} / {{ footer.maxPaginationNumber }} </span>
+							<!-- 總頁數是 0（沒有資料，或後端不提供總筆數）時只顯示頁碼 -->
+							<span class="vdt-pagination-page">
+								{{ footer.currentPaginationNumber
+								}}<template v-if="footer.maxPaginationNumber > 0"> / {{ footer.maxPaginationNumber }}</template>
+							</span>
 						</div>
 					</template>
 				</PaginationArrows>
