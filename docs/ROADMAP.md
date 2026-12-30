@@ -10,7 +10,7 @@
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
 > 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、表頭全選只影響目前範圍 [D6]、`mustSort` 預設改為 `false` [D7]、第一次展開才渲染內容並移除 `expandTransition` [D13]、slot 與事件只交出原始資料 [D14]、清除排序改送 `undefined` [D19]。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
+- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、`mustSort` 預設改為 `false` [D7]、第一次展開才渲染內容並移除 `expandTransition` [D13]、清除排序改送 `undefined` [D19]。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
 
 ## v4 新增功能　—　設計已定案，待實作
 
@@ -44,9 +44,3 @@
 
 ### SSR / Nuxt 相容性驗證　—　非破壞性
 - `useTheme` 的 `import.meta.env.DEV` + `CSS.supports` 已加環境守衛，但尚未在 SSR / Nuxt 實測。SSR 渲染測試隨 v4 的 S4 進行，之後只剩 Nuxt 實測。工作量 S。
-
-## 內部重構（可維護性）
-
-### 選取渲染狀態徹底解耦　—　隨 v4 進行
-- 已排入階段二 A。目前 render 複本仍注入 `checkbox` / `index` 暫時欄位；選取與 `clickRow` 事件交回原始資料，但 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 仍帶有這兩個欄位，已定案在 v4 移除（[plans/v4-api.md](plans/v4-api.md) 的 [D14]，細節見 [todo.md](todo.md)）。
-- 可改為以 `getItemKey` 為鍵的獨立 render-state map，完全不碰使用者物件，邏輯更集中。順帶讓 `selection-checkbox` slot 的 `isSelected` 不再依賴 `item.checkbox`。工作量 M。

@@ -44,7 +44,7 @@ Customize a specific column's header cell. Replace {column} with the column's va
 ### `body`
 
 Replace the entire table body with custom content. `items` are the rows of the current page.
-_Since 3.2.0_ `items` is provided; earlier versions passed the rows as numeric keys (`slotProps[0]`), which still works.
+_Since 4.0_ the rows are no longer also passed as numeric keys (`slotProps[0]`): use `items`.
 
 ```vue
 <template #body="{ items }">

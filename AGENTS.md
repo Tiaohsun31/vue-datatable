@@ -48,9 +48,10 @@ src/
     selections/     BaseCheckbox、SingleSelectCheckBox、MultipleSelectCheckBox
     loadings/       Loading
     icons/          自繪 SVG 元件 + index.ts
+    SlotOutlet.ts   呼叫使用端的 slot，把列原樣交出去
   composables/      useHeaders / useTotalItems / usePageItems / usePagination / useRows / useServerOptions /
                     useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults /
-                    useClientSort / useIsBound / useLoadingOverlay
+                    useClientSort / useIsBound / useLoadingOverlay / useSelection / useStableRows
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
                     fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）
   i18n/             index.ts（en / en-US / zh-TW / zh-CN / ja-JP / ko-KR 語系包）
@@ -112,9 +113,10 @@ docs/               分類與索引見 docs/README.md
 
 ### 列識別（`utils/itemKey.ts`）
 
-- `getItemKey` 優先序：`itemKey` 欄位 → `item.key` → 內容 key（以 WeakMap 快取）。選取以 key 的 `Set` 管理。
+- `getItemKey` 優先序：`itemKey` 欄位 → `item.key` → 內容 key（不快取：使用端可能就地修改列）。選取以 key 的 `Set` 管理。
 - 展開狀態用 `getRowRenderKey`（與列元件的 vnode key 相同）：沒有識別欄位時退回位置，不用內容 key，否則內容相同的兩列會一起展開。
-- **禁止用 `JSON.stringify` 做身分比對、禁止 `delete` 使用者 item 上的欄位**。render 複本會注入暫時欄位 `checkbox` / `index`，選取結果與 `clickRow`／`contextmenuRow` 用 `getSourceItem` 取回原始列，保留使用者自己的同名欄位；但 `item-{value}` 等 slot props、`expandRow`、`updatePageItems` **目前仍帶有這兩個欄位**（見 [docs/todo.md](docs/todo.md)，解耦已排入階段二 A）。新增會把列交給使用者的 slot 或事件時，不要再多帶出這兩個欄位。
+- **禁止用 `JSON.stringify` 做身分比對、禁止在使用者的 item 上新增、修改或刪除欄位**。
+- slot、事件與函式 prop 一律交出使用端傳入的同一個物件，不多帶欄位；勾選狀態與序號以 prop 傳給子元件。例外是 `clickRow`、`contextmenuRow` 與序號欄的 slot，它們是附上額外欄位的複本。見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D14]。
 
 ### 樣式（`styles/components.css`）
 
@@ -138,7 +140,7 @@ docs/               分類與索引見 docs/README.md
 
 ### Slots 與事件
 
-- `DataTable.vue` 以 `v-for="(_, name) in $slots"` 把 slot 原樣轉發給 `TableHeader` / `TableBodyRow`；footer 相關 slot 由 `footerSlotNames` 過濾。新增 slot 要同步 `DataTableSlots` 型別與 `docs/api/slot.md`。判斷 slot 是否存在用 `hasSlot()`：`slots` 不是響應式的，在 `computed` 直接讀會停在第一次的結果。
+- 表頭、表身與展開內容的 slot 以 `tableSlots` prop 往下傳，由 `components/SlotOutlet.ts` 直接呼叫；頁尾的 slot 由 `footerSlotNames` 過濾後轉發。**不要用 `<slot v-bind="item">` 交出使用端的列**：Vue 會改寫 `class`、`style`，並多帶 `ref_for`。新增 slot 要同步 `DataTableSlots` 型別與 `docs/api/slot.md`。判斷 slot 是否存在用 `hasSlot()`：`slots` 不是響應式的，在 `computed` 直接讀會停在第一次的結果。
 - server-side 模式（`serverOptions` 非 null）：元件不自行排序／分頁，改 emit `update:serverOptions`，`loading` 由 true 轉 false 時才同步頁碼。改分頁或排序邏輯時，client 與 server 兩種模式都要測。
 
 ### 無障礙

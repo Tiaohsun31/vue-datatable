@@ -39,3 +39,10 @@
 - 位置：`src/components/table/TableBodyCell.vue` 的 `isExpandColumn`。
 - 建議：先判斷 `expandColumn` 不是空字串。可在 v4 S9 改展開功能時一併處理。
 - 暫時繞過：給欄位一個 `value`，例如 `actions`。
+
+## 展開動畫的 e2e 測試在 WebKit 不穩定
+
+- 發現：2026-12-30，v4 S7 複驗
+- 問題：動畫只有 0.2 秒，機器忙碌時，點擊後還沒查詢動畫就已經結束，測試因此失敗。以 16 個 worker 重複 150 次約失敗八成，S7 之前的版本相同；一般負載重複 30 次全部通過。元件行為沒有問題。
+- 位置：`tests/e2e/expand.spec.ts` 的「展開動畫有過渡，系統設定「減少動態效果」時直接展開」。
+- 建議：點擊與查詢放在同一個 `evaluate`，或改查 `transition-duration`。可在 v4 S9 改展開功能時一併處理。
