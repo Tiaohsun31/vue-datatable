@@ -46,6 +46,8 @@ import '@tiaohsun/vue-datatable/style.css' // required; Tailwind is NOT needed
 app.component('DataTable', DataTable) // or: app.use(DataTable)
 ```
 
+With TypeScript, 5.4 or later is required (since 4.0).
+
 ```vue
 <script setup lang="ts">
 import DataTable, { type Header } from '@tiaohsun/vue-datatable'
@@ -241,7 +243,7 @@ What the table does in server-side mode (it never fetches; it only changes `serv
 | Mount | nothing | Make the first request yourself (`immediate: true` above). |
 | Next / previous / page button | `page` ± 1 / that page | Blocked while `loading` is `true`. |
 | Change rows per page | `{ page: 1, rowsPerPage: n }` | Back to page 1. |
-| Click a sortable header | new `sortBy` / `sortType`, **same `page`** | The table does not go back to page 1; set `page: 1` yourself if you want that. With the default `mustSort: true` the column cycles asc ↔ desc; with `mustSort: false` the third click clears it (`sortBy` / `sortType` become `null`). |
+| Click a sortable header | `{ page: 1, sortBy, sortType }` | Back to page 1 (since 4.0). The column cycles asc → desc → cleared; clearing sends `sortBy: undefined, sortType: undefined`. With `mustSort: true` it cycles asc ↔ desc. |
 
 Also in server-side mode:
 
@@ -249,9 +251,10 @@ Also in server-side mode:
 - `searchValue`, `searchField`, `filterOptions`, `currentPage`, `rowsPerPage`, `sortBy` and `sortType` are ignored, also with `v-model`, and their `update:` events are not emitted: send search and filters to your API, and set the page, size and sort in `serverOptions`.
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does); rows of other pages stay selected when the header checkbox is used (since 4.0).
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
-- With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `null`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
+- With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `undefined`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
 - Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
-- After the user clears a sort (`mustSort: false`, without `multiSort`), the emitted `sortBy` / `sortType` are `null`, as typed in `ServerOptionsComputed` (the `ServerOptions` type only says optional). If your API expects `undefined`, convert before sending: `sortBy ?? undefined`.
+- After the user clears a sort (without `multiSort`), `sortBy` and `sortType` are both `undefined` (`null` before 4.0). The keys are still there, but `JSON.stringify` leaves them out: if your API needs an explicit value, send `sortBy ?? null`.
+- `Header.sort` is ignored: the order of the rows is up to your API.
 
 ### Wide tables: pinned columns, sticky header, fill the page height
 
@@ -345,8 +348,9 @@ const headers = computed(() => allHeaders.filter((header) => !hidden.value.inclu
 </template>
 ```
 
-Only the display changes: the rows are still sorted by a hidden column, and with the default `searchField` its field
-is still searched (list the visible fields in `searchField` to avoid that). Keep the `expandColumn` visible, since it holds the expand button.
+Hiding a column does not clear its sort: the rows are still sorted by it, but a header with its own
+[`sort`](#sorting) falls back to the default order while it is hidden (clear the sort when you hide such a column). With
+the default `searchField` its field is still searched (list the visible fields in `searchField` to avoid that). Keep the `expandColumn` visible, since it holds the expand button.
 
 ### Theme, dark mode, language
 
@@ -379,7 +383,7 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `items` | `T[]` | `[]` | Rows. Server-side mode: the current page only. |
-| `headers` | `Header[]` | `[]` | Columns, in display order. See [`Header`](#header). |
+| `headers` | `Header<T>[]` | `[]` | Columns, in display order; a plain `Header[]` works too. See [`Header`](#header). |
 | `itemKey` | `string` | — | Unique field, e.g. `'id'`. Used for selection, expansion and row rendering. Falls back to `item.key`, then row content. **Recommended.** |
 
 ### Pagination
@@ -390,9 +394,25 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 | `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `null`, `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
-| `hideFooter` | `boolean` | `false` | Rows are still paged: see [Pitfalls](#pitfalls). |
+| `hideFooter` | `boolean` | `false` | Client-side: shows every row (since 4.0), unless you page yourself: see [Hide the footer](#hide-the-footer). Server-side: `serverOptions` still decides. |
 | `hideRowsPerPage` | `boolean` | `false` | |
 | `hidePaginationInfo` | `boolean` | `false` | Hides "1–25 of 100". |
+
+#### Hide the footer
+
+With `hide-footer` there is no control to change pages, so client-side mode shows every row (since 4.0). The rows are paged
+again when either of these is true:
+
+- **This table gets a `rowsPerPage`** (`:rows-per-page="25"`, or `v-model:rows-per-page`). An app-wide default does not
+  count. Pass it when you page with your own controls (`v-model:current-page`, or the [instance](#instance-template-ref)).
+- `updateRowsPerPage(n)` is called while the footer is hidden.
+
+A size the user picked in the footer does not count while it is hidden, and is back when the footer is shown again.
+Every row is rendered: with thousands of rows, keep the paging. While every row is shown, `rowsPerPage` in the slots and on the
+instance is `Infinity`.
+
+`:rows-per-page="Infinity"` shows every row with the footer visible. The rows-per-page selector then lists `Infinity`;
+replace the label with the [`rows-per-page` slot](./slot.md).
 
 ### Sorting
 
@@ -401,12 +421,45 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 | `sortBy` | `string \| string[]` | `''` | Sorted field; an array when `multiSort`. `v-model:sort-by`, see [below](#controlling-page-and-sort). |
 | `sortType` | `'asc' \| 'desc' \| SortType[]` | `'asc'` | `v-model:sort-type`. With `multiSort`, a single value applies to every column, and missing directions are `'asc'`. |
 | `multiSort` | `boolean` | `false` | Sort by several columns; set `sortBy` / `sortType` to arrays (`[]` for none). |
-| `mustSort` | `boolean` | `true` | `true`: a sorted column toggles asc ↔ desc and never returns to unsorted. `false`: none → asc → desc → none. |
+| `mustSort` | `boolean` | `false` (`true` before 4.0) | `false`: none → asc → desc → none. `true`: a sorted column toggles asc ↔ desc and never returns to unsorted. |
 
-Only headers with `sortable: true` are clickable. Client-side sorting compares raw values with `<`;
-missing (`null` / `undefined`) values are treated as `''`. Strings are therefore ordered by character
-code, not by language (Chinese names are not in stroke or zhuyin order); for language-aware order,
-sort on the server or pass `items` already sorted with `Intl.Collator` and leave the column unsortable.
+Only headers with `sortable: true` are clickable. An unsorted one shows a faint double arrow, which darkens on hover and
+keyboard focus (since 4.0). To show it only then, as before 4.0: `.vdt-sort-icon--inactive { opacity: 0 }`.
+
+**A list that starts descending** (newest first): the first click on that column clears the sort, because clearing comes after
+descending. Set `:must-sort="true"` on such a list; the first click then sorts ascending.
+
+Client-side order (since 4.0):
+
+- Values are compared with `<`: numbers by size, `Date` by time, text by character code. A number and a numeric string
+  compare by value.
+- **Empty values come last in both directions**: `null`, `undefined`, `''`, `NaN` and invalid dates. `0` and `false` are not empty.
+- Values that cannot be compared, such as `5` and `'N/A'`: numbers (also booleans and dates) before text; descending puts
+  the text first.
+- Equal rows keep the order of `items`; with `multiSort` the next column decides.
+
+For any other order, give the header a `sort`. Character codes do not suit names, for example:
+
+```ts
+const collator = new Intl.Collator('zh-Hant-u-co-stroke')
+const levels = ['low', 'medium', 'high']
+
+const headers: Header<User>[] = [
+  // Chinese by stroke count; use 'zh-Hant-u-co-zhuyin' for zhuyin, or your own locale
+  { text: 'Name', value: 'name', sortable: true, sort: (a, b) => collator.compare(a.name, b.name) },
+  { text: 'Level', value: 'level', sortable: true, sort: (a, b) => levels.indexOf(a.level) - levels.indexOf(b.level) },
+]
+```
+
+`sort` gets **two whole rows, not two values**, and returns a number like the callback of `Array.prototype.sort`:
+
+- Write the ascending order only; descending reverses it, empty values included. Where they go is up to your function.
+- `0` or `NaN` means equal.
+- It does not make the header clickable: set `sortable: true` too. It also applies to a sort you set with `sortBy`, as
+  long as the column is in `headers`; a hidden column falls back to the default order.
+- Define `headers` outside the template.
+- Client-side mode only.
+
 Sort a formatted column by keeping a raw field in `value` and formatting in the slot.
 
 ### Controlling page and sort
@@ -437,22 +490,24 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
   value: `:current-page="page" @update:current-page="(p) => { if (!dirty) page = p }"`. Storing it later
   (e.g. after `router.push`) works too.
   After a veto the table may emit its current value once more, so that a store still pending ends on the right value.
-- **Back to page 1**, with an `update:currentPage` event, when rows per page, `searchValue`, `filterOptions` or (during a search) `searchField` change, also
-  while `loading`. If you change `currentPage` in the same update (restoring all of them from a URL), your page is used.
+- **Back to page 1**, with an `update:currentPage` event, when the sort, rows per page, `searchValue`, `filterOptions` or (during a search) `searchField` change, also
+  while `loading`. This includes a sort or size you set yourself through the binding. If you change `currentPage` in the same update (restoring all of them from a URL), your page is used.
 - **Corrected pages are emitted**: see `currentPage` above. On mount this happens after mounting, never during SSR; while
   there are no rows, nothing is emitted, so you can mount first and load later.
 - `loading` blocks only the user's paging; changing the bound `currentPage` still works.
 - **Events of one action are emitted together**, only for what changed: `update:rowsPerPage` then `update:currentPage`;
-  `update:sortBy` then `update:sortType`. So `watch([page, size], …)` runs once. If you veto
-  only the rows per page while `currentPage` is bound too, page 1 is still stored; veto both to stay on the page.
+  `update:sortBy`, `update:sortType`, then `update:currentPage`. So `watch([page, size], …)` runs once. If you veto
+  only the sort or the rows per page while `currentPage` is bound too, page 1 is still stored; veto both to stay on the page.
   If `currentPage` is **not** bound, `update:currentPage` is still emitted but the table stays on its page until you store
-  the rows per page, so a listener should ignore it after a veto. The same goes for `sortBy` bound without `sortType`.
+  the sort or the rows per page, so a listener should ignore it after a veto. The same goes for `sortBy` bound without `sortType`.
 - Values you set yourself are not emitted back, unless corrected.
 - A bound `rowsPerPage` of `undefined` uses the app-wide default, then 25, and is not written back.
-- Clearing a sort (`mustSort: false`) emits `sortBy: ''` and keeps `sortType`; with `multiSort` both are always arrays, `[]` when empty.
+- Clearing a sort emits `sortBy: ''` and keeps `sortType`; with `multiSort` both are always arrays, `[]` when empty.
 - With only `sortBy` bound, changing it yourself returns to the direction of the `sortType` prop (emitted if it changed); the user's clicks keep their own direction.
 - The `sortBy` payload is typed `string | string[]` like the prop. `v-model` accepts a `ref<string>` directly; in your own
   handler narrow it first: `(v) => { if (typeof v === 'string') sortBy = v }`. The same goes for `sortType`.
+- If your app turns on `strictTemplates`, `v-model:sort-by` and `v-model:sort-type` need refs of the full type:
+  `ref<string | string[]>('')` and `ref<SortType | SortType[]>('asc')`.
 
 ### Search and filters (client-side mode only)
 
@@ -554,10 +609,11 @@ For everything else put a `class` on `<DataTable>` (it lands on the root element
 ## `Header`
 
 ```ts
-interface Header {
+interface Header<T extends Item = Item> { // T = row type, only used by `sort`
   text: string                       // header label
   value: string                      // row field; dot path allowed ('address.city'); also names slots item-{value} / header-{value}
   sortable?: boolean                 // default false
+  sort?(a: T, b: T): number          // custom ascending order, gets two rows; client-side mode only (since 4.0), see Sorting
   fixed?: boolean | 'left' | 'right' // pin while scrolling horizontally; true = 'left'; give it a width ('left' / 'right': since 4.0)
   fixedPosition?: 'left' | 'right'   // deprecated, still works: the side of a column with fixed: true; no effect without `fixed`, ignored when `fixed` is a side
   width?: number                     // px, minimum; longer content still widens the column
@@ -584,7 +640,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `update:sortType` | `(sortType: 'asc' \| 'desc' \| SortType[])` | Sort direction changed, or requested when bound. |
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
-| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed. Not emitted on mount. |
+| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (→ page 1) changed. The payload is a `ServerOptions`. Not emitted on mount. |
 | `updatePageItems` | `(rows: T[])` | The rows on the current page or their order changed, or a reactive row was edited in place. Not on mount or selection. |
 | `updateTotalItems` | `(rows: T[])` | The same for the rows of all pages after search / filter / sort — **client-side mode only**. |
 | `update:hasHorizontalOverflow` | `(value: boolean)` | Overflow state changed. Read-only: listen, do not `v-model`. |
@@ -637,7 +693,7 @@ All six footer slots receive the same props (since 4.0):
 | `isFirstPage`, `isLastPage` | `boolean` |
 | `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
-| `rowsPerPage`, `rowsItems` | `number`, `number[]` |
+| `rowsPerPage`, `rowsItems` | `number`, `number[]` — `rowsPerPage` can be `Infinity` |
 | `nextPage()`, `prevPage()`, `updatePage(page)`, `updateRowsPerPage(n)` | actions |
 | `items`, `selectedItems` | `T[]` — rows on this page, selected rows |
 | `multipleSelectStatus` | `'allSelected' \| 'partSelected' \| 'noneSelected'` |
@@ -666,7 +722,7 @@ The members have the same names as the footer slot props. **The state is read-on
 | `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation; nothing happens while `loading` |
-| `rowsItems`, `rowsPerPage` | `number[]`, `number` |
+| `rowsItems`, `rowsPerPage` | `number[]`, `number` — `Infinity` while every row is shown ([`hideFooter`](#hide-the-footer)) |
 | `updateRowsPerPage(n)` | change rows per page (values that are not above 0 are ignored in client-side mode) |
 | `hasHorizontalOverflow` | `boolean` |
 
@@ -693,7 +749,7 @@ accepts [`{ defaults }`](#app-wide-defaults).
 | `createFilter.custom(field, (value, criteria) => boolean, criteria)` | your predicate |
 
 Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `DataTableInstance`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
-`Header`, `ServerOptions`, `ServerOptionsComputed`, `SortType`, `FilterOption` (+ `NumberFilterOption`,
+`Header<T>`, `ServerOptions`, `SortType`, `FilterOption` (+ `NumberFilterOption`,
 `StringFilterOption`, `ArrayFilterOption`, `CustomFilterOption`),
 `ClickRowArgument<T>`, `PaginationInfo`, `DataTableLocale`, `LocaleName`,
 `TailwindColor`, `HeaderItemClassNameFunction`, `BodyRowClassNameFunction<T>`,
@@ -723,7 +779,7 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are only initial values unless bound with `v-model`**
    (since 4.0; see [Controlling page and sort](#controlling-page-and-sort)).
 5. **Server-side mode** ([details](#server-side-paging-and-sorting)): the table never fetches and
-   does not emit on mount (make the first request yourself); sorting keeps the current page;
+   does not emit on mount (make the first request yourself);
    `searchValue` / `filterOptions` are ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.
 6. **Selection is not cleared on page change, search or reload.** Clear `itemsSelected` yourself after
    a batch action, or on page change if selection should be per page (server-side mode).
@@ -736,8 +792,9 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 10. **Unknown props and events are not reported in templates** by `vue-tsc` unless your app turns on `strictTemplates`.
     A prop that does not exist ends up as an HTML attribute on the root element. Check names against this page.
 11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
-12. **`hideFooter` does not turn paging off** (client-side mode). Only the first `rowsPerPage` rows (25, or
-    your app-wide default) are shown, with no built-in control to reach the rest. Also pass a `rowsPerPage` that covers all rows.
+12. **`hideFooter` shows every row** (client-side mode, since 4.0). If you page with your own controls, pass
+    `rowsPerPage` to this table; an app-wide default does not count. See [Hide the footer](#hide-the-footer).
+13. **`Header.sort` gets two rows, not two values**: `(a, b) => a.price - b.price`. See [Sorting](#sorting).
 
 ## Not supported
 

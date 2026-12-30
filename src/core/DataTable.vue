@@ -218,7 +218,7 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	bodyItemClassName: '',
 
 	disabledRows: () => false,
-	mustSort: true,
+	mustSort: false,
 	clickEventType: 'single',
 	clickRowToExpand: false,
 	clickRowToSelect: false,
@@ -239,6 +239,7 @@ const {
 	currentPage,
 	filterOptions,
 	headers,
+	hideFooter,
 	itemsSelected,
 	loading,
 	items,
@@ -360,25 +361,28 @@ const { serverOptionsComputed, updateServerOptionsPage, updateServerOptionsSort,
 	emits,
 })
 
-const { clientSortOptions, columns, headersForRender, updateSortField, isMultiSorting, getMultiSortNumber } = useHeaders({
-	showIndexSymbol,
-	fixedCheckbox,
-	headers,
-	ifHasExpandSlot,
-	indexColumnWidth,
-	isBound,
-	isMultipleSelectable,
-	isServerSideMode,
-	mustSort,
-	serverOptionsComputed,
-	showIndex,
-	sortBy,
-	sortType,
-	multiSort,
-	expandColumn,
-	updateServerOptionsSort,
-	emits,
-})
+const { clientSortOptions, columns, headersForRender, updateSortField, isMultiSorting, getMultiSortNumber, sortHostChangeCount, forgetSortRequest } =
+	useHeaders({
+		showIndexSymbol,
+		fixedCheckbox,
+		headers,
+		ifHasExpandSlot,
+		indexColumnWidth,
+		isBound,
+		isMultipleSelectable,
+		isServerSideMode,
+		mustSort,
+		serverOptionsComputed,
+		showIndex,
+		sortBy,
+		sortType,
+		multiSort,
+		expandColumn,
+		updateServerOptionsSort,
+		onSortRequest: (options) => requestFirstPage(options),
+		onSortStored: () => applyFirstPage(),
+		emits,
+	})
 
 const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, hostChangeCount, forgetSentRowsPerPage } = useRows({
 	isBound,
@@ -386,6 +390,8 @@ const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, h
 	rowsItems: settings.rowsItems,
 	serverOptions,
 	rowsPerPage: settings.rowsPerPage,
+	hasOwnRowsPerPage: settings.hasOwnRowsPerPage,
+	hideFooter,
 	onRequest: (options) => requestFirstPage(options),
 	onStored: () => applyFirstPage(),
 	emits,
@@ -394,13 +400,13 @@ const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, h
 const { searchFieldKey, totalItems, totalItemsLength } = useTotalItems({
 	clientSortOptions,
 	filterOptions,
+	headers,
 	isServerSideMode,
 	items,
 	searchField,
 	searchValue,
 	searchType,
 	serverItemsLength,
-	multiSort,
 })
 
 const { selectedItems, isRowDisabled, isRowSelected, hasSelectableRow, multipleSelectStatus, toggleSelectAll, toggleSelectItem } = useSelection({
@@ -417,9 +423,10 @@ const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
 	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
 )
 
-// client 模式：使用端改每頁筆數、搜尋或篩選時回到第 1 頁。任一項改變就會產生新的陣列；搜尋中切換欄位會換一批結果，也算在內
+// client 模式：使用端改每頁筆數、排序、搜尋或篩選時回到第 1 頁。任一項改變就會產生新的陣列；搜尋中切換欄位會換一批結果，也算在內
 const resetKey = computed(() => [
 	hostChangeCount.value,
+	sortHostChangeCount.value,
 	filterOptionsSnapshot.value,
 	searchValue.value,
 	searchValue.value === '' ? undefined : searchFieldKey.value,
@@ -446,12 +453,15 @@ const {
 	serverOptions,
 	updateServerOptionsPage,
 	resetKey,
-	// 換頁後，使用端再改成先前送出的筆數，就是它自己改的，不是存回
-	onPageChange: forgetSentRowsPerPage,
+	// 換頁後，使用端再改成先前送出的筆數或排序，就是它自己改的，不是存回
+	onPageChange: () => {
+		forgetSentRowsPerPage()
+		forgetSortRequest()
+	},
 	emits,
 })
 
-const { currentPageFirstIndex, currentPageLastIndex, pageItems } = usePageItems({
+const { currentPageFirstIndex, currentPageLastIndex, pageItems, prevPageEndIndex } = usePageItems({
 	currentPaginationNumber,
 	isServerSideMode,
 	rowsPerPageRef,
@@ -461,11 +471,6 @@ const { currentPageFirstIndex, currentPageLastIndex, pageItems } = usePageItems(
 
 // 對外（slot）以使用者的列型別 T 呈現；執行時就是使用端傳入的同一批物件
 const slotPageItems = computed(() => pageItems.value as unknown as T[])
-
-const prevPageEndIndex = computed(() => {
-	if (currentPaginationNumber.value === 0) return 0
-	return (currentPaginationNumber.value - 1) * rowsPerPageRef.value
-})
 
 const { isRowExpanded, toggleRowExpanded, collapseAllRows } = useExpandableRow({
 	prevPageEndIndex,

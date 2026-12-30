@@ -527,7 +527,7 @@ describe('v-model:sort-by and v-model:sort-type', () => {
 	})
 
 	it("clears a single sort with '' and keeps the direction", async () => {
-		const t = mountHost({ sortBy: 'id', sortType: 'desc', mustSort: false }, { bind: accept })
+		const t = mountHost({ sortBy: 'id', sortType: 'desc' }, { bind: accept })
 		await t.clickHeader(0)
 		expect(t.log).toEqual([['sortBy', '']])
 		expect(t.ids()).toEqual([1, 2])
@@ -549,7 +549,7 @@ describe('v-model:sort-by and v-model:sort-type', () => {
 	})
 
 	it('still toggles the current column after the host refused another one', async () => {
-		const t = mountHost({ sortBy: 'id', sortType: 'desc' }, { bind: { sortBy: ignore } })
+		const t = mountHost({ sortBy: 'id', sortType: 'desc', mustSort: true }, { bind: { sortBy: ignore } })
 		await t.clickHeader(1)
 		await t.clickHeader(0)
 		expect(t.sorts()).toEqual(['ascending', 'none'])
@@ -595,7 +595,7 @@ describe('v-model:sort-by and v-model:sort-type', () => {
 	})
 
 	it('sorts by several columns with arrays only', async () => {
-		const t = mountHost({ sortBy: '', sortType: 'asc', multiSort: true, mustSort: false }, { bind: accept })
+		const t = mountHost({ sortBy: '', sortType: 'asc', multiSort: true }, { bind: accept })
 		await t.clickHeader(1)
 		await t.clickHeader(0)
 		await t.clickHeader(0)
@@ -656,6 +656,177 @@ describe('v-model:sort-by and v-model:sort-type', () => {
 		await w.findAll('.vdt-thead-th')[0]!.trigger('click')
 		await w.setProps({ sortBy: 'id' })
 		expect(w.findAll('.vdt-thead-th').map((th) => th.attributes('aria-sort'))).toEqual(['ascending', 'ascending'])
+	})
+})
+
+// [D5]：規則比照每頁筆數
+describe('back to page 1 after sorting', () => {
+	const sort = { sortBy: 'id', sortType: 'asc' }
+
+	it('emits sortBy, sortType, then the page, and does not go back again when stored', async () => {
+		const t = mountHost({ currentPage: 3, sortBy: 'id', sortType: 'desc' }, { bind: accept })
+		await t.clickHeader(1)
+		expect(t.log).toEqual([
+			['sortBy', 'group'],
+			['sortType', 'asc'],
+			['currentPage', 1],
+		])
+		expect(t.ids()).toEqual([9, 10])
+		t.table().updatePage(2)
+		await nextTick()
+		await nextTick()
+		expect(t.ids()).toEqual([7, 8])
+		expect(t.log).toHaveLength(4)
+	})
+
+	it.each([
+		['toggling', { sortBy: 'id', sortType: 'asc' }, [10, 9]],
+		['clearing', { sortBy: 'id', sortType: 'desc' }, [1, 2]],
+		['adding a column', { sortBy: ['group'], sortType: ['asc'], multiSort: true }, [9, 10]],
+		['toggling one of several', { sortBy: ['group', 'id'], sortType: ['asc', 'asc'], multiSort: true }, [10, 9]],
+	])('goes back when %s, bound or not', async (_, state, expected) => {
+		for (const bind of [accept, {}]) {
+			const t = mountHost({ currentPage: 3, ...state }, { bind })
+			await t.clickHeader(0)
+			expect(t.ids()).toEqual(expected)
+			expect(t.table().currentPaginationNumber).toBe(1)
+		}
+	})
+
+	it('goes back while loading, and stays quiet on page 1', async () => {
+		const t = mountHost({ currentPage: 2, loading: true, ...sort }, { bind: accept })
+		await t.clickHeader(0)
+		expect(t.state.currentPage).toBe(1)
+		t.log.length = 0
+		await t.clickHeader(1)
+		expect(t.log.map(([name]) => name)).toEqual(['sortBy', 'sortType'])
+	})
+
+	it('renders the sorted first page once', async () => {
+		const onItems = vi.fn<(rows: { id: number }[]) => void>()
+		const t = mountHost({ currentPage: 3, onUpdatePageItems: onItems })
+		await t.clickHeader(1)
+		expect(onItems.mock.calls.map(([items]) => items.map(({ id }) => id))).toEqual([[9, 10]])
+	})
+
+	it('keeps an unbound page while the host refuses the sort', async () => {
+		for (const bind of [{ sortBy: ignore }, { sortBy: ignore, sortType: ignore }]) {
+			const t = mountHost({ currentPage: 3, sortBy: 'id', sortType: 'desc' }, { bind })
+			await t.clickHeader(1)
+			expect(t.ids()).toEqual([6, 5])
+			expect(t.table().currentPaginationNumber).toBe(3)
+		}
+	})
+
+	it('goes to page 1 once the host stores the sort later', async () => {
+		const t = mountHost({ currentPage: 3, ...sort }, { bind: { sortBy: ignore } })
+		await t.clickHeader(1)
+		await t.set({ sortBy: 'group' })
+		expect(t.ids()).toEqual([9, 10])
+		expect(t.table().currentPaginationNumber).toBe(1)
+	})
+
+	it('changes an unbound page at once when part of the sort is not bound', async () => {
+		// sortBy 沒有綁定，立即生效；方向由使用端擋下
+		const t = mountHost({ currentPage: 3, ...sort }, { bind: { sortType: ignore } })
+		await t.clickHeader(1)
+		expect(t.ids()).toEqual([9, 10])
+	})
+
+	it('still stores page 1 when only the sort is refused and the page is bound', async () => {
+		const t = mountHost({ currentPage: 3, ...sort }, { bind: { sortBy: ignore, sortType: ignore, currentPage: true } })
+		await t.clickHeader(1)
+		await nextTick()
+		expect(t.state).toMatchObject({ currentPage: 1, sortBy: 'id' })
+		expect(t.ids()).toEqual([1, 2])
+	})
+
+	it.each([
+		['column', { sortBy: '' }, 'id', 'asc'],
+		['direction', { sortBy: 'id' }, 'id', 'desc'],
+	])('does not ask for page 1 again when the %s is stored later', async (_, state, sortBy, sortType) => {
+		const refuse = { currentPage: ignore, sortBy: ignore, sortType: ignore }
+		const t = mountHost({ currentPage: 3, sortType: 'asc', ...state }, { bind: refuse })
+		await t.clickHeader(0)
+		expect(t.log.at(-1)).toEqual(['currentPage', 1])
+		t.log.length = 0
+		await t.set({ sortBy, sortType })
+		expect(t.log).toEqual([])
+	})
+
+	it('asks for page 1 when the host chooses another direction after refusing a column', async () => {
+		const t = mountHost({ currentPage: 3, ...sort }, { bind: { currentPage: ignore, sortBy: ignore, sortType: ignore } })
+		await t.clickHeader(1)
+		t.log.length = 0
+		await t.set({ sortType: 'desc' })
+		expect(t.log).toEqual([['currentPage', 1]])
+	})
+
+	it.each([
+		['sortBy', { sortBy: 'group' }],
+		['sortType', { sortType: 'desc' }],
+		['both', { sortBy: 'group', sortType: 'desc' }],
+		['sortBy to none', { sortBy: '' }],
+	])('goes back when the host changes %s, unless it gives a page too', async (_, change) => {
+		const t = mountHost({ currentPage: 3, ...sort }, { bind: accept })
+		await t.set(change)
+		await nextTick()
+		expect(t.log).toEqual([['currentPage', 1]])
+		expect(t.table().currentPaginationNumber).toBe(1)
+
+		const given = mountHost({ currentPage: 3, ...sort }, { bind: accept })
+		await given.set({ ...change, currentPage: 2 })
+		await nextTick()
+		expect(given.log).toEqual([])
+		expect(given.table().currentPaginationNumber).toBe(2)
+	})
+
+	it('reports a direction reset by the host before the page', async () => {
+		const events: string[] = []
+		const listen = { 'onUpdate:sortType': () => events.push('sortType'), 'onUpdate:currentPage': () => events.push('currentPage') }
+		const w = mount(DataTable, {
+			props: { headers, items: rows(10), rowsPerPage: 2, sortBy: 'id', ...listen, 'onUpdate:sortBy': () => {} },
+		})
+		await w.findAll('.vdt-thead-th')[0]!.trigger('click') // 降冪；方向與頁碼都沒有綁定
+		;(w.vm as unknown as Instance).updatePage(3)
+		await nextTick()
+		events.length = 0
+		await w.setProps({ sortBy: 'group' })
+		expect(events).toEqual(['sortType', 'currentPage'])
+		expect((w.vm as unknown as Instance).currentPaginationNumber).toBe(1)
+	})
+
+	it('does not go back when the order cannot change', async () => {
+		const t = mountHost({ currentPage: 3, sortBy: '', sortType: 'asc' }, { bind: accept })
+		await t.set({ sortType: 'desc' })
+		await nextTick()
+		const multi = mountHost({ currentPage: 3, sortBy: ['id'], sortType: ['asc'], multiSort: true }, { bind: accept })
+		await multi.set({ sortBy: ['id'], sortType: ['asc'], borderCell: true })
+		await nextTick()
+		expect([t.log, multi.log]).toEqual([[], []])
+	})
+
+	// 換頁後，先前被擋下的排序不再算數
+	it.each([
+		['the user', (t: ReturnType<typeof mountHost>) => t.table().updatePage(4)],
+		['the host', (t: ReturnType<typeof mountHost>) => t.set({ currentPage: 4 })],
+	])('treats a refused sort as a change by the host after %s changed the page', async (_, changePage) => {
+		const t = mountHost({ currentPage: 2, ...sort }, { bind: { sortBy: ignore, sortType: ignore, currentPage: ignore } })
+		await t.clickHeader(1)
+		await changePage(t)
+		await nextTick()
+		t.log.length = 0
+		await t.set({ sortBy: 'group' })
+		expect(t.log).toEqual([['currentPage', 1]])
+	})
+
+	it('keeps the clicked direction when sortBy is stored after a page change', async () => {
+		const t = mountHost({ currentPage: 1, sortBy: '', sortType: 'desc' }, { bind: { sortBy: ignore } })
+		await t.clickHeader(0)
+		t.table().updatePage(2)
+		await t.set({ sortBy: 'id' })
+		await nextTick()
+		expect(t.sorts()).toEqual(['ascending', 'none'])
 	})
 })
 
@@ -739,7 +910,7 @@ describe('instance members', () => {
 		expect(vm.currentPaginationNumber).toBe(1)
 		vm.updateRowsPerPage(5)
 		await nextTick()
-		const sort = { sortBy: null, sortType: null }
+		const sort = { sortBy: undefined, sortType: undefined }
 		expect(w.emitted('update:serverOptions')).toEqual([[{ page: 3, rowsPerPage: 2, ...sort }], [{ page: 1, rowsPerPage: 5, ...sort }]])
 	})
 })
@@ -751,6 +922,7 @@ describe('server-side mode', () => {
 		const t = mountHost({ ...initial, items: rows(2), serverItemsLength: 10, serverOptions }, { bind: accept })
 		await t.set({ currentPage: 3, rowsPerPage: 5, sortBy: 'group', sortType: 'asc', searchValue: 'x' })
 		expect(t.sorts()).toEqual(['none', 'none'])
+		expect(t.ids()).toEqual([1, 2])
 		expect(t.table().currentPaginationNumber).toBe(2)
 		expect(t.table().rowsPerPage).toBe(2)
 		expect(t.table().rowsItems).toEqual([2, 5])

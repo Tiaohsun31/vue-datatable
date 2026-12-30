@@ -94,7 +94,7 @@ export interface FooterSlotProps<T extends Item = Item> {
 	currentPageLastIndex: number
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
 	totalItemsLength: number
-	/** Current rows per page. */
+	/** Current rows per page; `Infinity` when every row is shown. */
 	rowsPerPage: number
 	/** Options of the rows-per-page selector. */
 	rowsItems: number[]

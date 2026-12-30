@@ -95,6 +95,32 @@
 	<!-- @vue-expect-error 可能是陣列 -->
 	<DataTable :headers="headers" :items="users" @update:sort-by="(value) => (field = value)" />
 
+	<!-- server 模式的 payload 可直接存回，清除排序時是 undefined -->
+	<DataTable :headers="headers" :items="users" v-model:server-options="server" />
+	<DataTable :headers="headers" :items="users" :server-options="server" @update:server-options="(options) => (server = options)" />
+
+	<!-- 自訂排序：參數由 items 推導，列型別不受 headers 的標註影響 -->
+	<DataTable :headers="[{ text: 'Name', value: 'name', sort: (a, b) => a.id - b.id }]" :items="users">
+		<template #item-name="user">{{ user.id.toFixed() }}{{ user.name.trim() }}</template>
+	</DataTable>
+	<!-- @vue-expect-error 列沒有這個欄位 -->
+	<DataTable :headers="[{ text: 'Name', value: 'name', sort: (a, b) => a.missing - b.id }]" :items="users" />
+	<!-- @vue-expect-error 要回傳數字 -->
+	<DataTable :headers="[{ text: 'Name', value: 'name', sort: (a, b) => a.name }]" :items="users" />
+	<DataTable :headers="userHeaders" :items="users" />
+	<!-- Header<User>[] 可以傳給參數是 Header[] 的共用函式 -->
+	<DataTable :headers="visibleHeaders(userHeaders)" :items="users" />
+	<!-- 較寬的列型別（只有 name）不影響列型別 -->
+	<DataTable :headers="namedHeaders" :items="users" @select-row="(user) => user.id.toFixed()">
+		<template #item-name="user">
+			{{ user.id.toFixed() }}
+			<!-- @vue-expect-error slot props 沒有這個欄位 -->
+			{{ user.missing }}
+		</template>
+	</DataTable>
+	<!-- @vue-expect-error 其他資料的欄位定義 -->
+	<DataTable :headers="orderHeaders" :items="users" />
+
 	<DataTable :headers="headers" :items="users" @update-page-items="(rows) => (visible = rows)" @update-total-items="(rows) => rows[0]?.name" />
 	<!-- @vue-expect-error 事件 payload 沒有這個欄位 -->
 	<DataTable :headers="headers" :items="users" @update-page-items="(rows) => rows[0]?.index" />
@@ -125,7 +151,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import DataTable, { type Header, type SortType } from '../../src/index'
+import DataTable, { type Header, type ServerOptions, type SortType } from '../../src/index'
 
 interface User {
 	id: number
@@ -133,6 +159,10 @@ interface User {
 }
 
 const headers: Header[] = [{ text: 'Name', value: 'name' }]
+const userHeaders: Header<User>[] = [{ text: 'Name', value: 'name', sort: (a, b) => a.name.localeCompare(b.name) || a.id - b.id }]
+const namedHeaders: Header<{ name: string }>[] = [{ text: 'Name', value: 'name', sort: (a, b) => a.name.localeCompare(b.name) }]
+const orderHeaders: Header<{ total: number }>[] = [{ text: 'Total', value: 'total', sort: (a, b) => a.total - b.total }]
+const visibleHeaders = (columns: Header[]) => columns.filter(({ value }) => value !== 'hidden')
 const users = ref<User[]>([])
 const selected = ref<User[]>([])
 const visible = ref<User[]>([])
@@ -149,5 +179,6 @@ const field = ref('')
 const direction = ref<SortType>('asc')
 const fields = ref<string[]>([])
 const directions = ref<SortType[]>([])
+const server = ref<ServerOptions>({ page: 1, rowsPerPage: 25 })
 const table = ref<InstanceType<typeof DataTable>>()
 </script>

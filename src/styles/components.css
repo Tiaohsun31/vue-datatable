@@ -729,12 +729,14 @@
 	transition: opacity 0.2s ease;
 }
 
+/* 未排序：淡色的上下雙箭頭，觸控裝置也看得出可以排序 */
 .vdt-sort-icon--inactive {
-	opacity: 0;
+	opacity: 0.5;
 }
 
-/* 滑過表頭時顯示未啟用的排序圖示（.group 標記在 .vdt-thead-th 上） */
-.group:hover .vdt-sort-icon--inactive {
+/* 滑過或以鍵盤移到表頭時變深（.group 標記在 .vdt-thead-th 上） */
+.group:hover .vdt-sort-icon--inactive,
+.group:focus-visible .vdt-sort-icon--inactive {
 	opacity: 1;
 }
 

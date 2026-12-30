@@ -7,7 +7,7 @@ expandable rows, pinned columns, sticky header, server-side mode, dark mode and 
 slots and events. Ships its own stylesheet: **no Tailwind or other CSS framework required.**
 
 - **Complete API reference: [docs/api/reference.md](docs/api/reference.md)** (props, events, slots, recipes, pitfalls)
-- Requires Vue 3.5+
+- Requires Vue 3.5+ (with TypeScript: 5.4+)
 
 ## Install
 
@@ -76,7 +76,7 @@ function edit(id: number) { /* open your editor */ }
 
 | Need | Use |
 | --- | --- |
-| Sort | `sortable: true` on a header; `multi-sort` for several columns |
+| Sort | `sortable: true` on a header, `sort` for a custom order; `multi-sort` for several columns |
 | Paginate | built in; `rows-per-page`, `rows-items`, footer slots |
 | Control page and sort | `v-model:current-page`, `v-model:rows-per-page`, `v-model:sort-by`, `v-model:sort-type` |
 | Search / filter | `search-value`, `search-field`, `filter-options` + `createFilter` |

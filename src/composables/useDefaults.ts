@@ -56,6 +56,8 @@ export default function useDefaults(props: DataTableDefaults) {
 
 	// 全域值只在掛載時讀一次；之後改變不影響已掛載的表格
 	const defaultRowsPerPage = defaults?.rowsPerPage
+	/** 表格自己有沒有傳有效的筆數：隱藏頁尾時只有這樣才分頁（[D4]） */
+	const hasOwnRowsPerPage = computed(() => isValidRowsPerPage(props.rowsPerPage))
 	const rowsPerPage = computed(() => Number([props.rowsPerPage, defaultRowsPerPage].find(isValidRowsPerPage) ?? builtIn.rowsPerPage))
 
 	// slot 裡的表格沿用外層的 mode，否則深色表格展開後裡面會是淺色。
@@ -87,6 +89,7 @@ export default function useDefaults(props: DataTableDefaults) {
 		fixedHeader: setting('fixedHeader'),
 		showScrollHint: setting('showScrollHint'),
 		rowsPerPage,
+		hasOwnRowsPerPage,
 		rowsItems: setting('rowsItems'),
 		localeMessages,
 	}

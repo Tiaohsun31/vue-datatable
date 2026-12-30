@@ -1,9 +1,9 @@
 import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
 
-import type { ServerOptionsComputed, RenderColumn, ClientSortOptions, DataTableEmitFn } from '../types/internal'
-import type { Header, SortType } from '../types/public'
+import type { RenderColumn, ClientSortOptions, DataTableEmitFn } from '../types/internal'
+import type { Header, ServerOptions, SortType } from '../types/public'
 import { getFixedSide } from '../utils/fixedSide'
-import useClientSort from './useClientSort'
+import useClientSort, { type UseClientSortOptions } from './useClientSort'
 import type { IsBound } from './useIsBound'
 
 /**
@@ -12,7 +12,7 @@ import type { IsBound } from './useIsBound'
  */
 const CONTROL_COLUMN_WIDTH = 36
 
-export interface UseHeadersOptions {
+export interface UseHeadersOptions extends Pick<UseClientSortOptions, 'onSortRequest' | 'onSortStored'> {
 	showIndexSymbol: Ref<string>
 	fixedCheckbox: Ref<boolean>
 	headers: Ref<Header[]>
@@ -22,7 +22,7 @@ export interface UseHeadersOptions {
 	isMultipleSelectable: ComputedRef<boolean>
 	isServerSideMode: ComputedRef<boolean>
 	mustSort: Ref<boolean>
-	serverOptionsComputed: WritableComputedRef<ServerOptionsComputed | null>
+	serverOptionsComputed: WritableComputedRef<ServerOptions | null>
 	showIndex: Ref<boolean>
 	sortBy: Ref<string | string[]>
 	sortType: Ref<SortType | SortType[]>
@@ -50,6 +50,8 @@ export default function useHeaders(options: UseHeadersOptions) {
 		multiSort,
 		expandColumn,
 		updateServerOptionsSort,
+		onSortRequest,
+		onSortStored,
 		emits,
 	} = options
 	// 固定列相關計算
@@ -63,7 +65,16 @@ export default function useHeaders(options: UseHeadersOptions) {
 		}
 	})
 
-	const { clientSortOptions, updateClientSort } = useClientSort({ isBound, isServerSideMode, sortBy, sortType, multiSort, emits })
+	const { clientSortOptions, updateClientSort, sortHostChangeCount, forgetSortRequest } = useClientSort({
+		isBound,
+		isServerSideMode,
+		sortBy,
+		sortType,
+		multiSort,
+		onSortRequest,
+		onSortStored,
+		emits,
+	})
 
 	// 處理排序狀態
 	const { determineHeaderSortState } = useSortState(isServerSideMode, serverOptionsComputed, multiSort, clientSortOptions)
@@ -128,12 +139,14 @@ export default function useHeaders(options: UseHeadersOptions) {
 		updateSortField,
 		isMultiSorting,
 		getMultiSortNumber,
+		sortHostChangeCount,
+		forgetSortRequest,
 	}
 }
 
 function useSortState(
 	isServerSideMode: ComputedRef<boolean>,
-	serverOptionsComputed: WritableComputedRef<ServerOptionsComputed | null>,
+	serverOptionsComputed: WritableComputedRef<ServerOptions | null>,
 	multiSort: Ref<boolean>,
 	clientSortOptions: Ref<ClientSortOptions | null>,
 ) {

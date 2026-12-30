@@ -16,6 +16,7 @@ import DataTable, {
 	type FooterSlotProps,
 	type Header,
 	type LocaleName,
+	type ServerOptions,
 } from '../../src/index'
 
 const app = createApp({})
@@ -47,6 +48,12 @@ export const fixedForms: Header[] = [
 ]
 // @ts-expect-error 只有左右兩側
 export const wrongSide: Header = { text: '', value: 'a', fixed: 'top' }
+
+// 先定義好的欄位也能標註列型別；沒有標註時 sort 的參數是一般的 Item
+export const typedSort: Header<{ price: number; count: number }> = { text: '', value: 'total', sort: (a, b) => a.price * a.count - b.price * b.count }
+export const untypedSort: Header = { text: '', value: 'total', sort: (a, b) => a.price - b.price }
+// @ts-expect-error 列沒有這個欄位
+export const wrongSort: Header<{ price: number }> = { text: '', value: 'total', sort: (a, b) => a.cost - b.price }
 
 export const goToFirstPage = (table: DataTableInstance) => table.updatePage(1)
 
@@ -95,6 +102,8 @@ export type { SimpleFilterOption } from '../../src/index'
 export type { TextDirection } from '../../src/index'
 // @ts-expect-error 移除的型別
 export type { UpdateSortArgument } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { ServerOptionsComputed } from '../../src/index'
 
 export const setMembers = (table: DataTableInstance, component: InstanceType<typeof DataTable>) => {
 	table.updateRowsPerPage(table.rowsItems[0]!)
@@ -134,3 +143,6 @@ export const wrongCriteria: FilterOption = { field: 'age', comparison: '>=', cri
 export const disabled: BodyRowDisabledFunction<Row> = (row) => row.id === 1
 // @ts-expect-error 執行時沒有第二個參數
 export const disabledWithIndex: BodyRowDisabledFunction<Row> = (row, index: number) => row.id === index
+
+// server 模式的 payload 就是 ServerOptions：不會是 null，清除排序時是 undefined
+export type ServerPayload = Expect<Same<DataTableEmits['update:serverOptions'], [options: ServerOptions]>>

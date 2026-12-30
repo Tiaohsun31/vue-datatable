@@ -75,5 +75,5 @@ export type {
 // 插槽型別（供外部標註）
 export type { DataTableSlots, DataTableSlotFunctions, FooterSlotProps } from './types/slot'
 
-// 事件型別；update:serverOptions 事件 payload 型別
-export type { DataTableEmits, ServerOptionsComputed } from './types/internal'
+// 事件型別
+export type { DataTableEmits } from './types/internal'

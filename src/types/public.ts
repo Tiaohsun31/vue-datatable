@@ -37,14 +37,22 @@ export interface DataTableLocale {
 	selectRowLabel?: string
 }
 
-/** Column definition. */
-export interface Header {
+/** Column definition. `T` is the row type received by `sort`, e.g. `const headers: Header<User>[] = […]`. */
+export interface Header<T extends Item = Item> {
 	/** Text shown in the header cell. */
 	text: string
 	/** Field of the item rendered in this column. Supports dot paths for nested values (`'address.city'`). Also names the cell slot `item-{value}` and the header slot `header-{value}`. */
 	value: string
-	/** Clicking the header cycles the sort: none → asc → desc → (asc if `mustSort`, otherwise none). @default false */
+	/** Clicking the header cycles the sort: none → asc → desc → none (→ asc if `mustSort`). @default false */
 	sortable?: boolean
+	/**
+	 * Custom order of this column (client-side mode; ignored in server-side mode). Gets two whole rows, not two values, and
+	 * returns a number like the callback of `Array.prototype.sort`. Write the ascending order only: descending reverses it.
+	 * Empty values are up to you. Does not make the header clickable: set `sortable` too. Define it outside the template.
+	 */
+	// 必須是方法形式，不要改成函式屬性 `sort?: (a: T, b: T) => number`：函式屬性的參數會嚴格檢查，
+	// 使用端把 Header<User>[] 傳給參數是 Header[] 的共用函式時會報錯（tests/types/Consumer.vue 有測試）
+	sort?(a: T, b: T): number
 	/** Pin the column to a side while scrolling horizontally; `true` = `'left'`. Give fixed columns a `width`. @default false */
 	fixed?: boolean | 'left' | 'right'
 	/**
@@ -71,8 +79,7 @@ export interface Item {
  * Server-side mode state. Passing a non-null `serverOptions` switches the table to
  * server-side mode: it stops sorting / paginating locally and emits
  * `update:serverOptions` instead; fetch the page yourself and pass `items` + `serverItemsLength`.
- * Nothing is emitted on mount (make the first request yourself). Changing rows per page emits page 1;
- * sorting keeps the current page. A `rowsPerPage` missing from `rowsItems` is added to the selector.
+ * Nothing is emitted on mount (make the first request yourself). Changing rows per page or the sort emits page 1. A `rowsPerPage` missing from `rowsItems` is added to the selector.
  */
 export interface ServerOptions {
 	/** 1-based page number. */
@@ -156,7 +163,7 @@ export interface DataTableInstance {
 
 	/** Options of the rows-per-page selector, including a value added because it was missing from the `rowsItems` prop. */
 	readonly rowsItems: number[]
-	/** Current rows per page. Change it with `updateRowsPerPage`. */
+	/** Current rows per page, `Infinity` while every row is shown (`hideFooter`). Change it with `updateRowsPerPage`. */
 	readonly rowsPerPage: number
 	readonly updateRowsPerPage: (option: number) => void
 
@@ -177,7 +184,9 @@ export interface DataTableProps<T extends Item = Item> {
 	/** Rows to display. In server-side mode: only the current page. @default [] */
 	items: T[]
 	/** Column definitions, in display order. @default [] */
-	headers: Header[]
+	// NoInfer：列型別只由 items 推導。少了它，headers 是較寬的列型別（例如 Header<{ name: string }>[]）時，
+	// slot 與事件的列型別也會變成較寬的那個。需要 TypeScript 5.4 以上
+	headers: Header<NoInfer<T>>[]
 	/**
 	 * Field that uniquely identifies a row (e.g. `'id'`). Used for selection, expansion and
 	 * row rendering. Strongly recommended. Falls back to `item.key`, then to comparing row content.
@@ -198,7 +207,10 @@ export interface DataTableProps<T extends Item = Item> {
 	rowsPerPage?: number
 	/** Options of the rows-per-page selector. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. @default [25, 50, 100] */
 	rowsItems?: number[]
-	/** Hide the whole footer (pagination, rows-per-page, info). @default false */
+	/**
+	 * Hide the whole footer (pagination, rows-per-page, info). Client-side mode then shows every row, unless this table has
+	 * a `rowsPerPage` of its own (an app-wide default does not count) or `updateRowsPerPage` is called. @default false
+	 */
 	hideFooter?: boolean
 	/** Hide the rows-per-page selector. @default false */
 	hideRowsPerPage?: boolean
@@ -226,7 +238,10 @@ export interface DataTableProps<T extends Item = Item> {
 	sortType?: SortType | SortType[]
 	/** Allow sorting by several columns; the header shows the sort priority. Set `sortBy` / `sortType` to arrays. @default false */
 	multiSort?: boolean
-	/** When `true`, a sorted column cycles asc ↔ desc and can never return to unsorted. @default true */
+	/**
+	 * `false`: after descending, the next click clears the sort, so a column that starts descending is cleared by the first
+	 * click. `true`: a sorted column cycles asc ↔ desc and never returns to unsorted. @default false
+	 */
 	mustSort?: boolean
 
 	// ── Searching / filtering (client-side mode only) ───────
@@ -245,7 +260,7 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Server-side mode ────────────────────────────────────
 	/**
 	 * Non-null enables server-side mode (see `ServerOptions`). Use with `v-model:server-options`.
-	 * Not emitted on mount; rows-per-page changes emit page 1; sorting keeps the page. @default null
+	 * Not emitted on mount; changing rows per page or the sort emits page 1. @default null
 	 */
 	serverOptions?: ServerOptions | null
 	/** Total row count on the server (server-side mode). @default 0 */

@@ -1,12 +1,6 @@
-// 內部型別；其中 DataTableEmits、ServerOptionsComputed 經 src/index.ts 對外匯出。
+// 內部型別；其中 DataTableEmits 經 src/index.ts 對外匯出。
 // 必須是 .ts（不能是 .d.ts）：tsc 不會輸出 .d.ts 輸入檔，dist/types/public.d.ts 會找不到它。
 import type { SortType, Header, Item, ServerOptions, ClickRowArgument } from './public'
-
-// 服務端選項計算結果：由 ServerOptions 衍生（page/rowsPerPage 必填，sort* 必填但可為 null）
-export type ServerOptionsComputed = Omit<ServerOptions, 'sortBy' | 'sortType'> & {
-	sortBy: string | string[] | null
-	sortType: SortType | SortType[] | null
-}
 
 /** 一欄的渲染資訊。header 是使用端原本的物件；勾選、序號、展開鈕欄由元件建立，以 kind 分辨 */
 export interface RenderColumn {
@@ -57,8 +51,11 @@ export type DataTableEmits<T extends Item = Item> = {
 	'update:sortType': [sortType: SortType | SortType[]]
 	/** Selection changed (`v-model:items-selected`). */
 	'update:itemsSelected': [items: T[]]
-	/** Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed; fetch new data. Not emitted on mount. */
-	'update:serverOptions': [options: ServerOptionsComputed | null]
+	/**
+	 * Server-side mode: page, rows per page (→ page 1) or sort (→ page 1) changed; fetch new data. Not emitted on mount.
+	 * Without a sort, `sortBy` and `sortType` are present and `undefined` (`[]` after clearing a `multiSort`).
+	 */
+	'update:serverOptions': [options: ServerOptions]
 	/**
 	 * The rows of the current page or their order changed, or a reactive row was edited in place. Not emitted for a new array
 	 * holding the same row objects, nor on selection.

@@ -50,20 +50,28 @@ describe('DataTable server-side mode', () => {
 		expect(lastServerOptions(w)).toMatchObject({ page: 1, rowsPerPage: 50 })
 	})
 
-	it('sorting keeps the current page', async () => {
+	it('sorting goes back to page 1 in the same event', async () => {
 		const w = mountServer({ serverOptions: { page: 3, rowsPerPage: 20 } })
 		await w.get('.vdt-thead-th').trigger('click')
-		expect(lastServerOptions(w)).toEqual({ page: 3, rowsPerPage: 20, sortBy: 'n', sortType: 'asc' })
+		expect(w.emitted('update:serverOptions')).toEqual([[{ page: 1, rowsPerPage: 20, sortBy: 'n', sortType: 'asc' }]])
 	})
 
-	it('with mustSort (default) a sorted column cycles asc -> desc -> asc; with mustSort=false it clears to null', async () => {
-		const w = mountServer({ serverOptions: { page: 1, rowsPerPage: 20, sortBy: 'n', sortType: 'desc' } })
+	it('clears the sort with undefined after desc; with mustSort it goes back to asc', async () => {
+		const serverOptions = { page: 3, rowsPerPage: 20, sortBy: 'n', sortType: 'desc' }
+		const w = mountServer({ serverOptions })
 		await w.get('.vdt-thead-th').trigger('click')
-		expect(lastServerOptions(w)).toMatchObject({ sortBy: 'n', sortType: 'asc' })
+		// 兩個欄位都要在，使用端以 { ...舊, ...新 } 合併時才會清掉
+		expect(lastServerOptions(w)).toStrictEqual({ page: 1, rowsPerPage: 20, sortBy: undefined, sortType: undefined })
 
-		const w2 = mountServer({ mustSort: false, serverOptions: { page: 1, rowsPerPage: 20, sortBy: 'n', sortType: 'desc' } })
+		const w2 = mountServer({ mustSort: true, serverOptions })
 		await w2.get('.vdt-thead-th').trigger('click')
-		expect(lastServerOptions(w2)).toMatchObject({ sortBy: null, sortType: null })
+		expect(lastServerOptions(w2)).toMatchObject({ page: 1, sortBy: 'n', sortType: 'asc' })
+	})
+
+	it.each([{}, { sortBy: null, sortType: null }])('sends undefined, not null, when paging without a sort: %o', async (sort) => {
+		const w = mountServer({ serverOptions: { page: 1, rowsPerPage: 20, ...sort } })
+		;(w.vm as unknown as Exposed).nextPage()
+		expect(lastServerOptions(w)).toStrictEqual({ page: 2, rowsPerPage: 20, sortBy: undefined, sortType: undefined })
 	})
 
 	describe('rows-per-page options', () => {
@@ -195,6 +203,19 @@ describe('DataTable server-side mode', () => {
 			await w.findAll('.vdt-thead-th')[1].trigger('click')
 			return lastServerOptions(w)
 		}
+
+		it('goes back to page 1, and clears with empty arrays', async () => {
+			expect(await clickSecond({ page: 3, sortBy: ['n', 'id'], sortType: ['asc', 'asc'] })).toMatchObject({
+				page: 1,
+				sortType: ['asc', 'desc'],
+			})
+			expect(await clickSecond({ page: 3, sortBy: ['id'], sortType: ['desc'] })).toStrictEqual({
+				page: 1,
+				rowsPerPage: 20,
+				sortBy: [],
+				sortType: [],
+			})
+		})
 
 		it('emits arrays even when serverOptions has no initial sort', async () => {
 			expect(await clickSecond({})).toMatchObject({ sortBy: ['id'], sortType: ['asc'] })

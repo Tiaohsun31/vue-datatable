@@ -13,6 +13,8 @@ export interface UseRowsOptions {
 	rowsItems: Ref<number[]>
 	serverOptions: Ref<ServerOptions | null>
 	rowsPerPage: Ref<number>
+	hasOwnRowsPerPage: Ref<boolean>
+	hideFooter: Ref<boolean>
 	/** client 模式送出新的筆數後呼叫。deferred：有綁定，要等使用端存回才算改變 */
 	onRequest: (options: { deferred: boolean }) => void
 	/** 使用端存回了剛送出的筆數 */
@@ -21,12 +23,20 @@ export interface UseRowsOptions {
 }
 
 export default function useRows(options: UseRowsOptions) {
-	const { isBound, isServerSideMode, rowsItems, serverOptions, rowsPerPage, onRequest, onStored, emits } = options
+	const { isBound, isServerSideMode, rowsItems, serverOptions, rowsPerPage, hasOwnRowsPerPage, hideFooter, onRequest, onStored, emits } = options
 
 	const hostValue = computed(() => serverOptions.value?.rowsPerPage ?? rowsPerPage.value)
 	const followsHost = () => isServerSideMode.value || isBound('rowsPerPage')
 
 	const currentValue = ref<number>(hostValue.value)
+	// 隱藏頁尾就沒有換頁方式，所以顯示全部列；使用端傳了筆數，或在隱藏期間呼叫 updateRowsPerPage 才分頁。
+	// 使用者先前在頁尾選的筆數不算，但會保留，再顯示頁尾時恢復
+	const isPagedWithoutFooter = ref(hasOwnRowsPerPage.value)
+	// 會經實例交給使用端，沒有 setter 才不能直接指定（[D18]）
+	const rowsPerPageRef = computed((): number => {
+		const showsAll = !isServerSideMode.value && hideFooter.value && !isPagedWithoutFooter.value
+		return showsAll ? Infinity : currentValue.value
+	})
 	// 選單要補上兩個筆數，使用者切換後才選得回來：掛載時的，以及使用端之後改成的
 	const initialValue = currentValue.value
 	const unlistedValue = ref<number>()
@@ -62,12 +72,14 @@ export default function useRows(options: UseRowsOptions) {
 	const sentValue = createSentValue<number>()
 	const hostChangeCount = ref(0)
 	watch(
-		rowsPerPage,
-		(value) => {
+		[rowsPerPage, hasOwnRowsPerPage] as const,
+		([value, hasOwnValue]) => {
 			if (isServerSideMode.value || !isBound('rowsPerPage')) return
 			const isStored = sentValue.take(value)
-			if (value === currentValue.value) return
+			const previous = rowsPerPageRef.value
 			currentValue.value = value
+			isPagedWithoutFooter.value = hasOwnValue
+			if (rowsPerPageRef.value === previous) return
 			if (isStored) onStored()
 			else hostChangeCount.value += 1
 		},
@@ -80,17 +92,19 @@ export default function useRows(options: UseRowsOptions) {
 			return
 		}
 		const next = Number(option)
-		if (!isValidRowsPerPage(next) || !sentValue.isChange(next, currentValue.value)) return
-		const isChanged = next !== currentValue.value
+		if (!isValidRowsPerPage(next) || !sentValue.isChange(next, rowsPerPageRef.value)) return
+		const isChanged = next !== rowsPerPageRef.value
 		const deferred = isBound('rowsPerPage')
-		if (deferred) sentValue.record(next)
-		else currentValue.value = next
+		if (deferred) {
+			sentValue.record(next)
+		} else {
+			currentValue.value = next
+			// 顯示頁尾時改的筆數，之後隱藏時不算
+			isPagedWithoutFooter.value = hideFooter.value || hasOwnRowsPerPage.value
+		}
 		emits('update:rowsPerPage', next)
 		if (isChanged) onRequest({ deferred })
 	}
-
-	// 會經實例交給使用端，沒有 setter 才不能直接指定（[D18]）
-	const rowsPerPageRef = computed(() => currentValue.value)
 
 	return {
 		rowsItemsComputed, // 計算後的每頁行數選項

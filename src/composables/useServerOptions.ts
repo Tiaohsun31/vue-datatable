@@ -1,7 +1,7 @@
 // src/composables/useServerOptions.ts
 import { type Ref, computed } from 'vue'
 
-import type { ServerOptionsComputed, DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/internal'
 import type { SortType, ServerOptions } from '../types/public'
 
 export interface UseServerOptionsOptions {
@@ -13,15 +13,16 @@ export interface UseServerOptionsOptions {
 export default function useServerOptions(options: UseServerOptionsOptions) {
 	const { serverOptions, multiSort, emits } = options
 	const serverOptionsComputed = computed({
-		get: (): ServerOptionsComputed | null => {
+		get: (): ServerOptions | null => {
 			if (serverOptions.value) {
 				const { page, rowsPerPage, sortBy, sortType } = serverOptions.value
-				return { page, rowsPerPage, sortBy: sortBy ?? null, sortType: sortType ?? null }
+				// 沒有排序時一律送出 undefined：型別不允許 null，但未使用 TypeScript 的使用端可能傳入
+				return { page, rowsPerPage, sortBy: sortBy ?? undefined, sortType: sortType ?? undefined }
 			}
 			return null
 		},
 		set: (value) => {
-			emits('update:serverOptions', value)
+			if (value) emits('update:serverOptions', value)
 		},
 	})
 
@@ -46,7 +47,7 @@ export default function useServerOptions(options: UseServerOptionsOptions) {
 		}
 	}
 
-	// 更新伺服器選項的排序方式
+	// 更新伺服器選項的排序方式，同時回到第 1 頁
 	const updateServerOptionsSort = (newSortBy: string, newSortType: SortType | null) => {
 		const current = serverOptionsComputed.value
 		if (!current) return
@@ -71,12 +72,14 @@ export default function useServerOptions(options: UseServerOptionsOptions) {
 				sortType[index] = newSortType
 			}
 
-			serverOptionsComputed.value = { ...current, sortBy, sortType }
+			serverOptionsComputed.value = { ...current, page: 1, sortBy, sortType }
 		} else {
 			serverOptionsComputed.value = {
 				...current,
-				sortBy: newSortType !== null ? newSortBy : null,
-				sortType: newSortType,
+				page: 1,
+				// 清除時兩個欄位都要在，使用端以 { ...舊, ...新 } 合併才會清掉
+				sortBy: newSortType !== null ? newSortBy : undefined,
+				sortType: newSortType ?? undefined,
 			}
 		}
 	}

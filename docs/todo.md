@@ -23,15 +23,6 @@
 - 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
 - 建議：已定案於 v4 併入 `getConfigurationIssues()` 的提示，讓使用端看得到（[plans/v4-api.md](plans/v4-api.md) 的 [D22]，含判斷開發環境的寫法）。
 
-## 使用端開啟 `strictTemplates` 時，排序的 `v-model` 會報型別錯誤
-
-- 發現：2026-12-30，v4 S6，以 vue-tsc 實測
-- 牴觸：[plans/v4-api.md](plans/v4-api.md) 的 [D2]（`update:` 的 payload 可以直接存回 `ref`）
-- 問題：使用端的 tsconfig 設定 `vueCompilerOptions.strictTemplates: true` 時，`v-model:sort-by` 綁定 `ref<string>` 或 `ref<string[]>`、`v-model:sort-type` 綁定 `ref<SortType>` 會報錯，因為事件的 payload 型別是單一值與陣列的聯集。預設設定不受影響。
-- 位置：`src/types/internal.ts` 的 `update:sortBy`、`update:sortType`；`tests/types/Consumer.vue` 只以預設設定檢查。
-- 建議：評估讓 payload 型別由 `sortBy`、`sortType` 的型別推導，或在文件寫明這個限制。
-- 暫時繞過：`ref` 宣告成 `ref<string | string[]>('')`、`ref<SortType | SortType[]>('asc')`。
-
 ## `value` 是空字串的欄位會變成展開鈕欄
 
 - 發現：2026-12-30，v4 S7
@@ -46,3 +37,11 @@
 - 問題：動畫只有 0.2 秒，機器忙碌時，點擊後還沒查詢動畫就已經結束，測試因此失敗。以 16 個 worker 重複 150 次約失敗八成，S7 之前的版本相同；一般負載重複 30 次全部通過。元件行為沒有問題。
 - 位置：`tests/e2e/expand.spec.ts` 的「展開動畫有過渡，系統設定「減少動態效果」時直接展開」。
 - 建議：點擊與查詢放在同一個 `evaluate`，或改查 `transition-duration`。可在 v4 S9 改展開功能時一併處理。
+
+## 沒有資料時，手機版頁數顯示 `1 / 0`
+
+- 發現：2026-12-30，v4 S8
+- 問題：沒有任何列時總頁數是 0，手機版頁尾顯示 `1 / 0`。桌面版沒有這個問題。舊版相同。
+- 位置：`src/composables/usePagination.ts` 的 `maxPaginationNumber`，由 `src/components/table/TableFooter.vue` 顯示。
+- 建議：顯示成 `1 / 1` 或隱藏頁數。`maxPaginationNumber` 也經實例與頁尾 slot 公開，改成 1 會影響以 0 判斷沒有資料的使用端，先決定只改畫面還是改值。
+- 暫時繞過：沒有資料時隱藏頁尾，或用 `footer-mobile` slot 自訂。

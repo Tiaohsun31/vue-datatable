@@ -91,11 +91,31 @@
 | 直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` | `updatePage(n)`、`updateRowsPerPage(n)`。狀態全部唯讀，直接指定沒有作用。`updatePage` 在 `loading` 時不會換頁，server 模式會送出 `update:serverOptions`；先前直接指定不受 `loading` 限制，server 模式只改畫面 |
 | 型別上的 `props` | 執行時從來沒有這個成員 |
 
+**排序與分頁**：
+
+- **`mustSort` 預設改為 `false`**：第三次點擊表頭清除排序，回到 `items` 的順序；先前只在升冪與降冪之間切換。原因是使用端常依自己的順序預先排好資料，點過表頭就回不去。
+  - 要維持先前的行為，在表格設定 `:must-sort="true"`。它不能設為全域預設值。
+  - **一開始就是降冪的清單（例如最新的在前）建議加上 `:must-sort="true"`**：清除排在降冪之後，所以第一次點擊會直接清除排序。加上後第一次點擊變成升冪。
+- **排序後回到第 1 頁**，與搜尋、篩選、改每頁筆數一致；先前停在原頁。
+  - server 模式在同一次 `update:serverOptions` 送出 `page: 1`，自己補 `page: 1` 的程式可以刪除。
+  - client 模式會送出 `update:currentPage`。
+  - 要停在原頁：server 模式存回時改用原本的頁碼；client 模式綁定 `currentPage`，不存回排序後的 `update:currentPage`。
+- **`hideFooter` 顯示全部列**（client 模式），先前只顯示前 25 列，而且沒有換頁方式。
+  - **隱藏頁尾、自己做分頁的，要明確傳 `:rows-per-page="25"`**。全域預設值的 `rowsPerPage` 不算。
+  - 資料很多時會一次全部渲染，請傳 `rowsPerPage`。
+- **server 模式清除排序時送出 `undefined`**，先前是 `null`。`sortBy`、`sortType` 兩個欄位都還在，但 `JSON.stringify` 會略過它們；API 需要明確的值時，送出前寫 `sortBy ?? null`。判斷 `=== null` 的程式要改成 `== null`。`multiSort` 時仍是 `[]`。
+- **預設排序的空值一律排最後**，升冪與降冪都一樣，包含 `null`、`undefined`、空字串、`NaN` 與無效的日期。先前空值當成空字串，和數字比較時等於 0，會夾在數字中間。
+- **數字與文字混在同一欄時，無法比較的（例如 `5` 與 `'N/A'`）數字在前、文字在後**，降冪相反。先前視為相等，會連其他數字的順序也打亂。
+- 需要其他順序時使用 `Header.sort`（見 Features）。
+- **可排序但未排序的欄位，一直顯示淡色的上下箭頭**，滑過或以鍵盤移到表頭時變深；先前滑過才出現，觸控裝置看不出哪些欄位可以排序。欄寬不變。要恢復先前的外觀：`.vdt-sort-icon--inactive { opacity: 0 }`。
+
 **列資料的 `expandLoading` 欄位不再有作用**：在 `expand` slot 自行顯示載入狀態。`.vdt-expand-row__loading`、`.vdt-loading-line`、`.vdt-loading-line__bar` 隨之移除。
 
 **型別**：
 
 - 移除 `FooterContentSlotProps`（改用 `FooterSlotProps<T>`）、`FooterPaginationSlotProps`、`FooterPaginationInfoSlotProps`、`FooterRowsPerPageSlotProps`、`UpdateSortArgument`、`TextDirection`。
+- **需要 TypeScript 5.4 以上**（使用 TypeScript 時）。
+- 移除 `ServerOptionsComputed`，改用 `ServerOptions`。`update:serverOptions` 的 `sortBy`、`sortType` 不再包含 `null`。
 - 移除 `Header.sortType`：要顯示排序方向，使用 `header`、`header-{value}` slot 的 `sortType`。
 - 移除 `SimpleFilterOption`，`comparison` 寫錯（例如把 `>=` 寫成 `=>`）時會報錯。下列寫法也會開始報錯：
   - 先建立沒有型別的陣列再 `push`：`const list = []` 改為 `const list: FilterOption[] = []`。只在外面寫 `computed<FilterOption[]>` 不夠。也可以直接回傳陣列，或使用 `createFilter`。
@@ -120,10 +140,13 @@
 
 ### Features
 
+- **欄位可以自訂排序**：`Header` 新增 `sort`，收到兩整列，用來依語言排序中文、依等級排序，或排序由多個欄位組成的欄位，例如 `sort: (a, b) => collator.compare(a.name, b.name)`。只寫升冪，降冪由表格反轉；只適用於 client 模式。
+  - `Header` 可以標註列型別 `Header<User>[]`，既有的 `Header[]` 不用改。
+  - 完整規則見 [reference.md](docs/api/reference.md#sorting)。
 - **頁碼、每頁筆數與排序可以用 `v-model` 控制**：`v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type`，適合把狀態存進網址或從外部重設。只適用於 client 模式，server 模式仍使用 `serverOptions`。
   - 同時傳 prop 並接上對應的 `update:` 事件才算綁定，四個各自判斷。只傳 prop 時與先前相同，只當初始值。
   - 以使用端的值為準：收到事件不更新值，就可以擋下或改寫這次操作。
-  - 搜尋、篩選或改每頁筆數時回到第 1 頁並通知；同一次更新也改了 `currentPage` 時，以使用端給的為準。頁碼不存在時會修正並通知。
+  - 排序、搜尋、篩選或改每頁筆數時回到第 1 頁並通知；同一次更新也改了 `currentPage` 時，以使用端給的為準。頁碼不存在時會修正並通知。
   - 新增事件 `update:currentPage`、`update:rowsPerPage`、`update:sortBy`、`update:sortType`，沒有綁定時也會送出，可以只監聽。
   - 完整規則見 [reference.md](docs/api/reference.md#controlling-page-and-sort)。
 - **表頭的 `fixed` 可以直接寫方向**：`fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`，`fixed: true` 仍等於左側。`fixed` 寫了方向時忽略 `fixedPosition`。`fixedPosition` 標記為棄用，仍然有效。
@@ -138,6 +161,10 @@
 ### Bug Fixes
 
 - **表格改寫使用端的資料**：列有 `class`、`style` 欄位、使用 `item-{value}` 或 `expand` slot，而且沒有開啟選取與序號時，`items` 裡的物件會直接被改寫。其他情況下，slot 收到的值也不對，例如 `style: 'modern'` 變成 `{}`。
+- **`rowsPerPage` 是 `Infinity` 時顯示錯誤**：序號與資料範圍顯示 `NaN`，手機版頁數顯示 `1 / 0`，展開一列會全部展開。
+- **預設排序遇到 `NaN` 或無效的日期時，其他列的順序也被打亂**：例如 `3, NaN, 1, 2` 排不出 `1, 2, 3`。
+- **多欄排序遇到時間相同的日期，不會比較下一欄**：先前把兩個時間相同的 `Date` 當成不同。
+- **`v-model:server-options` 存回 `ref<ServerOptions>` 有型別錯誤**：使用端開啟 `strictTemplates`，或在自己的處理函式裡指定時會發生。
 - **凍結的列拋出錯誤**：以 `Object.freeze()` 凍結的列有 `class`（陣列或物件）、`style` 欄位時，使用上述 slot 會讓表格無法顯示。
 - **slot 多帶 Vue 內部的 `ref_for`**：`item-*`、`header-*`、`expand`、`selection-checkbox`、`expand-button` 不再帶有。
 - **在 `updatePageItems`、`updateTotalItems` 裡更新狀態造成無限迴圈**：模板寫 `:items="rows.filter(…)"` 這類每次重繪都產生新陣列的寫法，現在可以正常使用。每次都建立新物件的寫法（`rows.map((r) => ({ ...r }))`）仍會無限迴圈，請改用 `computed`。

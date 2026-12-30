@@ -1,24 +1,25 @@
 import { type Ref, computed, type ComputedRef } from 'vue'
 
 import type { ClientSortOptions } from '../types/internal'
-import type { Item, FilterOption, NumberFilterOption } from '../types/public'
+import type { Header, Item, FilterOption, NumberFilterOption } from '../types/public'
+import { compareValues } from '../utils/compareValues'
 import { isNumeric, isArrayFilterOption, isNumberFilterOption, isCustomFilterOption } from '../utils/filter'
 import { getItemValue } from '../utils/itemValue'
 
 export interface UseTotalItemsOptions {
 	clientSortOptions: Ref<ClientSortOptions | null>
 	filterOptions: Ref<FilterOption[] | null>
+	headers: Ref<Header[]>
 	isServerSideMode: ComputedRef<boolean>
 	items: Ref<Item[]>
 	searchField: Ref<string | string[]>
 	searchValue: Ref<string>
 	searchType: Ref<'contains' | 'regex'>
 	serverItemsLength: Ref<number>
-	multiSort: Ref<boolean>
 }
 
 export default function useTotalItems(options: UseTotalItemsOptions) {
-	const { clientSortOptions, filterOptions, isServerSideMode, items, searchField, searchValue, searchType, serverItemsLength, multiSort } = options
+	const { clientSortOptions, filterOptions, headers, isServerSideMode, items, searchField, searchValue, searchType, serverItemsLength } = options
 	// 搜索邏輯
 	// 以內容比較欄位：使用端在模板寫 :search-field="['name']" 時，每次重繪都會傳入新陣列
 	const searchFieldKey = computed((): string => JSON.stringify(searchField.value))
@@ -101,42 +102,28 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 		)
 	})
 
-	// 排序邏輯
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 排序欄位值可為任意型別（字串、數字、日期…）
-	const compareValues = (a: any, b: any, isDesc: boolean): number => {
-		if (a === b) return 0
-		if (a === null || a === undefined) return 1
-		if (b === null || b === undefined) return -1
-		return a < b ? (isDesc ? 1 : -1) : isDesc ? -1 : 1
+	/** 一欄的比較方式：欄位有 Header.sort 就用它（收到整列），否則比較欄位值 */
+	const createColumnComparator = (field: string, isDesc: boolean) => {
+		const header = headers.value.find(({ value }) => value === field)
+		if (!header?.sort) return (a: Item, b: Item): number => compareValues(getItemValue(field, a), getItemValue(field, b), isDesc)
+		const { sort } = header
+		return (a: Item, b: Item): number => (isDesc ? -1 : 1) * sort.call(header, a, b)
 	}
-
-	// 多鍵排序：依優先序逐欄位比較，第一個不相等者決定順序（單次 sort，O(n log n)）
-	const multiSortComparator =
-		(sortByArr: string[], sortDescArr: boolean[]) =>
-		(a: Item, b: Item): number => {
-			for (let i = 0; i < sortByArr.length; i += 1) {
-				const result = compareValues(getItemValue(sortByArr[i], a), getItemValue(sortByArr[i], b), sortDescArr[i])
-				if (result !== 0) return result
-			}
-			return 0
-		}
 
 	// flow: searching => filtering => sorting
 	const totalItems = computed((): Item[] => {
 		if (isServerSideMode.value) return items.value
 		if (!clientSortOptions.value) return itemsFiltering.value
 
-		const { sortBy, sortDesc } = clientSortOptions.value
-		const itemsToSort = [...itemsFiltering.value]
-
-		if (multiSort.value && Array.isArray(sortBy) && Array.isArray(sortDesc)) {
-			return sortBy.length ? itemsToSort.sort(multiSortComparator(sortBy, sortDesc)) : itemsToSort
-		}
-
-		return itemsToSort.sort((a, b) => {
-			const valueA = getItemValue(sortBy as string, a)
-			const valueB = getItemValue(sortBy as string, b)
-			return compareValues(valueA, valueB, sortDesc as boolean)
+		const directions = [clientSortOptions.value.sortDesc].flat()
+		const comparators = [clientSortOptions.value.sortBy].flat().map((field, index) => createColumnComparator(field, !!directions[index]))
+		// 依優先序逐欄比較，第一個分出先後的決定順序；自訂函式回傳 NaN 時也接著比下一欄
+		return [...itemsFiltering.value].sort((a, b) => {
+			for (const compare of comparators) {
+				const result = compare(a, b)
+				if (result) return result
+			}
+			return 0
 		})
 	})
 

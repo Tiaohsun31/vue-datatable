@@ -7,7 +7,7 @@ server-side 模式、深淺模式與 i18n，slot 與事件皆有型別。出貨�
 Tailwind 或任何 CSS 框架。**
 
 - **完整 API 參考：[docs/api/reference.md](docs/api/reference.md)**（props、事件、slot、常見情境、常見錯誤；英文）
-- 需要 Vue 3.5 以上
+- 需要 Vue 3.5 以上（使用 TypeScript 時需 5.4 以上）
 
 ## 安裝
 
@@ -76,7 +76,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 
 | 需求 | 用法 |
 | --- | --- |
-| 排序 | header 設 `sortable: true`；多欄排序用 `multi-sort` |
+| 排序 | header 設 `sortable: true`，自訂順序用 `sort`；多欄排序用 `multi-sort` |
 | 分頁 | 內建；`rows-per-page`、`rows-items`、頁尾 slot |
 | 控制頁碼與排序 | `v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type` |
 | 搜尋／篩選 | `search-value`、`search-field`、`filter-options` + `createFilter` |

@@ -66,8 +66,24 @@
                 <span data-testid="model-state">{{ { page, size, sortBy, sortType } }}</span>
             </div>
             <DataTable :headers="headers" :items="items" :theme="theme" :mode="dark ? 'dark' : 'light'" :locale="locale"
-                item-key="email" :rows-items="[2, 5]" :must-sort="false" :loading="modelLoading" :search-value="modelSearch"
+                item-key="email" :rows-items="[2, 5]" :loading="modelLoading" :search-value="modelSearch"
                 v-model:current-page="page" v-model:rows-per-page="size" v-model:sort-by="sortBy" v-model:sort-type="sortType" />
+        </section>
+
+        <!-- 排序與隱藏頁尾：自訂排序、空值與混合型別、多欄排序、server 模式清除排序 -->
+        <section class="space-y-3 p-4 rounded-lg" :class="dark ? 'bg-neutral-800 text-white' : 'bg-white text-neutral-800'">
+            <h2 class="font-bold">排序與隱藏頁尾（4.0.0）</h2>
+            <div class="flex flex-wrap items-center gap-4 text-sm">
+                <label><input v-model="hideFooter" type="checkbox" /> hideFooter</label>
+                <label><input v-model="mustSort" type="checkbox" /> mustSort</label>
+                <label><input v-model="multiSort" type="checkbox" /> multiSort</label>
+                <label><input v-model="serverMode" type="checkbox" /> server 模式（只顯示送出的狀態，不會真的排序）</label>
+                <span v-if="serverMode" data-testid="server-state">{{ sentOptions }}</span>
+            </div>
+            <DataTable :key="String(serverMode)" data-testid="sort-demo" :headers="sortHeaders" :items="sortRows" :theme="theme"
+                :mode="dark ? 'dark' : 'light'" :locale="locale" item-key="id" show-index :multi-sort="multiSort" :must-sort="mustSort"
+                :hide-footer="hideFooter" :server-options="serverMode ? serverOptions : null" :server-items-length="60"
+                @update:server-options="updateServerOptions" />
         </section>
 
         <!-- 水平溢出 / 可及性示範：固定高度 flex 版面 + 窄容器 + 左 checkbox 固定 + 右操作欄固定 -->
@@ -110,7 +126,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import DataTable, { locales, type Header, type Item, type LocaleName, type SortType } from '../src/index'
+import DataTable, { locales, type Header, type Item, type LocaleName, type ServerOptions, type SortType } from '../src/index'
 
 const theme = ref('indigo')
 const locale = ref<LocaleName>('en')
@@ -126,6 +142,39 @@ const sortBy = ref('')
 const sortType = ref<SortType>('asc')
 const modelLoading = ref(false)
 const modelSearch = ref('')
+
+const hideFooter = ref(false)
+const mustSort = ref(false)
+const serverMode = ref(false)
+const serverOptions = ref<ServerOptions>({ page: 2, rowsPerPage: 25 })
+const sentOptions = ref('')
+const updateServerOptions = (options: ServerOptions) => {
+    serverOptions.value = options
+    // JSON 會略過 undefined，改以文字顯示才看得出來
+    sentOptions.value = Object.entries(options).map(([key, value]) => `${key}: ${value}`).join('、')
+}
+
+interface SortRow {
+    id: number
+    name: string
+    level: string
+    score: number | string | null
+}
+const collator = new Intl.Collator('zh-Hant-u-co-stroke')
+const levels = ['低', '中', '高']
+const sortHeaders: Header<SortRow>[] = [
+    { text: '姓名（筆畫）', value: 'name', sortable: true, sort: (a, b) => collator.compare(a.name, b.name) },
+    { text: '等級（自訂）', value: 'level', sortable: true, sort: (a, b) => levels.indexOf(a.level) - levels.indexOf(b.level) },
+    { text: '分數（含空值與文字）', value: 'score', sortable: true },
+    { text: '不可排序', value: 'id' },
+]
+const scores = [3, null, 'N/A', 10, 0, '', 7]
+const sortRows: SortRow[] = Array.from({ length: 60 }, (_, i) => ({
+    id: i + 1,
+    name: `${['陳', '丁', '王', '林', '一'][i % 5]}${i + 1}`,
+    level: levels[(i * 2) % 3]!,
+    score: scores[i % 7]!,
+}))
 
 const headers: Header[] = [
     { text: 'Name', value: 'name', sortable: true, fixed: true, width: 160 },

@@ -14,7 +14,7 @@ export interface UsePaginationOptions {
 	rowsPerPage: Ref<number>
 	serverOptions: Ref<ServerOptions | null>
 	updateServerOptionsPage: (page: number) => void
-	/** 每次改變（使用端改筆數、搜尋或篩選）就回到第 1 頁，只比較是否為同一個物件 */
+	/** 每次改變（使用端改筆數、排序、搜尋或篩選）就回到第 1 頁，只比較是否為同一個物件 */
 	resetKey: Ref<unknown>
 	/** client 模式換頁時呼叫：使用者（或實例方法）要求換頁，或使用端改了綁定的頁碼。回到第 1 頁與修正頁碼不算 */
 	onPageChange: () => void
@@ -43,16 +43,17 @@ export default function usePagination(options: UsePaginationOptions) {
 	const page = ref(serverOptions.value ? serverOptions.value.page : Number(currentPage.value))
 	const sentPage = createSentValue<number>()
 
-	const maxPaginationNumber = computed((): number => Math.ceil(totalItemsLength.value / rowsPerPage.value))
-	// 每頁筆數是 Infinity（顯示全部列）時，maxPaginationNumber 是 0，但仍有一頁
-	const pageCount = computed((): number => (totalItemsLength.value > 0 ? Math.max(1, maxPaginationNumber.value) : 0))
+	// 每頁筆數是 Infinity（顯示全部列）時相除得到 0，但仍有一頁
+	const maxPaginationNumber = computed((): number =>
+		totalItemsLength.value > 0 ? Math.max(1, Math.ceil(totalItemsLength.value / rowsPerPage.value)) : 0,
+	)
 
 	const validPage = computed((): number => {
 		// server 模式的頁碼由使用端決定
 		if (isServerSideMode.value) return page.value
 		const requested = toValidPage(page.value)
 		// 沒有資料時保留頁碼：使用端重新整理時常先清空 items 再載入
-		return pageCount.value > 0 ? Math.min(requested, pageCount.value) : requested
+		return maxPaginationNumber.value > 0 ? Math.min(requested, maxPaginationNumber.value) : requested
 	})
 
 	const isLastPage = computed((): boolean => maxPaginationNumber.value === 0 || validPage.value === maxPaginationNumber.value)
@@ -87,7 +88,7 @@ export default function usePagination(options: UsePaginationOptions) {
 
 	// 頁碼無效或超出範圍（資料或搜尋結果變少）時修正並通知。綁定時使用端可以不接受，之後頁數變多就回到它的頁碼
 	const correctPage = () => {
-		if (isServerSideMode.value || pageCount.value === 0 || page.value === validPage.value) return
+		if (isServerSideMode.value || maxPaginationNumber.value === 0 || page.value === validPage.value) return
 		const corrected = validPage.value
 		if (!isBound('currentPage')) page.value = corrected
 		emits('update:currentPage', corrected)
@@ -96,8 +97,8 @@ export default function usePagination(options: UsePaginationOptions) {
 	onMounted(correctPage)
 
 	/**
-	 * 每頁筆數改變、還沒存回時的處理。筆數有綁定而頁碼沒有時只送出事件，等筆數真的改變才套用（applyFirstPage），
-	 * 使用端擋下筆數時畫面才會維持原狀
+	 * 使用者改了每頁筆數或排序時的處理。它們有綁定、還沒存回（deferred），而頁碼沒有綁定時只送出事件，
+	 * 等真的改變才套用（applyFirstPage），使用端擋下時畫面才會維持原狀
 	 */
 	const requestFirstPage = ({ deferred }: { deferred: boolean }) => {
 		if (!deferred || isBound('currentPage')) requestPage(1)
@@ -108,7 +109,7 @@ export default function usePagination(options: UsePaginationOptions) {
 	}
 
 	// 放在同一個 watch：搜尋結果變少時，回到第 1 頁與修正頁碼只送出一次事件
-	watch([page, pageCount, resetKey, currentPage], ([, , key, pageProp], [, , oldKey, oldPageProp]) => {
+	watch([page, maxPaginationNumber, resetKey, currentPage], ([, , key, pageProp], [, , oldKey, oldPageProp]) => {
 		if (isServerSideMode.value) return
 		// 同一次更新也給了頁碼時（例如依網址還原），以使用端的為準
 		const isPageGiven = pageProp !== oldPageProp && isBound('currentPage')
