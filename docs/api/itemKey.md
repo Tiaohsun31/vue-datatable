@@ -1,53 +1,58 @@
-# itemKey（列識別）
+# Row identity (`itemKey`)
 
-`itemKey` 指定資料列的**唯一識別欄位**，用於選取、展開與跨頁比對，每一列的值必須不同。表格**不會**修改你的資料物件，也不在上面加欄位。
-
-## 用法
+`itemKey` names the field that identifies a row. Selection, expansion and matching across pages use it, so its value must be
+unique for every row. The table does **not** modify your row objects or add fields to them.
 
 ```vue
 <DataTable :headers="headers" :items="items" item-key="id" v-model:items-selected="selected" />
 ```
 
-## 解析優先序
-
-`getItemKey(item, itemKey?)` 依序：
+## How a row is identified
 
 ```
-1. item[itemKey]   （有指定 itemKey 且該欄位非 null/undefined）
-2. item.key        （Item 上的選用 key 欄位）
-3. 內容比對         （退而求其次：以排序後的「鍵:值」字串組成，包含列的每一個欄位）
+1. item[itemKey]   when itemKey is set and the value is not null / undefined
+2. item.key        an optional `key` field on the row
+3. the content     as a last resort: every field of the row, compared as text
 ```
 
-- **建議**：資料有穩定唯一欄位（如 `id`、`email`）時務必設定 `item-key`，效能最佳且最可靠。
-- 未設定時若資料含 `item.key` 也可運作；兩者皆無則退回內容比對（多筆內容完全相同的列會被視為同一列）。
-- **展開狀態**（3.3 起）只用前兩項，兩者皆無時改用列的位置：插入或移除其他列後，展開的會是同一個位置上的列，展開內容也沿用原本那一列的（例如輸入到一半的文字）。
-- **`expandedKeys`**（4.0 起）存的就是前兩項的值。用 `v-model:expanded-keys` 綁定時，兩者皆無的列不能展開。
-
-## `Item.key`
+- **Always set `item-key`** when the data has a stable unique field such as `id`. It is the fastest and the only reliable way.
+- By content, rows whose fields are all the same count as one row, and a row whose data changed is no longer recognized.
+- **Expanded rows** (since 3.3) use only 1 and 2. Rows with neither are remembered by position: after other rows are inserted
+  or removed, the row now at that position is the expanded one, and it keeps the state of the previous row's expanded
+  content, such as half-typed text.
+- **`expandedKeys`** (since 4.0) contains the values of 1 or 2. When it is bound with `v-model:expanded-keys`, rows with
+  neither cannot be expanded.
 
 ```ts
 interface Item {
   [key: string]: any
-  key?: string | number   // 未設定 itemKey prop 時，getItemKey 會優先採用此欄位
+  key?: string | number // used when `itemKey` is not set
 }
 ```
 
-## 為什麼重要
+## What it gives you
 
-- **跨頁選取持久**：以 key 查表，翻頁、搜尋與重新抓資料後都不會遺失選取狀態。表頭全選只影響目前範圍（client 模式是符合搜尋與篩選的列，server 模式是當頁），範圍外的選取會保留（4.0 起）。
-- **不污染資料**：表格不會在你的列加上任何欄位。勾選狀態由 `selection-checkbox` slot 的 `isSelected` 取得，序號由 `item-index` slot 的 `index` 取得。
-- **避免脆弱比對**：取代舊版 `JSON.stringify` 身分比對（順序敏感、大物件慢、會被 UI 欄位干擾）。
+- **Selection survives** page changes, searches and reloads. The header checkbox only affects its own scope (client-side mode:
+  the rows matching the search and filters; server-side mode: the current page) and keeps the selection outside it (since
+  4.0).
+- **Your data stays clean.** Read the checked state from `isSelected` in the `selection-checkbox` slot, and the row number from
+  `index` in the `item-index` slot.
 
-## 選取裡的列要用 id 比對
+## Compare selected rows by id
 
-選取、slot 與事件交出的列，就是你傳入 `items` 的同一個物件（4.0 起；`clickRow`、`contextmenuRow` 與序號欄的 slot 是例外，會附上額外欄位，所以是複本）。因此：
+Selection, slots and events give you the same objects you passed in `items` (since 4.0). Exceptions: `clickRow`,
+`contextmenuRow` and the slot of the row-number column give a copy with extra fields. Therefore:
 
-- **比對要用 id，不要用 `===` 或 `includes`**。重新抓資料後 `items` 是新物件，選取裡仍是舊的：
+- **Compare by id, not with `===` or `includes`.** After a reload `items` contains new objects, while the selection still has
+  the old ones:
 
   ```ts
-  selected.value.some((row) => row.id === target.id) // 正確
-  selected.value.includes(target)                    // 重新抓資料後是 false
+  selected.value.some((row) => row.id === target.id) // correct
+  selected.value.includes(target)                    // false after a reload
   ```
 
-- 選取裡的內容是勾選當時的物件，重新抓資料後可能過期；需要最新內容時，用 id 從 `items` 找。再按一次表頭全選時，範圍內的列會換成目前的物件。
-- **修改選取裡的列，表格會跟著變**，因為是同一個物件。要放進表單編輯時，先複製一份：`const draft = { ...row }`。
+- The selection holds the objects from when they were selected, which can be outdated after a reload. For current data, look
+  them up in `items` by id. Checking the header checkbox replaces the rows in its scope with the current objects; when all of
+  them are already selected, pressing it clears them instead.
+- **Changing a selected row changes the table**, because it is the same object. Copy it before editing it in a form:
+  `const draft = { ...row }`.
