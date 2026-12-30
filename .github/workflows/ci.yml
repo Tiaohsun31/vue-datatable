@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # package.json 沒有指定 packageManager，版本與本機開發使用的一致
-  PNPM_VERSION: 12.29.0
+  PNPM_VERSION: 12.31.0
 
 jobs:
   check:
