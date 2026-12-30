@@ -707,7 +707,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 
 | Event | Payload | When |
 | --- | --- | --- |
-| `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks on the checkbox or expand button. `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
+| `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks on the checkbox or expand button, nor for single clicks inside [an element with the class `checkbox` or `expand-button`](#pitfalls). `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
 | `contextmenuRow` | same as `clickRow` | Right click. |
 | `selectRow` / `deselectRow` | `(row: T)` | One row selected / deselected, by its checkbox or `clickRowToSelect`. Not fired by the header checkbox. |
 | `update:currentPage` | `(page: number)` | Page changed (or, when bound, requested) or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
@@ -897,7 +897,9 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 7. **`item-{value}` slot props are the row**, not `{ item }`: `#item-name="row"` → `row.name`.
    The generic `item` slot is the one with `{ column, item }`.
 8. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
-   `click-row-to-select` or `click-row-to-expand`.
+   `click-row-to-select` or `click-row-to-expand`. Clicks inside your own element with the class `checkbox` or `expand-button`
+   are ignored by all three (a double click still fires `clickRow` with `click-event-type="double"`): rename the class if you
+   want them.
 9. **Compare rows by id, not with `===` or `includes`.** Rows are your own objects, but a reload creates new ones and
    `clickRow` gives a copy.
 10. **Unknown props and events are not reported in templates** by `vue-tsc` unless your app turns on `strictTemplates`.
@@ -907,6 +909,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 12. **`hideFooter` shows every row** (client-side mode, since 4.0). If you page with your own controls, pass
     `rowsPerPage` to this table; an app-wide default does not count. See [Hide the footer](#hide-the-footer).
 13. **`Header.sort` gets two rows, not two values**: `(a, b) => a.price - b.price`. See [Sorting](#sorting).
+14. **An `item-*` or `header-*` slot that renders nothing shows the default content**: with only a false `v-if` in it, the cell
+    shows the raw value. To leave it empty, put the `v-if` inside an element: `<span><Badge v-if="row.vip" /></span>`.
 
 ## Not supported
 

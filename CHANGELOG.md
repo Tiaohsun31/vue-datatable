@@ -197,6 +197,7 @@
 - **凍結的列拋出錯誤**：以 `Object.freeze()` 凍結的列有 `class`（陣列或物件）、`style` 欄位時，使用上述 slot 會讓表格無法顯示。
 - **slot 多帶 Vue 內部的 `ref_for`**：`item-*`、`header-*`、`expand`、`selection-checkbox`、`expand-button` 不再帶有。
 - **在 `updatePageItems`、`updateTotalItems` 裡更新狀態造成無限迴圈**：模板寫 `:items="rows.filter(…)"` 這類每次重繪都產生新陣列的寫法，現在可以正常使用。每次都建立新物件的寫法（`rows.map((r) => ({ ...r }))`）仍會無限迴圈，請改用 `computed`。
+- **沒有設定 `searchField` 時，搜尋 `null`、`undefined` 會找到空的欄位**：`null` 與 `undefined` 現在當成空白，與設定 `searchField` 時一致。
 - **表頭文字是 `checkbox` 的欄位變成全選勾選框**：現在照常顯示文字。
 - **server 模式多欄排序，`sortType` 比 `sortBy` 短時，缺少的欄位點了沒有反應**：現在當成未排序，可以點擊。
 - **`loading` 期間搜尋、篩選或改每頁筆數不會回到第 1 頁**：現在 `loading` 只擋使用者換頁。

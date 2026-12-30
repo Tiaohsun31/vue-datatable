@@ -17,6 +17,24 @@ const items = [
 const mountTable = (props: Record<string, unknown> = {}) => mount(DataTable, { props: { headers, items, itemKey: 'id', ...props } })
 const names = (w: ReturnType<typeof mountTable>) => w.findAll('.vdt-tbody-tr').map((r) => r.findAll('.vdt-tbody-td')[0].text())
 
+describe('DataTable searchValue', () => {
+	const people = [
+		{ name: 'Ann', city: null },
+		{ name: 'Bob', city: undefined },
+		{ name: 'Nullman', city: 'Undefined Town' },
+	]
+
+	it.each([
+		['null', 'contains', ['Nullman']],
+		['undefined', 'contains', ['Nullman']],
+		['^null', 'regex', ['Nullman']],
+		['ann', 'contains', ['Ann']],
+	])('does not match empty fields when searching %s in every field (%s)', (searchValue, searchType, expected) => {
+		const w = mountTable({ items: people, searchValue, searchType })
+		expect(names(w)).toEqual(expected)
+	})
+})
+
 describe('DataTable searchField', () => {
 	it('searches the new field after searchField changes', async () => {
 		const w = mountTable({ searchField: 'name', searchValue: 'paris' })

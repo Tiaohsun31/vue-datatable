@@ -286,7 +286,6 @@ Only what [Check these first](#check-these-first) does not cover.
 ### Search and filters
 
 - With several fields, their values are joined with a space. They used to be joined without one, so text could match across two fields.
-- Without `searchField`, a field that holds `null` or `undefined` is searched as that word: searching `null` finds rows with a `null` field. Set `searchField` to avoid it.
 - `>`, `>=`, `<`, `<=` and `between` skip rows with an empty value. An empty value used to count as `0`.
 - Text that starts with a number is compared as that number: `'12 kg'` is above `9`.
 - A new `filterOptions` array with the same content stays on the page; it used to go back to page 1.

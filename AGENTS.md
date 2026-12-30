@@ -201,6 +201,7 @@ docs/               分類與索引見 docs/README.md
 ## Git 與分支
 
 - `main` 是**已發布或可發布**的狀態；npm 發布從 `main` 進行並打 tag `vX.Y.Z`（見 [docs/guides/release.md](docs/guides/release.md)）。
+  - 例外：正式版之前的 beta 從該版本的 `feature/<主題>` 分支發布，npm 一律用 `--tag beta`，並打 tag `vX.Y.Z-beta.N`。
 - 功能與重構在 `feature/<主題>`（從 `main` 開出）進行，**計畫書與程式碼放在同一個分支**，完成並驗證後合併回 `main`。小型文件修改可直接 commit 到 `main`。
 - commit、合併、push 都要使用者明確要求或同意。
 

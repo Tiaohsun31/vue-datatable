@@ -28,7 +28,10 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 	const getSearchTarget = (item: Item): string => {
 		if (Array.isArray(searchField.value)) return searchField.value.map((field) => String(getItemValue(field, item))).join(' ')
 		if (searchField.value) return String(getItemValue(searchField.value, item))
-		return Object.values(item).map(String).join(' ')
+		// 空值與 getItemValue 一致當成空字串，否則搜尋 null、undefined 會找到空的欄位
+		return Object.values(item)
+			.map((value) => String(value ?? ''))
+			.join(' ')
 	}
 
 	const itemsSearching = computed((): Item[] => {

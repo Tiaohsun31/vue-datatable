@@ -96,6 +96,15 @@ Customize a specific column's cell content.
 </template>
 ```
 
+A slot that renders nothing shows the default content, here the raw value. To leave the cell empty, put the `v-if` inside an
+element. The same goes for the `item` and `header` slots.
+
+```vue
+<template #item-vip="row">
+  <span><Badge v-if="row.vip" /></span>
+</template>
+```
+
 Since 4.0 the slot props are the row object from `items` itself, with every field as you set it (also `class`, `style`, `key` or
 `ref`) and none added. Passing the whole row on with `v-bind="item"` still lets Vue treat `class` and `style` specially: pass it
 as one prop (`:row="item"`) if your rows have such fields.
