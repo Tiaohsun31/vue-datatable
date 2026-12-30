@@ -17,6 +17,10 @@ const labels = (props: Record<string, unknown> = {}) => {
 	}
 }
 
+/** 展開鈕欄的表頭：畫面上留白，只給螢幕報讀器 */
+const expandHeader = (props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) =>
+	mount(DataTable, { props: { headers, items, ...props }, slots: { expand: 'detail', ...slots } } as never).findAll('.vdt-thead-th')[0]!
+
 describe('DataTable accessible labels', () => {
 	it('keeps the English labels by default', () => {
 		expect(labels()).toEqual({
@@ -34,6 +38,15 @@ describe('DataTable accessible labels', () => {
 		['ko-KR', { pagination: ['페이지 탐색'], arrows: ['이전 페이지', '다음 페이지'], expand: ['상세 정보 펼치기/접기'] }],
 	])('follows locale %s', (locale, expected) => {
 		expect(labels({ locale })).toEqual(expected)
+	})
+
+	it('names the header of the expand column, hidden from view, unless the host fills it', () => {
+		expect(expandHeader().get('.vdt-visually-hidden').text()).toBe('Toggle row details')
+		expect(expandHeader({ locale: 'zh-TW' }).text()).toBe('展開或收合詳細資料')
+		expect(expandHeader({ localeOverrides: { expandRowLabel: 'Details' } }).text()).toBe('Details')
+		expect(expandHeader({}, { 'header-expand': 'More' }).text()).toBe('More')
+		// expandColumn 指定的欄位有自己的表頭文字
+		expect(expandHeader({ expandColumn: 'name' }).text()).toBe('Name')
 	})
 
 	it('can be overridden, and falls back when a custom locale does not have them', () => {

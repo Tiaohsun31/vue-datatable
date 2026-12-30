@@ -2,11 +2,22 @@
 
 ## [4.0.0] - 未發布（目前 beta：4.0.0-beta.2，2026-12-30）
 
-### 與 4.0.0-beta.1 的差異
+### 與 4.0.0-beta.2 的差異
 
-- 沒有資料時，頁尾顯示 `0–0 of 0`，先前是 `1–0 of 0`；手機版頁尾只顯示頁碼，先前是 `1 / 0`。
-- **頁尾 slot 與元件實例的 `currentPageFirstIndex` 在沒有資料時是 0**。用它減 1 計算位移的，請用 `Math.max(0, currentPageFirstIndex - 1)`。
-- 文件：[遷移對照表](docs/api/migration-v4.md)新增〈Coming from an older version〉，說明從 3.1 或更早版本升級時模板可能出現的型別錯誤；另外新增「仍可使用、但建議檢查」的搜尋。
+- **`clickEventType="double"` 時，雙擊勾選框、展開鈕或有 `@click.stop` 的元素不再送出 `clickRow`**，與單擊一致。
+- 展開鈕欄的表頭加上只給螢幕報讀器的文字，畫面不變。測試比對每一欄表頭的文字時要更新。
+- 可以從 jsDelivr 與 unpkg 直接載入。
+- 執行中切換 client 與 server 模式時，改用新模式指定的頁碼、筆數與排序。先前切到 server 模式會停在第 1 頁，隱藏頁尾時還會把 `serverOptions` 的頁碼改成 1。
+- `serverOptions` 的 `page`、`rowsPerPage` 是字串（例如直接取自網址）時，序號、範圍與下一頁不再出錯。
+- 全域的 `rowsPerPage` 大於 25、資料少時隱藏頁尾，不再誤報 `option.missingRequirement`。
+- **表格寬度不足 560px 時改用簡化頁尾**（與手機版相同，沒有每頁筆數選單）。先前只看螢幕寬度，表格放在窄的位置時頁尾會被切掉，按不到下一頁。
+- **深色表格裡的原生輸入框、下拉選單與按鈕改為深色**。要維持淺色：`.vdt-table-wrapper { color-scheme: light }`。
+- **固定欄可以用 `bodyItemClassName` 改底色**。先前寫了沒有作用，升級後會生效；請用不透明的顏色。
+- 深色模式的每頁筆數選單，已選的選項看得清楚：`--color-vdt-primary-strong` 在深色時改為調亮。
+- 展開鈕可點的範圍加大到 24px，外觀與列高不變。
+- 頁面上同名的 `.fixed-column` 不再被清掉底色；表格外層有 `group` class 時，滑過不再讓所有排序圖示變深。
+- Windows 高對比模式看得出已勾選的列、目前頁碼與焦點；系統設定減少動態效果時，捲動不再有動畫。
+- 文件：覆寫底色、文字與框線的範例有誤，改用 `--color-vdt-light-*` 與 `--color-vdt-dark-*`，見 [theme.md](docs/api/theme.md#neutral-colors)。篩選、主題、語系與列識別四頁改為英文。亮色主色（例如 `yellow`）的白字看不清楚時，調整方式見 [theme.md](docs/api/theme.md#white-text-on-a-bright-color)。
 
 ### Breaking Changes
 
@@ -126,6 +137,11 @@
 - server 模式在 `loading` 期間換成新的列時立即收合，先前等 `loading` 結束。
 - 第一次載入到資料時不再自動收合。
 
+**`clickEventType="double"` 時，雙擊與單擊的條件一致**：
+
+- 雙擊內建的勾選框、展開鈕、`expand-button` slot，或有 `@click.stop` 的元素，不再送出 `clickRow`；先前單擊不會送出，雙擊卻會。
+- 為此加上的 `@dblclick.stop` 可以刪除。需要在這些元素上處理雙擊時，自行監聽 `@dblclick`。
+
 **`expandColumn` 需要 `expand` slot 才會作用**，沒有時照一般欄位顯示資料。先前仍會顯示展開鈕、蓋掉那一欄的資料，並送出 `expandRow`。只想用按鈕觸發自己的動作時，改用該欄的 `item-{value}` slot。
 
 **列資料的 `expandLoading` 欄位不再有作用**：在 `expand` slot 自行顯示載入狀態。`.vdt-expand-row__loading`、`.vdt-loading-line`、`.vdt-loading-line__bar` 隨之移除。
@@ -187,6 +203,7 @@
 - **`=`、`!=` 篩選條件的型別接受數字與布林值**，包含 `createFilter.string`；執行時原本就可用。
 - **Tailwind 4 的 class 可以加寬欄位**：`headerItemClassName`、`bodyItemClassName` 回傳 `min-w-20` 這類 class 時，先前會被元件自己的欄寬規則蓋過。
 - **`header`、`header-{value}` slot 新增 `sortType`**：`'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。
+- **可以從 CDN 直接載入**：新增 `dist/index.umd.js`，全域變數是 `VueDataTable`，元件是 `VueDataTable.default`，用法見 [reference.md](docs/api/reference.md#without-a-bundler)。先前的 `.cjs` 在 jsDelivr 會被瀏覽器拒絕執行。`import` 與 `require` 不變。
 - **勾選框有名稱**：螢幕報讀器會唸出「全選」，以及「選取此列」加上該列第一個資料欄的內容（依畫面順序，左側固定欄在前，並略過 `expandColumn`）。先前只會唸「核取方塊」。`DataTableLocale` 新增選填的 `selectAllLabel`、`selectRowLabel`。
 - `reference.md` 新增[欄位對齊](docs/api/reference.md#align-columns)與[顯示、隱藏欄位](docs/api/reference.md#show-and-hide-columns)的範例，並說明有任何固定欄時不需要 `fixedCheckbox`。
 
@@ -217,6 +234,17 @@
   - 遮罩只擋滑鼠，鍵盤仍可操作表身的按鈕；需要防止重複送出時，請在按鈕加上 `:disabled="loading"`。
 - **`fixedPosition` 寫了 `'left'`、`'right'` 以外的值時，整欄消失**：現在當成左側。
 - **深色模式的捲軸顏色**：跟隨系統或 `[data-tia-mode="dark"]` 變深的表格，現在與 `mode="dark"` 使用相同的捲軸顏色；深色頁面或深色表格裡的淺色表格改用淺色捲軸。
+- **展開鈕欄的表頭沒有名稱**：加上只給螢幕報讀器的文字，與展開鈕相同，跟著 `locale`，可用 `localeOverrides.expandRowLabel` 覆寫。畫面不變，但比對表頭文字的測試要更新。
+- **執行中由 client 切到 server 模式時，頁碼沒有採用 `serverOptions.page`**：現在立即顯示指定的頁碼。反過來切到 client 模式時，採用綁定的 `currentPage`、`rowsPerPage`、`sortBy`、`sortType`。
+- **`serverOptions` 的 `page`、`rowsPerPage` 是字串時，按下一頁得到錯誤的頁碼**，例如第 2 頁變成 21：現在先轉成數字。
+- **表格放在窄的位置時，頁尾被切掉**：先前只看螢幕寬度。現在表格不足 560px 時也改用簡化頁尾，`pagination`、`rows-per-page`、`footer-desktop` slot 在這個寬度不顯示。
+- **固定欄無法用 `bodyItemClassName` 改底色**。請用不透明的顏色，否則會透出底下捲動的內容。
+- **深色表格裡的原生輸入框、下拉選單與按鈕是淺色**：現在跟著表格的深淺。要維持淺色：`.vdt-table-wrapper { color-scheme: light }`。
+- **深色模式的每頁筆數選單看不清楚已選的選項**：`--color-vdt-primary-strong` 在深色時改為調亮。
+- **樣式與頁面互相影響**：頁面上同名的 `.fixed-column` 會被清掉底色；表格外層有 `group` class 時，滑過就讓所有排序圖示變深。
+- **Windows 高對比模式看不出已勾選的列、目前頁碼與焦點**。
+- **展開鈕不好點**：可點的範圍由 16px 加大到 24px，外觀與列高不變。
+- **系統設定減少動態效果時，捲動仍有動畫**。
 
 ## [3.3.1] - 2026-12-29
 

@@ -32,7 +32,7 @@
 
 - `vue`（`^3.5.0`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
 - **出貨 CSS 不可引用使用者 Tailwind theme 的變數**（`--spacing`、`--text-*`、`--color-*` 等）：只能用字面值或本套件的 `--vdt-*` / `--color-vdt-*` / `--tia-*` token。否則使用者沒裝 Tailwind 時樣式靜默失效。
-- 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存唯一例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover）與 `.group`（滑過或以鍵盤移到表頭時，未排序的圖示變深），都由本套件 CSS 自行定義，不依賴使用者的 Tailwind。
+- 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover），由本套件 CSS 自行定義，不依賴使用者的 Tailwind。表頭的 `group` class 只留給使用端在表頭 slot 裡使用，本套件的 CSS 不可以用 `.group` 選取：頁面的外層也可能有這個 class。
 - Icons 是 `src/components/icons/` 內自繪 SVG 元件，**不混用第三方 icon set**。
 
 ## 目錄結構
@@ -118,7 +118,7 @@ docs/               分類與索引見 docs/README.md
 - `theme` prop：內建色名查 `utils/tailwind4-color.ts` 的 `tailwindBaseColors`（色名的單一事實來源，`TailwindColor` 由其鍵衍生），其餘任何 CSS 顏色原樣採用、不吸附色階。只有指定 `theme` 時才以 inline style 寫 `--color-vdt-primary`。
 - **衍生色必須宣告在 `.vdt-table-wrapper`，不能放 `:root`**：`var()` 在 `:root` 就代換完成，子層只繼承結果，per-instance 的 inline 主色驅動不了衍生色（3.0.2 修過的 bug）。
 - 三層 token：`--tia-*`（`@tiaohsun/vue-*` 家族共用基元，姊妹套件如 vue-datepicker 共用）→ `--vdt-*` / `--color-vdt-*`（本元件，引用 `--tia-*` 並帶字面 fallback，單獨安裝也能運作）。新增尺寸／顏色時沿用這個模式，**不要寫死顏色**。
-- 深淺模式：`mode` prop 寫 `data-vdt-mode`；也認頁面全域 `.dark` 與家族屬性 `[data-tia-mode]`；未指定時是淺色，`'auto'` 才跟隨 `prefers-color-scheme`（純 CSS，不用 JS）。slot 裡的表格沒有指定時沿用外層表格的 `mode`（以 provide 傳遞，`Teleport` 出去的也適用）。**新增中性語義色時，`light`/`dark` 原始值、預設套用、`.dark`/`[data-vdt-mode="dark"]`、`[data-vdt-mode="light"]`、`@media (prefers-color-scheme: dark)` 五處都要補。** `--vdt-dark-weight`（捲軸用，淺色 0%、深色 100%）也在這幾處設定；需要「深色時不同」的樣式沿用它，不要另外列出深色的選擇器，否則巢狀表格與外層深淺不同時會套錯。
+- 深淺模式：`mode` prop 寫 `data-vdt-mode`；也認頁面全域 `.dark` 與家族屬性 `[data-tia-mode]`；未指定時是淺色，`'auto'` 才跟隨 `prefers-color-scheme`（純 CSS，不用 JS）。slot 裡的表格沒有指定時沿用外層表格的 `mode`（以 provide 傳遞，`Teleport` 出去的也適用）。**新增中性語義色時，`light`/`dark` 原始值、預設套用、`.dark`/`[data-vdt-mode="dark"]`、`[data-vdt-mode="light"]`、`@media (prefers-color-scheme: dark)` 五處都要補。** `--vdt-dark-weight`（捲軸與 `-strong` 用，淺色 0%、深色 100%）與 `--vdt-color-scheme` 也在這幾處設定；需要「深色時不同」的樣式沿用它，不要另外列出深色的選擇器，否則巢狀表格與外層深淺不同時會套錯。
 - `theme` 是否合法由 `isValidTheme` 判斷，沒有 `CSS.supports` 時（SSR）視為合法；提示由 `useConfigurationIssues` 輸出。給使用端看的開發警告**不要用 `import.meta.env.DEV`**：建置本套件時就會被移除。
 
 ### 列識別（`utils/itemKey.ts`）
@@ -132,7 +132,10 @@ docs/               分類與索引見 docs/README.md
 
 - `.vdt-*` 承載預設外觀，使用者可不加 `!important` 直接覆寫；所以選擇器權重保持低（單一 class 為主）。
 - **替既有元素新增樣式屬性時，放進 `components.css` 的 `@layer base` 並用 `:where()`**：Tailwind 4 的 utility 在 layer 裡，會輸給不在 layer 的樣式，使用端以 `*ClassName` 指定的 class 會因此失效（3.3 開發中踩過）。
-- 固定欄的 `.fixed-column` 用 `background-color: inherit !important`：列一定要有明確底色（關閉 `alternating` 時也是 `bg-vdt-surface`），否則橫向捲動時會透出底下內容（3.0.3 修過的 bug）。
+- 固定欄的 `.fixed-column` 用 `background-color: inherit`，放在 `@layer base` 且零權重，讓使用端可以用 `bodyItemClassName` 改底色；不要加回 `!important` 或行內樣式。列一定要有明確底色（關閉 `alternating` 時也是 `bg-vdt-surface`），否則橫向捲動時會透出底下內容（3.0.3 修過的 bug）。
+- 沒有 `vdt-` 開頭的 class（`fixed-column`、`fixed-left-shadow`、`fixed-right-shadow`）在 CSS 裡一律限定於 `.vdt-table-wrapper` 內，避免影響使用端頁面上的同名 class。
+- 頁尾有兩種版面：螢幕不足 640px（`@media`）或表格不足 560px（`@container`）時用簡化頁尾。改頁尾內容時兩者都要確認。
+- 只靠底色或陰影表達的狀態，要在檔案最後的 `forced-colors` 區塊補上；新增動畫時補進 `prefers-reduced-motion` 區塊。
 - `.vdt-table-wrapper` 是直向 flex：未限制高度時排版與 block 相同；宿主給 `min-h-0 flex-1` 時容器吃掉剩餘高度並自行捲動。改版面時兩種情境都要確認。
 
 ### 水平溢出與固定欄陰影（`composables/useHorizontalScroll.ts`）
@@ -168,7 +171,7 @@ docs/               分類與索引見 docs/README.md
   - `pnpm test:e2e`：Playwright，自動在專用埠 3218 啟動 playground。沒有安裝 Playwright 瀏覽器時，用本機 Chrome：`PW_CHANNEL=chrome pnpm test:e2e --project=chromium --project=mobile-chrome`。
   - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src`、`playground` 與 `tests/`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
   - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt src/ tests/`（設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
-  - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。
+  - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。UMD 有兩份內容相同的檔案：`index.umd.cjs` 給 `require`，`index.umd.js` 給 CDN（jsDelivr 送出的 `.cjs`，瀏覽器會拒絕執行）。
 - `src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；`scripts/check-dist.mjs` 會檢查）。
 - `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。
 - README 有中英兩份（`README.md` / `README.zh-TW.md`），**改一份就同步另一份**。
@@ -194,6 +197,7 @@ docs/               分類與索引見 docs/README.md
   | `tests/types/` | 使用端的型別推導：正確寫法必須通過，寫錯的以 `@vue-expect-error`／`@ts-expect-error` 標記 |
   | `tests/e2e/` | jsdom 測不到的版面、CSS、真實點擊順序與觸控（Playwright）。`test`、`expect` 從 `./fixtures` 匯入；手機尺寸的放 `mobile.spec.ts`；情境頁是 `playground/Bare.vue` |
 
+- `tests/e2e/a11y.spec.ts` 以 axe 檢查無障礙。新增情境到 `playground/Bare.vue` 時，有新的互動元素就把它的 `data-testid` 加進檢查清單。
 - e2e 遇到未捕捉的例外、`console.error`、Vue 警告或本套件的設定錯誤提示（`[vue-datatable]`）就會失敗。修正原因，不要過濾訊息。
 - 已確認但還沒修的缺陷，測試照正確的預期行為寫，以 `test.fail`（vitest 為 `it.fails`）標記並註明 `docs/todo.md`，不要用 `skip`。修好後測試會變紅，提醒移除標記。
 - CI（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行格式、lint、單元測試、build、打包檢查，以及三種瀏覽器與手機尺寸的 e2e。CI 的 `PNPM_VERSION` 要與本機開發使用的 pnpm 版本一致。
@@ -218,7 +222,7 @@ docs/               分類與索引見 docs/README.md
 ### 文件放置（docs/）
 
 - 依**文件類型**分資料夾，索引與各文件狀態見 [docs/README.md](docs/README.md)，計畫書另有 [docs/plans/README.md](docs/plans/README.md)；新增、搬移、刪除文件或狀態改變時同步更新索引。
-  - `api/`：使用者文件，**隨 npm 出貨，路徑是公開的**（README 與 `reference.md` 連結），英文（其中四頁目前仍是中文，見 [docs/todo.md](docs/todo.md)）。改名或搬動要同步所有連結。
+  - `api/`：使用者文件，**隨 npm 出貨，路徑是公開的**（README 與 `reference.md` 連結），英文。改名或搬動要同步所有連結。
   - `plans/`：計畫書，不論實作進度都放這裡、**不搬資料夾**：程式碼註解與文件以「見 docs/plans/<主題>.md 的 [D1]」引用決策，路徑必須固定。狀態只用「未開始／進行中／現行／已取代」，**不用「已完成」「封存」**（定義見 [docs/plans/README.md](docs/plans/README.md)〈狀態的意思〉）。
   - `decisions/`：不屬於單一計畫的決策（專案方向、選型、暫緩）。
   - `guides/`：開發時查的操作手冊（驗證、發布）。

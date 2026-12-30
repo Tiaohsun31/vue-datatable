@@ -10,6 +10,7 @@
 			{ 'vdt-tbody-tr--border-row': borderRow },
 			getRowClassName(),
 		]"
+		@click.capture="$emit('click-capture', $event)"
 		@click="handleRowClick"
 		@dblclick="handleRowDoubleClick"
 		@contextmenu="handleContextMenu">
@@ -69,6 +70,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+	(e: 'click-capture', event: MouseEvent): void
 	(e: 'click', event: MouseEvent, item: Item, index: number): void
 	(e: 'dblclick', event: MouseEvent, item: Item, index: number): void
 	(e: 'contextmenu', event: MouseEvent, item: Item): void

@@ -40,6 +40,7 @@
 						tableSlots: getTableSlots(),
 						multipleSelectStatus,
 						selectAllLabel: messages.selectAllLabel,
+						expandColumnLabel: messages.expandRowLabel,
 						multiSort,
 					}"
 					:is-multi-sorting="isMultiSorting"
@@ -82,6 +83,7 @@
 							:select-label="messages.selectRowLabel"
 							:get-column-style="getColumnStyle"
 							:get-fixed-column-classes="getFixedColumnClasses"
+							@click-capture="handleRowClickCapture"
 							@click="handleRowClick($event, item, index)"
 							@dblclick="handleRowDoubleClick($event, item, index)"
 							@contextmenu="handleRowContextMenu($event, item, index)"
@@ -393,7 +395,7 @@ const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, h
 	isBound,
 	isServerSideMode,
 	rowsItems: settings.rowsItems,
-	serverOptions,
+	serverOptions: serverOptionsComputed,
 	rowsPerPage: settings.rowsPerPage,
 	hasOwnRowsPerPage: settings.hasOwnRowsPerPage,
 	hideFooter,
@@ -455,7 +457,7 @@ const {
 	loading,
 	totalItemsLength,
 	rowsPerPage: rowsPerPageRef,
-	serverOptions,
+	serverOptions: serverOptionsComputed,
 	updateServerOptionsPage,
 	resetKey,
 	// 換頁後，使用端再改成先前送出的筆數或排序，就是它自己改的，不是存回
@@ -579,7 +581,7 @@ const getFixedColumnClasses = computed(() => {
 
 const handleHeaderClick = ({ header, sortType }: RenderColumn) => updateSortField(header.value, sortType)
 
-const { handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
+const { handleRowClickCapture, handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
 	clickEventType,
 	isMultipleSelectable,
 	showIndex,
@@ -601,11 +603,14 @@ watch(loading, (newVal, oldVal) => {
 	}
 })
 
-watch(rowsPerPageRef, (value) => {
-	if (!isServerSideMode.value) return
-	if (consumeHostSync(value)) {
+watch([rowsPerPageRef, isServerSideMode] as const, ([value, isServer], [, wasServer]) => {
+	if (!isServer) return
+	const isHostChange = consumeHostSync(value)
+	// 剛切換成 server 模式：筆數改變是切換造成的，頁碼已由 usePagination 同步
+	if (!wasServer) return
+	if (isHostChange) {
 		// 每頁筆數變了，原本的頁碼不再對應同一批資料：直接用使用端給的頁碼，不等 loading 結束
-		const { page } = serverOptions.value!
+		const { page } = serverOptionsComputed.value!
 		if (page !== currentPaginationNumber.value) collapseAllRows()
 		updateCurrentPaginationNumber(page)
 	} else {
@@ -632,6 +637,7 @@ const { getConfigurationIssues } = useConfigurationIssues({
 	isBound,
 	locale: settings.locale,
 	theme: settings.theme,
+	defaultRowsPerPage: settings.rowsPerPage,
 	isServerSideMode,
 	pageItems,
 	rowsPerPage: rowsPerPageRef,

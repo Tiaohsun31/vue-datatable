@@ -259,6 +259,12 @@ describe('correct setups are not reported', () => {
 		expect(codes(mountTable({ locale: 'constructor' }))).toEqual(['locale.unavailable'])
 	})
 
+	it('a footer hidden because the rows fit on one page of the app-wide size', () => {
+		const props = { items: manyRows, hideFooter: true, ...bound('currentPage', 1) }
+		expect(codes(mountTable(props, {}, { rowsPerPage: 50 }))).toEqual([])
+		expect(codes(mountTable(props, {}, { rowsPerPage: 10 }))).toEqual(['option.missingRequirement'])
+	})
+
 	it('any theme when the environment cannot check colors', () => {
 		vi.stubGlobal('CSS', undefined)
 		expect(codes(mountTable({ theme: 'brand' }))).toEqual([])

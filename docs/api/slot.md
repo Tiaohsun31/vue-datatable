@@ -54,6 +54,9 @@ _Since 4.0_ the rows are no longer also passed as numeric keys (`slotProps[0]`):
 </template>
 ```
 
+If you also replace or hide the header (`customize-headers`, `hideHeader`), set `width` on **every** header. Otherwise Safari
+shrinks the other columns a little when the table is wider than its container.
+
 ### `body-prepend`
 
 Add content before the table body.
@@ -161,8 +164,7 @@ Customize the expand button.
 ```
 
 `toggle` works with or without the event (`@click="toggle"`, `@click="toggle()"`). One click toggles the row once, and does not
-fire `clickRow` or select the row; no `@click.stop` needed. A double-click on it still fires `clickRow` with
-`click-event-type="double"`. If `toggle` does not run in the click itself (the `change` of a native checkbox, or after an
+fire `clickRow` or select the row; no `@click.stop` needed. If `toggle` does not run in the click itself (the `change` of a native checkbox, or after an
 `await`), add `@click.stop` to the element: `<input type="checkbox" :checked="expanded" @click.stop @change="toggle()" />`.
 The slot is not rendered for rows that `rowExpandable` excludes.
 
@@ -209,19 +211,19 @@ Customize the rows-per-page selector.
 
 ### `footer-desktop` / `footer-mobile`
 
-Replace one footer layout (mobile is shown below 640px).
+Replace one footer layout (mobile is shown when the viewport is below 640px, or the table itself below 560px).
 
 ### `footer-content`
 
 Replace the whole footer.
 
 ```vue
-<template #footer-content="{ currentPaginationNumber, maxPaginationNumber, prevPage, nextPage, selectedItems }">
+<template #footer-content="{ currentPaginationNumber, maxPaginationNumber, isFirstPage, isLastPage, prevPage, nextPage, selectedItems }">
   <div class="my-footer">
     <span>{{ selectedItems.length }} selected</span>
-    <button :disabled="currentPaginationNumber === 1" @click="prevPage">Prev</button>
+    <button :disabled="isFirstPage" @click="prevPage">Prev</button>
     {{ currentPaginationNumber }} / {{ maxPaginationNumber }}
-    <button :disabled="currentPaginationNumber === maxPaginationNumber" @click="nextPage">Next</button>
+    <button :disabled="isLastPage" @click="nextPage">Next</button>
   </div>
 </template>
 ```

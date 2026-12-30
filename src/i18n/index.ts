@@ -13,7 +13,7 @@ const en: DataTableLocale = {
 	selectRowLabel: 'Select row',
 }
 
-/** 內建語系包。en 與 en-US 是同一個物件；ja-JP、ko-KR 沒有經過母語者確認 */
+/** Built-in locales. `en` and `en-US` are the same object. `ja-JP` and `ko-KR` have not been checked by native speakers. */
 export const locales: Record<LocaleName, DataTableLocale> = {
 	en,
 	'en-US': en,

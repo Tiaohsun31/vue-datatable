@@ -70,7 +70,7 @@ export type DataTableEmits<T extends Item = Item> = {
 	updatePageItems: [items: T[]]
 	/** Client-side mode: like `updatePageItems`, for the rows of all pages after search / filter / sort. */
 	updateTotalItems: [items: T[]]
-	/** 容器水平溢出狀態改變時觸發（唯讀狀態，請用 @update:has-horizontal-overflow 監聽） */
+	/** Whether the table is wider than its container changed. There is no matching prop: listen with `@update:has-horizontal-overflow`. */
 	'update:hasHorizontalOverflow': [value: boolean]
 }
 

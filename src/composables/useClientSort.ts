@@ -121,6 +121,20 @@ export default function useClientSort(options: UseClientSortOptions) {
 		if (!isSame(sort.value.type, previousType)) emits('update:sortType', copy(sort.value.type))
 	})
 
+	// 執行中切換成 client 模式：改用綁定的排序
+	watch(
+		isServerSideMode,
+		(isServer) => {
+			if (isServer) return
+			const isByReplaced = isBound('sortBy') && !isSame(currentBy.value, sortBy.value)
+			if (isBound('sortType') || isByReplaced) currentType.value = copy(sortType.value)
+			if (isByReplaced) currentBy.value = copy(sortBy.value)
+			sentBy.clear()
+			sentType.clear()
+		},
+		{ flush: 'sync' },
+	)
+
 	const getNextSort = (column: string, type: SortType | null): Sort => {
 		const current = sort.value
 		// 清除單欄排序時方向不變

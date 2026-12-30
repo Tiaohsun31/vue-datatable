@@ -349,7 +349,7 @@ describe('DataTable slot rendering', () => {
 		for (const on of [true, false, true]) {
 			await w.setData({ on })
 			expect(cells()).toEqual(on ? ['box', 'open', 'a!', 'x?'] : ['', '', 'a', 'x'])
-			expect(heads()).toEqual(on ? ['', 'H', 'H', 'H'] : ['', '', 'Name', 'City'])
+			expect(heads()).toEqual(on ? ['', 'H', 'H', 'H'] : ['', 'Toggle row details', 'Name', 'City'])
 			expect(w.find('.vdt-tbody .vdt-checkbox').exists()).toBe(!on)
 			expect(w.find('.vdt-expand-btn').exists()).toBe(!on)
 		}

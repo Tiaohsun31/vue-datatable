@@ -52,7 +52,6 @@ const props = defineProps<{
 	isSelected?: boolean
 	/** 使用端傳給 DataTable 的 slot */
 	tableSlots: Slots
-	style?: string
 	isDisabled?: boolean
 	isExpandable?: boolean
 	expandLabel?: string
@@ -80,36 +79,14 @@ const cellClassName = computed(() => {
 	return props.bodyItemClassName
 })
 
-const columnStyle = computed(() => {
-	if (props.getColumnStyle) {
-		return props.getColumnStyle(props.column.header.value, 'td')
-	}
-	return undefined
-})
+/** 欄寬與固定位置 */
+const cellStyle = computed(() => props.getColumnStyle?.(props.column.header.value, 'td'))
 
 const fixedColumnClasses = computed(() => {
 	if (props.getFixedColumnClasses) {
 		return props.getFixedColumnClasses(props.column.header.value) || []
 	}
 	return []
-})
-
-const cellStyle = computed(() => {
-	// 基本樣式
-	let baseStyle = props.style || ''
-
-	// 欄寬與固定位置樣式
-	if (columnStyle.value) {
-		baseStyle += columnStyle.value
-	}
-
-	// 確保背景色與父元素一致
-	if (fixedColumnClasses.value.length > 0) {
-		// 只有在是固定列時才需要添加此樣式
-		baseStyle += ' background-color: inherit;'
-	}
-
-	return baseStyle
 })
 
 // 不用 computed：使用端的列不是響應式時，就地修改後要跟著重繪更新

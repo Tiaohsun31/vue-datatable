@@ -10,7 +10,7 @@
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
 > 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **公開 API 的變更已全部完成**，剩下與原套件的對照頁 [D23]（見 [plans/v4-api.md](plans/v4-api.md)）。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
+- **公開 API 的變更已全部完成**，剩下範例網站 [D23]（見 [plans/v4-api.md](plans/v4-api.md)）。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
 
 ## 候選　—　4.1 之後再評估
 
@@ -26,12 +26,8 @@
 ## 測試 / 品質
 
 - 主要缺口（分頁邊界、展開、`disabledRows`、固定欄、i18n；型別測試已於 3.3 建立，見 `tests/types/`）已排入階段二 A，見 [decisions/project-direction.md](decisions/project-direction.md)〈階段二 A 的範圍〉。
-- 無障礙自動檢查：在 e2e 加入 axe，擋下缺少名稱這類問題。工作量 S。
 
 ## 工具 / 文件
 
 ### 範例網站　—　隨 v4 進行
 - 已定案，見 [plans/v4-api.md](plans/v4-api.md) 的 [D23]。工作量 M。
-
-### SSR / Nuxt 相容性驗證　—　非破壞性
-- SSR 渲染已有單元測試（v4 的 S4、S9、S10），只剩 Nuxt 實測。工作量 S。

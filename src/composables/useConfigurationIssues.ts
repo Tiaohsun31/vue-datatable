@@ -14,6 +14,8 @@ export interface UseConfigurationIssuesOptions {
 	/** 套用全域預設值後的值 */
 	locale: Ref<string | null | undefined>
 	theme: Ref<string | null | undefined>
+	/** 有頁尾時會用的每頁筆數，包含全域預設值 */
+	defaultRowsPerPage: Ref<number>
 	isServerSideMode: Ref<boolean>
 	pageItems: Ref<Item[]>
 	rowsPerPage: Ref<number>
@@ -21,7 +23,7 @@ export interface UseConfigurationIssuesOptions {
 	totalItemsLength: Ref<number>
 }
 
-/** 內建的每頁筆數。不超過時本來就只有一頁，隱藏頁尾不影響換頁 */
+/** 內建的每頁筆數。不超過它或全域預設值時，本來就只有一頁，隱藏頁尾不影響換頁 */
 const SINGLE_PAGE_ROWS = 25
 
 /** subject：同一個 code 可能同時有多個問題（例如兩個已移除的 prop），警告時用來分辨 */
@@ -52,7 +54,7 @@ const quoteList = (values: string[]): string =>
  * 每次呼叫都重新檢查，不放進 computed：vnode、slots 與 locales 都不是響應式的。
  */
 export default function useConfigurationIssues(options: UseConfigurationIssuesOptions) {
-	const { props, slots, isBound, locale, theme, isServerSideMode, pageItems, rowsPerPage, totalItemsLength } = options
+	const { props, slots, isBound, locale, theme, defaultRowsPerPage, isServerSideMode, pageItems, rowsPerPage, totalItemsLength } = options
 	const instance = getCurrentInstance()!
 	const isPassed = (name: keyof DataTableProps) => isPropPassed(instance.vnode.props ?? {}, name)
 
@@ -153,7 +155,8 @@ export default function useConfigurationIssues(options: UseConfigurationIssuesOp
 		}
 		// 呼叫過 updateRowsPerPage 的已經有分頁。資料少時才隱藏頁尾（:hide-footer="rows.length <= 25"）是正常寫法
 		const showsAllRows = !isServerSideMode.value && props.hideFooter && rowsPerPage.value === Infinity
-		if (showsAllRows && totalItemsLength.value > SINGLE_PAGE_ROWS && isBound('currentPage') && !isPassed('rowsPerPage')) {
+		const hasSeveralPages = totalItemsLength.value > Math.max(SINGLE_PAGE_ROWS, defaultRowsPerPage.value)
+		if (showsAllRows && hasSeveralPages && isBound('currentPage') && !isPassed('rowsPerPage')) {
 			const message =
 				'"currentPage" is bound, but "hideFooter" shows every row on one page. To page with your own controls, pass "rowsPerPage" to this table.'
 			add('currentPage', message)

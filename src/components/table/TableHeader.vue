@@ -15,6 +15,7 @@
 				:table-slots="tableSlots"
 				:multiple-select-status="multipleSelectStatus"
 				:select-all-label="selectAllLabel"
+				:expand-column-label="expandColumnLabel"
 				:multi-sort="multiSort"
 				:is-multi-sorting="isMultiSorting"
 				:get-multi-sort-number="getMultiSortNumber"
@@ -51,6 +52,7 @@ defineProps({
 	hasSelectableRow: Boolean,
 	multipleSelectStatus: String as PropType<MultipleSelectStatus>,
 	selectAllLabel: String,
+	expandColumnLabel: String,
 	multiSort: Boolean,
 	isMultiSorting: {
 		type: Function as PropType<(headerText: string) => boolean>,

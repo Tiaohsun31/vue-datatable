@@ -20,6 +20,17 @@
 
 /* 使用端可能以 class 指定的樣式。放在 layer 才不會蓋過使用端的 Tailwind 4 utility（它們也在 layer 裡） */
 @layer base {
+	/* 儲存格 slot 裡的原生輸入框、下拉選單跟著表格的深淺；--vdt-color-scheme 由 theme.css 隨深淺模式設定 */
+	:where(.vdt-table-wrapper) {
+		color-scheme: var(--vdt-color-scheme);
+	}
+
+	/* 捲動時會蓋住其他欄，所以一定要有底色；預設跟著列，使用端可用 bodyItemClassName 改掉。
+	   限定在表格內：頁面上可能有同名的 class */
+	:where(.vdt-table-wrapper .fixed-column) {
+		background-color: inherit;
+	}
+
 	/* 展開列與頁尾有自己的底色，slot 內沒有指定顏色的文字要跟著表格，不能沿用頁面的顏色 */
 	:where(.vdt-expand-row, .vdt-footer) {
 		color: var(--color-vdt-content);
@@ -79,6 +90,11 @@
 .vdt-scroll-hint,
 .vdt-footer-section {
 	flex-shrink: 0;
+}
+
+/* 頁尾依表格的寬度切換版面，見下方的 @container */
+.vdt-footer-section {
+	container: vdt-footer / inline-size;
 }
 
 .vdt-scroll-hint {
@@ -231,6 +247,17 @@
 		justify-content: space-between;
 		padding: var(--vdt-space-3) var(--vdt-space-4);
 		width: 100%;
+	}
+}
+
+/* 螢幕夠寬、但表格放在側欄等窄的位置：完整頁尾放不下，也改用簡化頁尾 */
+@container vdt-footer (max-width: 559.98px) {
+	.vdt-footer-mobile {
+		display: block;
+	}
+
+	.vdt-footer-desktop {
+		display: none;
 	}
 }
 
@@ -528,7 +555,8 @@
 	opacity: 0.5;
 }
 
-.vdt-checkbox__native {
+.vdt-checkbox__native,
+.vdt-visually-hidden {
 	position: absolute;
 	width: 1px;
 	height: 1px;
@@ -586,6 +614,7 @@
 
 /* ===== 展開按鈕 / 展開列內層 ===== */
 .vdt-expand-btn {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	padding: 0;
@@ -593,6 +622,13 @@
 	background: transparent;
 	color: inherit;
 	cursor: pointer;
+}
+
+/* 可點的範圍加大到 24px；不改按鈕的尺寸，列高才不會變 */
+.vdt-expand-btn::before {
+	content: '';
+	position: absolute;
+	inset: -4px;
 }
 
 .vdt-expand-row__cell {
@@ -612,14 +648,6 @@
 
 .vdt-expand-row__inner {
 	overflow: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.vdt-expand-row__grid,
-	.vdt-expand-row__inner,
-	.vdt-expand-btn .vdt-icon {
-		transition: none;
-	}
 }
 
 .vdt-expand-row--bordered {
@@ -739,9 +767,9 @@
 	opacity: 0.5;
 }
 
-/* 滑過或以鍵盤移到表頭時變深（.group 標記在 .vdt-thead-th 上） */
-.group:hover .vdt-sort-icon--inactive,
-.group:focus-visible .vdt-sort-icon--inactive {
+/* 滑過或以鍵盤移到表頭時變深。不用 .group：頁面的外層也可能有這個 class */
+.vdt-thead-th:hover .vdt-sort-icon--inactive,
+.vdt-thead-th:focus-visible .vdt-sort-icon--inactive {
 	opacity: 1;
 }
 
@@ -761,12 +789,8 @@
 }
 
 /* ===== 固定列 ===== */
-.fixed-column {
-	background-color: inherit !important;
-}
-
 /* 最後一個左側固定列的陰影 */
-.fixed-left-shadow::after {
+:where(.vdt-table-wrapper) .fixed-left-shadow::after {
 	content: '';
 	position: absolute;
 	top: 0;
@@ -783,7 +807,7 @@
 }
 
 /* 右側固定列陰影效果 */
-.fixed-right-shadow::after {
+:where(.vdt-table-wrapper) .fixed-right-shadow::after {
 	content: '';
 	position: absolute;
 	top: 0;
@@ -839,4 +863,47 @@
 
 .vdt-table-container::-webkit-scrollbar-corner {
 	background: var(--color-vdt-surface);
+}
+
+/* ===== 減少動態效果 =====
+   放在最後，才能覆寫前面各處的動畫設定。載入圖示保留：停住會看不出正在載入 */
+@media (prefers-reduced-motion: reduce) {
+	.vdt-table-container {
+		scroll-behavior: auto;
+	}
+
+	.vdt-expand-row__grid,
+	.vdt-expand-row__inner,
+	.vdt-expand-btn .vdt-icon,
+	.vdt-rows-select__caret svg,
+	.vdt-fade-enter-active,
+	.vdt-fade-leave-active {
+		transition: none;
+	}
+}
+
+/* ===== 高對比模式（Windows） =====
+   瀏覽器會換掉底色並移除陰影，只靠這兩者表達的狀態要改用系統色 */
+@media (forced-colors: active) {
+	.vdt-checkbox__box--checked,
+	.vdt-pagination-item--active {
+		forced-color-adjust: none;
+		color: HighlightText;
+		background-color: Highlight;
+		border-color: Highlight;
+	}
+
+	.vdt-checkbox__icon {
+		color: HighlightText;
+	}
+
+	.vdt-checkbox__native:focus + .vdt-checkbox__box,
+	.vdt-rows-select:focus {
+		outline: 2px solid Highlight;
+		outline-offset: 2px;
+	}
+
+	.vdt-rows-menu {
+		border: 1px solid;
+	}
 }

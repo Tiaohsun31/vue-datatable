@@ -86,6 +86,18 @@ export default function useRows(options: UseRowsOptions) {
 		{ flush: 'sync' },
 	)
 
+	// 執行中切換成 client 模式：改用綁定的筆數。沒有綁定時沿用畫面上的
+	watch(
+		isServerSideMode,
+		(isServer) => {
+			if (isServer || !isBound('rowsPerPage')) return
+			sentValue.clear()
+			currentValue.value = rowsPerPage.value
+			isPagedWithoutFooter.value = hasOwnRowsPerPage.value
+		},
+		{ flush: 'sync' },
+	)
+
 	const updateRowsPerPage = (option: number) => {
 		if (isServerSideMode.value) {
 			currentValue.value = option

@@ -205,9 +205,13 @@ Types that accept more values, which can break code that lists or narrows them:
 
 | Change in 4.0 | Keep the old behavior | On 3.3 |
 | --- | --- | --- |
+| The header of the expand column contains hidden text for screen readers, e.g. `Toggle row details`. Tests that compare the text of every header cell need it | `:locale-overrides="{ expandRowLabel: '…' }"` changes the text, also on the button | — |
 | **Tables without `mode` are light**; they used to follow the OS. `.dark` and `[data-tia-mode]` on the page still switch them | `mode="auto"`, or `app.use(DataTable, { defaults: { mode: 'auto' } })` | No |
 | A table inside a slot of another table, without its own `mode`, follows the outer table before the app-wide default | Set `mode` on the inner table | Yes (`'light'`, `'dark'`) |
 | Sortable columns always show a faint sort icon; it used to appear on hover | `.vdt-sort-icon--inactive { opacity: 0 }` | — |
+| A table narrower than 560px uses the simple footer (previous / next, no rows-per-page selector) on any screen; it used to be cut off. `#pagination`, `#rows-per-page` and `#footer-desktop` are not shown there | `#footer-content` replaces both layouts | — |
+| Native inputs, selects and buttons inside the cells of a dark table are dark | `.vdt-table-wrapper { color-scheme: light }` | — |
+| Background classes from `bodyItemClassName` now also work on fixed columns; they had no effect | Return no class for those columns | — |
 | The expand animation takes 0.25 s instead of 0.2 s | `:root { --vdt-expand-duration: 0.2s }` | — |
 
 `mode="light"` can now be deleted, unless the page adds `.dark` or `[data-tia-mode="dark"]`, the table is inside a dark table, or the
@@ -257,6 +261,7 @@ app-wide default is `'auto'` or `'dark'`.
 
 | Change in 4.0 | Keep the old behavior | On 3.3 |
 | --- | --- | --- |
+| With `clickEventType="double"`, a double click fires `clickRow` only if a click there would: not on the checkbox or expand button, nor on an element with `@click.stop`. It used to fire on all of them. `@dblclick.stop` on such elements can be deleted | Handle `@dblclick` on the element yourself | — |
 | `updatePageItems` and `updateTotalItems` fire only when the rows or their order change, not after selecting a row or passing a new array with the same rows. Editing a reactive row still fires them | For rows in a `shallowRef`, replace the edited row with a new object | Yes |
 | `updateTotalItems` fires only in client-side mode | `updatePageItems` | Yes |
 | The rows passed to `updatePageItems` are your own objects. Writing a new value to them on every event never ends | Do not edit rows in these two events | Yes |

@@ -1,8 +1,19 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
+
+// 給 CDN 的 UMD：內容與 index.umd.cjs 相同。jsDelivr 把 .cjs 當成 application/node，瀏覽器會拒絕執行；
+// "type": "module" 之下 require 又只能用 .cjs，所以兩個檔案都要有。
+const emitBrowserUmd = (): Plugin => ({
+    name: 'emit-browser-umd',
+    apply: 'build',
+    generateBundle(_, bundle) {
+        const umd = bundle['index.umd.cjs']
+        if (umd?.type === 'chunk') this.emitFile({ type: 'asset', fileName: 'index.umd.js', source: umd.code })
+    },
+})
 
 // 型別宣告由 build:types（vue-tsc -p tsconfig.build.json）產生，不在 vite build 內處理。
 // https://vite.dev/config/
@@ -11,6 +22,7 @@ export default defineConfig({
         vue(),
         vueDevTools(),
         tailwindcss(),
+        emitBrowserUmd(),
     ],
     build: {
         cssCodeSplit: false,

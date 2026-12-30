@@ -85,8 +85,10 @@
 	--color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
 	--color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
 	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
-	/* 內部使用，不是給使用端覆寫的 token。深淺模式的權重：深色時要混入多少較亮的顏色（捲軸），見 components.css */
+	/* 以下兩個是內部使用，不是給使用端覆寫的 token。
+	   深淺模式的權重：深色時要混入多少較亮的顏色（捲軸、-strong）；color-scheme 的值，見 components.css */
 	--vdt-dark-weight: 0%;
+	--vdt-color-scheme: light;
 
 	/* 狀態色 */
 	--color-vdt-error: oklch(63.7% 0.237 25.331);
@@ -98,7 +100,12 @@
    兩種情況下，下列 color-mix 都在 wrapper 重新代換 → per-instance theme 與家族換色皆生效。 */
 .vdt-table-wrapper {
 	--color-vdt-primary-hover: color-mix(in oklch, var(--color-vdt-primary), black 12%);
-	--color-vdt-primary-strong: color-mix(in oklch, var(--color-vdt-primary), black 26%);
+	/* 用在 -subtle 底色上的文字：淺色時調暗、深色時調亮 */
+	--color-vdt-primary-strong: color-mix(
+		in oklch,
+		color-mix(in oklch, var(--color-vdt-primary), white 56%) var(--vdt-dark-weight),
+		color-mix(in oklch, var(--color-vdt-primary), black 26%)
+	);
 	--color-vdt-primary-subtle: color-mix(in oklch, var(--color-vdt-primary), var(--color-vdt-surface) 88%);
 	--color-vdt-primary-border: color-mix(in oklch, var(--color-vdt-primary), var(--color-vdt-surface) 55%);
 	--color-vdt-primary-ring: color-mix(in oklch, var(--color-vdt-primary), transparent 50%);
@@ -120,6 +127,7 @@
 	--color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
 	--color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
 	--vdt-dark-weight: 100%;
+	--vdt-color-scheme: dark;
 }
 
 /* 明確指定 data-vdt-mode="light"：強制淺色（可覆蓋頁面全域 .dark） */
@@ -137,6 +145,7 @@
 	--color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
 	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
 	--vdt-dark-weight: 0%;
+	--vdt-color-scheme: light;
 }
 
 /* mode="auto"：跟隨系統偏好（沒有指定 mode 時是淺色）。外層明確指定 light 時跟著外層；
@@ -155,6 +164,7 @@
 		--color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
 		--color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
 		--vdt-dark-weight: 100%;
+		--vdt-color-scheme: dark;
 	}
 }
 

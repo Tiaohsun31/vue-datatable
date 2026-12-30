@@ -31,7 +31,9 @@
 		<div v-else class="vdt-thead-th__content">
 			<!-- Header Slots -->
 			<SlotOutlet :slots="tableSlots" :candidates="slotCandidates">
-				<span>{{ header.text }}</span>
+				<!-- 展開鈕欄的表頭畫面上留白，名稱只給螢幕報讀器 -->
+				<span v-if="column.kind === 'expand'" class="vdt-visually-hidden">{{ expandColumnLabel }}</span>
+				<span v-else>{{ header.text }}</span>
 			</SlotOutlet>
 
 			<!-- Sort Icon -->
@@ -79,6 +81,7 @@ const props = defineProps({
 		default: 'noneSelected',
 	},
 	selectAllLabel: String,
+	expandColumnLabel: String,
 	multiSort: Boolean,
 	isMultiSorting: {
 		type: Function as PropType<(headerText: string) => boolean>,

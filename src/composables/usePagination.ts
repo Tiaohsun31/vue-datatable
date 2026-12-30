@@ -71,6 +71,20 @@ export default function usePagination(options: UsePaginationOptions) {
 		{ flush: 'sync' },
 	)
 
+	// 執行中切換模式：改用該模式的頁碼。沒有綁定時沿用畫面上的
+	watch(
+		isServerSideMode,
+		(isServer) => {
+			if (isServer) {
+				page.value = serverOptions.value!.page
+			} else if (isBound('currentPage')) {
+				sentPage.clear()
+				page.value = Number(currentPage.value)
+			}
+		},
+		{ flush: 'sync' },
+	)
+
 	/** client 模式換頁；綁定時只送出事件，等使用端更新。回傳是否有改變 */
 	const requestPage = (value: number): boolean => {
 		// 不檢查上限：使用端可能剛換過 items、還沒更新到這裡，由下面的 correctPage 處理
@@ -109,13 +123,16 @@ export default function usePagination(options: UsePaginationOptions) {
 	}
 
 	// 放在同一個 watch：搜尋結果變少時，回到第 1 頁與修正頁碼只送出一次事件
-	watch([page, maxPaginationNumber, resetKey, currentPage], ([, , key, pageProp], [, , oldKey, oldPageProp]) => {
-		if (isServerSideMode.value) return
-		// 同一次更新也給了頁碼時（例如依網址還原），以使用端的為準
-		const isPageGiven = pageProp !== oldPageProp && isBound('currentPage')
-		if (key !== oldKey && !isPageGiven) requestPage(1)
-		else correctPage()
-	})
+	watch(
+		[page, maxPaginationNumber, resetKey, currentPage, isServerSideMode],
+		([, , key, pageProp, isServer], [, , oldKey, oldPageProp, wasServer]) => {
+			if (isServer) return
+			// 同一次更新也給了頁碼時（例如依網址還原），以使用端的為準。剛切換成 client 模式也是，頁碼可能在切換前就給了
+			const isPageGiven = (pageProp !== oldPageProp || wasServer) && isBound('currentPage')
+			if (key !== oldKey && !isPageGiven) requestPage(1)
+			else correctPage()
+		},
+	)
 
 	const nextPage = () => {
 		if (totalItemsLength.value === 0) return

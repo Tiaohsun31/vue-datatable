@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import BaseCheckbox from './SingleSelectCheckBox.vue'
+import BaseCheckbox from './BaseCheckbox.vue'
 
 const props = defineProps({
 	status: {

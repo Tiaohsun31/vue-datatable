@@ -45,7 +45,7 @@ const headers: Header[] = [
   { text: '姓名', value: 'name', sortable: true },
   { text: 'Email', value: 'email' },
   { text: '年齡', value: 'age', sortable: true },
-  { text: '', value: 'actions', width: 100 },
+  { text: '操作', value: 'actions', width: 100 },
 ]
 const users = ref<User[]>([
   { id: 1, name: 'Alice', email: 'alice@example.com', age: 31 },

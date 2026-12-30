@@ -73,6 +73,24 @@ const users: User[] = [/* … */]
 The row type is inferred from `items`: slot props and event payloads are typed as `User`, so
 `vue-tsc` catches typos such as `row.nmae`.
 
+### Without a bundler
+
+Since 4.0 the package can be loaded from jsDelivr or unpkg. The component is `VueDataTable.default`; the other exports are
+`VueDataTable.createFilter` and `VueDataTable.locales`. Pin the exact versions in production.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tiaohsun/vue-datatable@4/dist/vue-datatable.css" />
+<div id="app"><data-table :headers="headers" :items="items" item-key="id"></data-table></div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tiaohsun/vue-datatable@4"></script>
+<script>
+  Vue.createApp({
+    setup: () => ({ headers: [{ text: 'Name', value: 'name' }], items: [{ id: 1, name: 'Alice' }] }),
+  }).use(VueDataTable.default).mount('#app')
+</script>
+```
+
 ## App-wide defaults
 
 Since 3.3. Set the look and language once instead of repeating the props on every table:
@@ -113,7 +131,7 @@ const headers: Header[] = [
   { text: 'Name', value: 'name', sortable: true },
   { text: 'City', value: 'address.city' },            // dot path into nested data
   { text: 'Status', value: 'status' },
-  { text: '', value: 'actions', width: 120 },        // column with no data field, filled by a slot
+  { text: 'Actions', value: 'actions', width: 120 },        // column with no data field, filled by a slot
 ]
 </script>
 
@@ -338,7 +356,7 @@ Also in server-side mode:
       { text: 'Name', value: 'name', fixed: 'left', width: 160 },
       { text: 'Email', value: 'email', width: 240 },
       /* … many columns … */
-      { text: '', value: 'actions', fixed: 'right', width: 120 },
+      { text: 'Actions', value: 'actions', fixed: 'right', width: 120 },
     ]"
     :items="users" item-key="id"
     scroll-region-label="Users" show-scroll-hint
@@ -463,7 +481,7 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 | `currentPage` | `number` | `1` | 1-based. `v-model:current-page`, see [below](#controlling-page-and-sort). When the page does not exist (fewer rows), the table goes to the last page; below 1, `NaN` or a fraction means page 1. It keeps the page while `items` is empty. |
 | `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `null`, `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. |
-| `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). Mobile (< 640px) always shows prev / next with "page / total". |
+| `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). The simple footer (viewport < 640px, or table < 560px since 4.0) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | Client-side: shows every row (since 4.0), unless you page yourself: see [Hide the footer](#hide-the-footer). Server-side: `serverOptions` still decides. |
 | `hideRowsPerPage` | `boolean` | `false` | |
 | `hidePaginationInfo` | `boolean` | `false` | Hides "1–25 of 100". |
@@ -707,7 +725,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 
 | Event | Payload | When |
 | --- | --- | --- |
-| `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks on the checkbox or expand button, nor for single clicks inside [an element with the class `checkbox` or `expand-button`](#pitfalls). `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
+| `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks that do not reach the row: on the checkbox or expand button, on an element with `@click.stop`, or inside [an element with the class `checkbox` or `expand-button`](#pitfalls). Since 4.0 the same applies to double clicks. `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
 | `contextmenuRow` | same as `clickRow` | Right click. |
 | `selectRow` / `deselectRow` | `(row: T)` | One row selected / deselected, by its checkbox or `clickRowToSelect`. Not fired by the header checkbox. |
 | `update:currentPage` | `(page: number)` | Page changed (or, when bound, requested) or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
@@ -748,7 +766,7 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | `header-{value}` | `{ header, index, sortable, sortType }` | One header label (sort icon still shown). `sortType` (since 4.0): `'asc'`, `'desc'` or `'none'`, also `'none'` when not sortable. |
 | `header` | `{ header, index, sortable, sortType }` | Every header label, including the row-number and expand columns. |
 | `expand` | **row** | Expand area content, created when the row is first expanded. Using it enables expansion. |
-| `expand-button` | `{ item, expanded, toggle }` | The expand button. `@click="toggle"` or `@click="toggle()"`: one click toggles once and does not fire `clickRow` (a double-click still does with `clickEventType: 'double'`). Not rendered for rows that cannot be expanded. |
+| `expand-button` | `{ item, expanded, toggle }` | The expand button. `@click="toggle"` or `@click="toggle()"`: one click toggles once and does not fire `clickRow`. Not rendered for rows that cannot be expanded. |
 | `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. |
 | `body-prepend` / `body-append` | `{ items, pagination, headers }` | Extra `<tr>`s before / after the rows (e.g. a totals row). `pagination` = `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }`. |
 | `body` | `{ items }` | The whole `<tbody>` (render your own `<tbody>`). |
@@ -872,7 +890,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
   `.vdt-loading-overlay`, `.vdt-footer`, `.vdt-pagination-*`, `.vdt-rows-*`, `.vdt-checkbox`.
 - Colors: set one `--color-vdt-primary` on `:root` (hover / subtle / ring states derive from it). Load
   your CSS after the package's `style.css`, or its `:root` default wins. The `theme` prop overrides it. Neutral
-  colors: `--color-vdt-surface`, `--color-vdt-content`, `--color-vdt-outline`, …
+  colors have a light and a dark value: `--color-vdt-light-surface` / `--color-vdt-dark-surface`, and the same for `content`,
+  `outline`, … Do not set `--color-vdt-surface` itself on `:root`: it does not work in every mode.
   Sizes: `--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, … Expand animation: `--vdt-expand-duration`.
   See [theme](./theme.md).
 - The `@tiaohsun/vue-*` family shares `--tia-*` tokens (`--tia-theme-primary`, `[data-tia-mode]`).
@@ -898,8 +917,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
    The generic `item` slot is the one with `{ column, item }`.
 8. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
    `click-row-to-select` or `click-row-to-expand`. Clicks inside your own element with the class `checkbox` or `expand-button`
-   are ignored by all three (a double click still fires `clickRow` with `click-event-type="double"`): rename the class if you
-   want them.
+   are ignored by all three: rename the class if you want them. With `click-event-type="double"` the same `@click.stop` is
+   enough (since 4.0), no `@dblclick.stop` needed.
 9. **Compare rows by id, not with `===` or `includes`.** Rows are your own objects, but a reload creates new ones and
    `clickRow` gives a copy.
 10. **Unknown props and events are not reported in templates** by `vue-tsc` unless your app turns on `strictTemplates`.

@@ -84,7 +84,7 @@
 
 1. **「agent 不選用」沒有重現**，連 3.1.0 也是 8/8 選用。最初觀察到的現象較可能來自專案內既有的手寫 `<table>` 可以模仿，或任務太簡單（**推測，未驗證**）。對策是使用端 `AGENTS.md` 的指引（README 有範本），不是改 API。
 2. **文件有效**：client 任務在 3.2 不需要讀壓縮碼，輸出 token 比 3.1 對照組少；server 模式補文件後也有相同效果。
-3. **API 沒有被用錯**，但有具體摩擦點（前三項已在 [v4-api.md](../plans/v4-api.md) 定案，中文排序由 [ROADMAP](../ROADMAP.md) 的 `Header.sort` 處理）：深色模式預設跟隨系統（8/8 都手動加 `mode="light"`）、server 模式排序不回第 1 頁、`ServerOptions` 型別與事件 payload 不一致、中文排序依字元碼。
+3. **API 沒有被用錯**，但有具體摩擦點（前三項已在 [v4-api.md](../plans/v4-api.md) 定案，中文排序由同一份計畫的 [D26] `Header.sort` 處理）：深色模式預設跟隨系統（8/8 都手動加 `mode="light"`）、server 模式排序不回第 1 頁、`ServerOptions` 型別與事件 payload 不一致、中文排序依字元碼。
 
 ### 限制
 

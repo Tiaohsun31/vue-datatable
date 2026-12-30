@@ -75,11 +75,20 @@ export default function useClickRow(options: UseClickRowOptions) {
 		toggleSelectItem(item)
 	}
 
+	// 雙擊與單擊一致：點擊沒有傳到列（內建 checkbox、展開鈕、使用端的 @click.stop），接著的 dblclick 也不算點列。
+	// 記錄「被擋下的點擊」而不是「傳到列的點擊」：使用端的測試常只觸發 dblclick，前面沒有 click
+	// 記 <tr> 而不是列的物件：使用端可能在點擊時換成新的物件
+	let stoppedClickRow: EventTarget | null = null
+	const handleRowClickCapture = (event: MouseEvent) => {
+		stoppedClickRow = event.currentTarget
+	}
+
 	const handleRowClick = (event: MouseEvent, item: Item, index: number) => {
 		// 內建 checkbox 與展開鈕已自行阻止冒泡；這裡保留給以這兩個 class 標記自訂元素的使用端
 		if ((event.target as HTMLElement).closest('.checkbox, .expand-button')) {
 			return
 		}
+		stoppedClickRow = null
 
 		// 處理點擊展開
 		if (clickRowToExpand.value) {
@@ -99,7 +108,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 	}
 
 	const handleRowDoubleClick = (event: MouseEvent, item: Item, index: number) => {
-		if (clickEventType.value === 'double') {
+		if (clickEventType.value === 'double' && stoppedClickRow !== event.currentTarget) {
 			const clickRowArgument = prepareRowEventData(item, index)
 			emits('clickRow', clickRowArgument, event)
 		}
@@ -111,6 +120,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 	}
 
 	return {
+		handleRowClickCapture,
 		handleRowClick,
 		handleRowDoubleClick,
 		handleRowContextMenu,

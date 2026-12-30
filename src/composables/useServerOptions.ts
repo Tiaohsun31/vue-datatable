@@ -10,6 +10,9 @@ export interface UseServerOptionsOptions {
 	emits: DataTableEmitFn
 }
 
+/** 直接取自網址時可能是字串，與數字比較或相加會出錯。沒給的維持原樣 */
+const toNumber = (value: number): number => (value == null ? value : Number(value))
+
 export default function useServerOptions(options: UseServerOptionsOptions) {
 	const { serverOptions, multiSort, emits } = options
 	const serverOptionsComputed = computed({
@@ -17,7 +20,7 @@ export default function useServerOptions(options: UseServerOptionsOptions) {
 			if (serverOptions.value) {
 				const { page, rowsPerPage, sortBy, sortType } = serverOptions.value
 				// 沒有排序時一律送出 undefined：型別不允許 null，但未使用 TypeScript 的使用端可能傳入
-				return { page, rowsPerPage, sortBy: sortBy ?? undefined, sortType: sortType ?? undefined }
+				return { page: toNumber(page), rowsPerPage: toNumber(rowsPerPage), sortBy: sortBy ?? undefined, sortType: sortType ?? undefined }
 			}
 			return null
 		},

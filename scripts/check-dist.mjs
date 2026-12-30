@@ -9,6 +9,7 @@ const sources = readdirSync('src', { recursive: true })
 const expected = [
 	'dist/index.js',
 	'dist/index.umd.cjs',
+	'dist/index.umd.js',
 	'dist/vue-datatable.css',
 	'dist/vue-datatable.css.d.ts',
 	// build:types 為每個原始檔輸出一個宣告檔：a.ts → a.d.ts、A.vue → A.vue.d.ts

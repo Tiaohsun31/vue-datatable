@@ -56,7 +56,7 @@ nothing. `vue-tsc` reports them in templates only when your app turns on `strict
 | `import 'vue3-easy-data-table/dist/style.css'` | `import '@tiaohsun/vue-datatable/style.css'` |
 | `app.component('EasyDataTable', Vue3EasyDataTable)` | `app.use(DataTable)` registers `<DataTable>`. To keep your templates: `app.component('EasyDataTable', DataTable)` |
 | `declare module 'vue3-easy-data-table'`, which you may have added because its types have no default export | Delete it. The component is typed, and the row type is inferred from `items` |
-| Without a bundler: global `window['vue3-easy-data-table']` | `dist/index.js` as a module with an import map for `vue`, or `dist/index.umd.cjs` with the global `VueDataTable.default`. jsDelivr serves the `.cjs` file with a type that browsers refuse; unpkg works |
+| Without a bundler: global `window['vue3-easy-data-table']` | `dist/index.js` as a module with an import map for `vue`, or `dist/index.umd.js` (since 4.0) with the global `VueDataTable.default` |
 
 Also set [`item-key`](./reference.md#data) on every table, e.g. `item-key="id"`. It has no counterpart in the original, which
 compared rows by content.
@@ -155,8 +155,8 @@ In `<style scoped>`, wrap `.vdt-*` selectors in `:deep()`: `.my-table :deep(.vdt
 - A cleared sort is `update:sortBy` with `''` (with `multiSort`, `[]`); it was `sortType: null`.
 - `updatePageItems` and `updateTotalItems` no longer fire when a row is selected or a new array holds the same rows, and `updateTotalItems` fires only in client-side mode.
 - `contextmenuRow` has `isSelected` and `indexInCurrentPage` like `clickRow`; it had `checkbox` and `index`.
-- A click on your own element with the class `checkbox` or `expand-button` does not fire `clickRow` (a double click with
-  `clickEventType="double"` does), nor expand the row with `clickRowToExpand`: rename the class.
+- A click on your own element with the class `checkbox` or `expand-button` does not fire `clickRow`, nor
+  expand the row with `clickRowToExpand`: rename the class.
 
 ## Slots
 
@@ -168,7 +168,7 @@ In `<style scoped>`, wrap `.vdt-*` selectors in `:deep()`: `.my-table :deep(.vdt
 | `#body="rows"` with `rows[0]` | `#body="{ items }"` with `items[0]` |
 | `#item-checkbox` | [`#selection-checkbox="{ isSelected, toggleSelectItem }"`](./slot.md#selection-checkbox) |
 | `#item-expand` | [`#expand-button="{ expanded, toggle }"`](./slot.md#expand-button) |
-| `#pagination` | The same props, and more. **It replaces only the desktop pagination**: below 640px use `#footer-mobile`, or `#footer-content` for both |
+| `#pagination` | The same props, and more. **It replaces only the desktop pagination**: for the simple footer (viewport below 640px, or table below 560px) use `#footer-mobile`, or `#footer-content` for both |
 
 `item`, `item-{value}`, `expand`, `body-prepend`, `body-append`, `customize-headers`, `loading` and `empty-message` work as before,
 also with a lowercase name for a mixed-case `value`, except for the `sortType` above, [slots that render nothing](#check-these-first) and
@@ -293,7 +293,7 @@ Only what [Check these first](#check-these-first) does not cover.
 ### Paging
 
 - A `currentPage` that does not exist shows the last page; it used to show an empty table.
-- Below 640px the footer shows only previous / next and the page number, without the rows-per-page selector.
+- When the viewport is below 640px, or the table itself below 560px, the footer shows only previous / next and the page number, without the rows-per-page selector.
 
 ### Selection
 

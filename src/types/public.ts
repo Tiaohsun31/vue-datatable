@@ -29,7 +29,7 @@ export interface DataTableLocale {
 	previousPageLabel?: string
 	/** Accessible name of the next-page button. */
 	nextPageLabel?: string
-	/** Accessible name of the expand button (its state is announced separately through `aria-expanded`). */
+	/** Accessible name of the expand button (its state is announced separately through `aria-expanded`), and since 4.0 of the header of its column. */
 	expandRowLabel?: string
 	/** Accessible name of the select-all checkbox in the header. */
 	selectAllLabel?: string
@@ -39,7 +39,7 @@ export interface DataTableLocale {
 
 /** Column definition. `T` is the row type received by `sort`, e.g. `const headers: Header<User>[] = […]`. */
 export interface Header<T extends Item = Item> {
-	/** Text shown in the header cell. */
+	/** Text shown in the header cell. Screen readers also use it to name the column, so avoid `''`, e.g. `'Actions'` for a column of buttons. */
 	text: string
 	/** Field of the item rendered in this column. Supports dot paths for nested values (`'address.city'`). Also names the cell slot `item-{value}` and the header slot `header-{value}`. */
 	value: string
@@ -320,7 +320,7 @@ export interface DataTableProps<T extends Item = Item> {
 	disabledRows?: (item: T) => boolean
 
 	// ── Row click / expansion ───────────────────────────────
-	/** Whether `clickRow` fires on single or double click. @default 'single' */
+	/** Whether `clickRow` fires on single or double click. A double click counts under the same conditions as a click (since 4.0). @default 'single' */
 	clickEventType?: ClickEventType
 	/** Clicking a row toggles its expand row (needs the `expand` slot). @default false */
 	clickRowToExpand?: boolean
