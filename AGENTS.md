@@ -46,7 +46,7 @@ src/
                     PaginationInfo / RowsPerPageSelector
     buttons/        ButtonsPagination、PaginationArrows
     selections/     BaseCheckbox、SingleSelectCheckBox、MultipleSelectCheckBox
-    loadings/       Loading、LoadingLine
+    loadings/       Loading
     icons/          自繪 SVG 元件 + index.ts
   composables/      useHeaders / useTotalItems / usePageItems / usePagination / useRows / useServerOptions /
                     useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults /
@@ -75,7 +75,7 @@ docs/               分類與索引見 docs/README.md
 - default export `DataTable`（附 `DataTable.install`）、具名 `install`（`app.component('DataTable', …)`，並接受 `{ defaults }` 全域預設值）。
 - `DataTable` 是**泛型元件**（3.2.0，`generic="T extends Item = Item"`），列型別由 `items` 推導。預設匯出的型別 = 泛型簽章 ∩ `ComponentOptions` ∩ `abstract new () => …`：後兩者是相容層，讓 `app.component(...)` 與 `InstanceType<typeof DataTable>` 照舊可用。**不要改成一般 `new` 建構子或 `DefineComponent`**：vue-tsc 會改走建構子路徑，模板裡的 `T` 推導就消失（理由見 `src/index.ts` 註解）。
 - 具名匯出：`createFilter`、`locales`。
-- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`Footer*SlotProps`、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、`TextDirection`、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`、`UpdateSortArgument`、`ServerOptionsComputed`。
+- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`FooterSlotProps<T>`（6 個頁尾 slot 共用）、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`、`ServerOptionsComputed`。
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
 - `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更。
 
@@ -97,7 +97,7 @@ docs/               分類與索引見 docs/README.md
 
 ### 全域預設值（`composables/useDefaults.ts`，3.3.0）
 
-- `app.use(DataTable, { defaults })`，優先序：元件的 prop ＞ 全域 ＞ 內建。設計見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D1]。
+- `app.use(DataTable, { defaults })`，優先序：元件的 prop ＞ 全域 ＞ 內建；只有 `mode` 在全域之前先看外層表格。設計見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D1]、[D9]。
 - 可設定的 prop 是**明確清單**（`DataTableDefaults`），新增 prop 不自動開放；資料、選取、server 相關的不開放。
 - 清單內的 prop：內建預設值寫在 `useDefaults`；`DataTable.vue` 的 `withDefaults` 必須是 `undefined`（布林不寫會變成 `false`，全域設定就失效）；一律讀 `settings.<prop>.value`，**不要讀 `props`**。
 
@@ -107,7 +107,7 @@ docs/               分類與索引見 docs/README.md
 - `theme` prop：內建色名查 `utils/tailwind4-color.ts` 的 `tailwindBaseColors`（色名的單一事實來源，`TailwindColor` 由其鍵衍生），其餘任何 CSS 顏色原樣採用、不吸附色階。只有指定 `theme` 時才以 inline style 寫 `--color-vdt-primary`。
 - **衍生色必須宣告在 `.vdt-table-wrapper`，不能放 `:root`**：`var()` 在 `:root` 就代換完成，子層只繼承結果，per-instance 的 inline 主色驅動不了衍生色（3.0.2 修過的 bug）。
 - 三層 token：`--tia-*`（`@tiaohsun/vue-*` 家族共用基元，姊妹套件如 vue-datepicker 共用）→ `--vdt-*` / `--color-vdt-*`（本元件，引用 `--tia-*` 並帶字面 fallback，單獨安裝也能運作）。新增尺寸／顏色時沿用這個模式，**不要寫死顏色**。
-- 深淺模式：`mode` prop 寫 `data-vdt-mode`；也認頁面全域 `.dark` 與家族屬性 `[data-tia-mode]`；未指定時跟隨 `prefers-color-scheme`（純 CSS，不用 JS）。**新增中性語義色時，`light`/`dark` 原始值、預設套用、`.dark`/`[data-vdt-mode="dark"]`、`[data-vdt-mode="light"]`、`@media (prefers-color-scheme: dark)` 五處都要補。**
+- 深淺模式：`mode` prop 寫 `data-vdt-mode`；也認頁面全域 `.dark` 與家族屬性 `[data-tia-mode]`；未指定時是淺色，`'auto'` 才跟隨 `prefers-color-scheme`（純 CSS，不用 JS）。slot 裡的表格沒有指定時沿用外層表格的 `mode`（以 provide 傳遞，`Teleport` 出去的也適用）。**新增中性語義色時，`light`/`dark` 原始值、預設套用、`.dark`/`[data-vdt-mode="dark"]`、`[data-vdt-mode="light"]`、`@media (prefers-color-scheme: dark)` 五處都要補。** `--vdt-dark-weight`（捲軸用，淺色 0%、深色 100%）也在這幾處設定；需要「深色時不同」的樣式沿用它，不要另外列出深色的選擇器，否則巢狀表格與外層深淺不同時會套錯。
 - `resolvePrimaryColor` 的 dev 警告有 `import.meta.env.DEV` 與 `CSS.supports` 守衛，保持 SSR 安全。
 
 ### 列識別（`utils/itemKey.ts`）
@@ -133,7 +133,7 @@ docs/               分類與索引見 docs/README.md
 
 ### i18n（`i18n/index.ts`）
 
-- 內建 `en`（預設）/ `en-US` / `zh-TW` / `zh-CN` / `ja-JP` / `ko-KR`；`en-US` 與 `en` 是同一個物件。解析優先序：個別 message prop（`emptyMessage` 等，向後相容）＞ `localeOverrides` ＞ 全域預設值的 `localeOverrides` ＞ 內建語系包 ＞ `en`。
+- 內建 `en`（預設）/ `en-US` / `zh-TW` / `zh-CN` / `ja-JP` / `ko-KR`；`en-US` 與 `en` 是同一個物件。解析優先序：`localeOverrides` ＞ 全域預設值的 `localeOverrides` ＞ 內建語系包 ＞ `en`。
 - **新增 UI 文字時：`DataTableLocale` 加 key，每個內建語系都要補**；為了不破壞「自建完整語系物件」的使用者，新 key 設為**選填**；`useDefaults` 的 `localeMessages` 會補齊缺少的 key，使用處直接讀 `messages` 即可。文件 `docs/api/i18n.md` 的表格一併更新。
 
 ### Slots 與事件
