@@ -90,6 +90,12 @@ describe('DataTable row expansion', () => {
 		expect(isSecondary('.vdt-expand-row')).toEqual(isSecondary('.vdt-tbody-tr'))
 	})
 
+	// [D10]：3.x 會讀這個欄位，在列還沒展開時就顯示載入條
+	it('treats `expandLoading` as ordinary data of the host', () => {
+		const html = (extra: object) => mountTable({ items: [{ id: 1, name: 'a', ...extra }] }).html()
+		expect(html({ expandLoading: true })).toBe(html({}))
+	})
+
 	it('server-side mode collapses all rows after a reload', async () => {
 		const w = mountTable({ serverOptions: { page: 1, rowsPerPage: 2 }, serverItemsLength: 5, items: items.slice(0, 2) })
 		await w.findAll('.vdt-expand-btn')[0].trigger('click')

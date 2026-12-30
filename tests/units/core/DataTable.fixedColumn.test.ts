@@ -69,6 +69,30 @@ describe('Header.fixed', () => {
 	})
 })
 
+// [D8]、[D12]：寬度固定宣告為 36px，內容或使用端的 class 較寬時由瀏覽器撐開（見 columns.spec.ts）
+describe('checkbox, row-number and expand columns', () => {
+	const slots = { expand: () => h('i') }
+	const props = { itemsSelected: [], showIndex: true }
+
+	it('are pinned together, in order, when any header is fixed', () => {
+		const styles = mountTable([column('a'), column('b', { fixed: 'right' })], props, slots)
+			.findAll('.vdt-thead-th')
+			.map((th) => /left: \d+px/.exec(th.attributes('style') ?? '')?.[0])
+		expect(styles).toEqual(['left: 0px', 'left: 36px', 'left: 96px', undefined, undefined])
+	})
+
+	it('are not pinned otherwise', () => {
+		expect(mountTable([column('a')], props, slots).html()).not.toContain('sticky')
+	})
+
+	it('declare a width of 36px for the checkbox and the expand button, not the 100px of other columns', () => {
+		const widths = mountTable([column('a', { fixed: true, width: undefined })], props, slots)
+			.findAll('col')
+			.map((col) => (col.element as HTMLElement).style.width)
+		expect(widths).toEqual(['36px', '60px', '36px', '100px'])
+	})
+})
+
 describe('pinned checkbox column', () => {
 	it('is pinned automatically when any header is fixed, on either side', () => {
 		for (const fixed of [true, 'left', 'right']) {

@@ -1,6 +1,6 @@
 <!-- components/table/TableHeader.vue -->
 <template>
-	<thead v-if="headers.length && !hideHeader" class="vdt-thead" :class="[{ 'vdt-thead--sticky': fixedHeader }, headerClassName]">
+	<thead v-if="headers.length && !hideHeader" class="vdt-thead" :class="{ 'vdt-thead--sticky': fixedHeader }">
 		<tr class="vdt-thead-tr" :class="[{ 'vdt-thead-tr--border-cell': borderCell }]">
 			<TableHeaderCell
 				v-for="(header, index) in headers"
@@ -41,7 +41,6 @@ defineProps({
 	},
 	hideHeader: Boolean,
 	fixedHeader: Boolean,
-	headerClassName: String,
 	borderCell: Boolean,
 	lastLeftFixedColumn: String,
 	firstRightFixedColumn: String,
@@ -69,11 +68,11 @@ defineProps({
 })
 
 const emit = defineEmits<{
-	(e: 'headerClick', header: Header): void
+	(e: 'headerClick', header: HeaderForRender): void
 	(e: 'toggleSelectAll', checked: boolean): void
 }>()
 
-const handleHeaderClick = (header: Header) => {
+const handleHeaderClick = (header: HeaderForRender) => {
 	emit('headerClick', header)
 }
 

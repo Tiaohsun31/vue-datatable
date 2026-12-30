@@ -1,7 +1,7 @@
-import { computed, type ComputedRef, inject } from 'vue'
+import { computed, type ComputedRef, inject, provide, type Ref } from 'vue'
 
 import { defaultLocale, locales } from '../i18n'
-import { tableDefaultsKey } from '../keys'
+import { tableDefaultsKey, tableModeKey } from '../keys'
 import type { DataTableDefaults, DataTableLocale, LocaleName } from '../types/public'
 
 type SettingKey = Exclude<keyof DataTableDefaults, 'localeOverrides'>
@@ -43,20 +43,25 @@ const isSameLocale = (a: LocaleName, b: LocaleName): boolean => {
 	return normalize(a) === normalize(b)
 }
 
-/** 優先序：元件的 prop ＞ 全域預設值 ＞ 內建預設值 */
+/** 優先序：元件的 prop ＞ 全域預設值 ＞ 內建預設值。只有 mode 在全域之前先看外層表格 */
 export default function useDefaults(props: DataTableDefaults) {
 	// 可能是使用端傳入的 reactive 物件：在 computed 內讀取，變更才會即時反映
 	const defaults = inject(tableDefaultsKey, undefined)
 	// 每個表格各自一份：rowsItems 會經實例與 slot props 交給使用端，共用的話改一個會影響全部
 	const builtIn = createBuiltIn()
 
-	const setting = <K extends SettingKey>(key: K): ComputedRef<Setting<K>> =>
+	const setting = <K extends SettingKey>(key: K, outer?: Ref<DataTableDefaults[K]>): ComputedRef<Setting<K>> =>
 		// 只有 undefined 才往下找。不用 ??：null 不是「沒傳」，沿用 3.2 的行為（布林 prop 傳 null 等於 false）
-		computed(() => [props[key], defaults?.[key], builtIn[key]].find((value) => value !== undefined) as Setting<K>)
+		computed(() => [props[key], outer?.value, defaults?.[key], builtIn[key]].find((value) => value !== undefined) as Setting<K>)
 
 	// 全域值只在掛載時讀一次；之後改變不影響已掛載的表格
 	const defaultRowsPerPage = defaults?.rowsPerPage
 	const rowsPerPage = computed(() => Number([props.rowsPerPage, defaultRowsPerPage].find(isValidRowsPerPage) ?? builtIn.rowsPerPage))
+
+	// slot 裡的表格沿用外層的 mode，否則深色表格展開後裡面會是淺色。
+	// 用 provide 而不靠 CSS 繼承：Teleport 到別處的對話框裡，表格的 DOM 不在外層表格底下
+	const mode = setting('mode', inject(tableModeKey, undefined))
+	provide(tableModeKey, mode)
 
 	const locale = setting('locale')
 
@@ -74,7 +79,7 @@ export default function useDefaults(props: DataTableDefaults) {
 
 	return {
 		theme: setting('theme'),
-		mode: setting('mode'),
+		mode,
 		alternating: setting('alternating'),
 		noHover: setting('noHover'),
 		borderRow: setting('borderRow'),

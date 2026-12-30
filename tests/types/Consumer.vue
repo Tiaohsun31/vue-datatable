@@ -18,6 +18,39 @@
 		<template #footer-content="{ selectedItems }">{{ selectedItems[0]?.name }}</template>
 	</DataTable>
 
+	<!-- 頁尾 slot 的參數都相同，列型別由 items 推導 -->
+	<DataTable :headers="headers" :items="users">
+		<template #pagination="{ isLastPage, nextPage, items }"
+			><button :disabled="isLastPage" @click="nextPage">{{ items[0]?.name }}</button></template
+		>
+		<template #pagination-info="{ currentPageFirstIndex, totalItemsLength }"
+			>{{ currentPageFirstIndex.toFixed() }} / {{ totalItemsLength }}</template
+		>
+		<template #rows-per-page="{ rowsPerPage, rowsItems, updateRowsPerPage }">
+			<button v-for="n in rowsItems" :key="n" @click="updateRowsPerPage(n)">{{ rowsPerPage.toFixed() }}</button>
+		</template>
+		<template #footer-mobile="{ selectedItems }">{{ selectedItems[0]?.id }}</template>
+		<template #footer-desktop="{ rowsPerPage }">
+			{{ rowsPerPage.toFixed() }}
+			<!-- @vue-expect-error 是數字，不是 3.x 的物件 -->
+			{{ rowsPerPage.current }}
+		</template>
+	</DataTable>
+	<DataTable :headers="headers" :items="users">
+		<!-- @vue-expect-error 移除的 slot -->
+		<template #prepend>x</template>
+		<!-- @vue-expect-error 移除的 slot -->
+		<template #append>x</template>
+		<!-- @vue-expect-error 移除的短名稱 -->
+		<template #pagination-info="{ total }">{{ total }}</template>
+		<!-- @vue-expect-error 移除的 rawProps -->
+		<template #rows-per-page="{ rawProps }">{{ rawProps }}</template>
+		<template #body="rows">
+			<!-- @vue-expect-error 只有 items，沒有數字鍵 -->
+			{{ rows[0] }}
+		</template>
+	</DataTable>
+
 	<!-- 分頁與排序的 v-model：單欄與多欄的 ref 都能直接綁定 -->
 	<DataTable
 		:headers="headers"

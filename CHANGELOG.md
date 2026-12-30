@@ -4,6 +4,76 @@
 
 ### Breaking Changes
 
+移除的名稱不會保留別名。**模板裡寫了不存在的 prop 或事件時，`vue-tsc` 預設不會報錯**（使用端開啟 `strictTemplates` 才會），請以下列名稱搜尋；移除的 slot、型別與實例成員會報錯。
+
+**移除的 props**：
+
+| 移除 | 改用 |
+| --- | --- |
+| `wrapperClassName` | 直接在 `<DataTable>` 寫 `class` |
+| `containerClassName` | CSS：`.my-table .vdt-table-container`（`<DataTable class="my-table">`，以下相同） |
+| `tableClassName` | `.my-table .vdt-table` |
+| `headerClassName` | `.my-table .vdt-thead` |
+| `bodyClassName` | `.my-table .vdt-tbody` |
+| `footerClassName` | `.my-table .vdt-footer` |
+| `mobileFooterClasses`、`desktopFooterClasses` | `.my-table .vdt-footer-mobile`、`.my-table .vdt-footer-desktop` |
+| `emptyMessage`、`rowsPerPageMessage`、`rowsOfPageSeparatorMessage` | `:locale-overrides="{ emptyMessage: '…' }"`，可設為全域預設值 |
+| `checkboxColumnWidth`、`expandColumnWidth` | 由內容決定寬度。要加寬時，以 `headerItemClassName` 對 `checkbox`、`expand` 欄回傳有 `min-width` 的 class；使用 `hideHeader` 或 `customize-headers` 時改用 `bodyItemClassName` |
+| `fixedIndex`、`fixedExpand` | 刪除即可：有任何固定欄時，勾選、序號與展開鈕欄會自動固定。只固定序號或展開鈕欄的用法不再支援 |
+| `preventContextMenuRow` | 刪除即可，從來沒有作用。在 `@contextmenu-row` 呼叫 `event.preventDefault()` |
+
+上表的 CSS 寫在 `<style scoped>` 時，`.vdt-*` 與回傳的 class 要加 `:deep()`，例如 `.my-table :deep(.vdt-thead)`。
+
+**`mode` 沒有指定時改為淺色**，先前跟隨作業系統的深淺模式。頁面的 `.dark` 與 `[data-tia-mode]` 仍會切換。
+
+- 要維持先前的行為，設定 `mode="auto"`，或全域設定 `app.use(DataTable, { defaults: { mode: 'auto' } })`。
+- 已經寫 `mode="light"` 的可以刪除，除非頁面會加上 `.dark` 或 `[data-tia-mode="dark"]`、表格放在深色的表格裡，或全域預設值設為 `'auto'`、`'dark'`。
+- 放在其他表格 slot 裡的表格（包含展開內容與從儲存格開啟的對話框），沒有指定 `mode` 時先跟著外層表格，再看全域預設值。
+
+**移除的事件**：
+
+| 移除 | 改用 |
+| --- | --- |
+| `selectAll` | `update:itemsSelected` |
+| `updateSort` | `v-model:sort-by`、`v-model:sort-type`。沒有傳 `sort-by`、`sort-type` 時，也可以只監聽 `update:sortBy`、`update:sortType`；**有傳時，監聽後一定要把新值存回去**，否則點表頭不會排序。清除排序時 `sortBy` 是 `''`，先前是 `sortType: null`；`multiSort` 時兩個事件都是完整的陣列，全部清除時是 `[]` |
+
+**slot**：
+
+- 6 個頁尾 slot（`pagination`、`pagination-info`、`rows-per-page`、`footer-mobile`、`footer-desktop`、`footer-content`）改為收到相同的參數 `FooterSlotProps<T>`。`footer-content` 的參數不變，其餘依下表修改：
+
+  | 移除 | 改用 |
+  | --- | --- |
+  | `pagination-info` 的 `firstIndex`、`lastIndex`、`total`、`separator` | `currentPageFirstIndex`、`currentPageLastIndex`、`totalItemsLength`、`rowsOfPageSeparatorMessage` |
+  | `rows-per-page` 的 `current`、`options`、`message`、`update` | `rowsPerPage`、`rowsItems`、`rowsPerPageMessage`、`updateRowsPerPage` |
+  | `rawProps.xxx` | 直接取用 `xxx` |
+  | `footer-mobile`、`footer-desktop` 的 `rowsPerPage` 物件（`rowsPerPage.current` 等） | `rowsPerPage` 改為數字，其餘同上 |
+  | `footer-mobile`、`footer-desktop` 的 `paginationInfo`、`pagination` 物件 | 直接取用裡面的欄位，短名稱同上 |
+
+- 移除 `prepend`、`append` slot（插在每一列的 `<tr>` 內，沒有寫進文件）：多定義一欄，用 `item-{value}` 顯示內容。`body-prepend`、`body-append` 不受影響。
+- `body` slot 只提供 `items`，移除數字鍵：`slotProps[0]` 改為 `slotProps.items[0]`。
+
+**元件實例（template ref）**：
+
+| 移除 | 改用 |
+| --- | --- |
+| `clientItemsLength` | `totalItemsLength` |
+| `rowsPerPageOptions` | `rowsItems` |
+| `rowsPerPageActiveOption` | `rowsPerPage` |
+| `updateRowsPerPageActiveOption(n)` | `updateRowsPerPage(n)` |
+| 直接指定 `currentPaginationNumber`、`rowsPerPageActiveOption` | `updatePage(n)`、`updateRowsPerPage(n)`。狀態全部唯讀，直接指定沒有作用。`updatePage` 在 `loading` 時不會換頁，server 模式會送出 `update:serverOptions`；先前直接指定不受 `loading` 限制，server 模式只改畫面 |
+| 型別上的 `props` | 執行時從來沒有這個成員 |
+
+**列資料的 `expandLoading` 欄位不再有作用**：在 `expand` slot 自行顯示載入狀態。`.vdt-expand-row__loading`、`.vdt-loading-line`、`.vdt-loading-line__bar` 隨之移除。
+
+**型別**：
+
+- 移除 `FooterContentSlotProps`（改用 `FooterSlotProps<T>`）、`FooterPaginationSlotProps`、`FooterPaginationInfoSlotProps`、`FooterRowsPerPageSlotProps`、`UpdateSortArgument`、`TextDirection`。
+- 移除 `Header.sortType`：要顯示排序方向，使用 `header`、`header-{value}` slot 的 `sortType`。
+- 移除 `SimpleFilterOption`，`comparison` 寫錯（例如把 `>=` 寫成 `=>`）時會報錯。下列寫法也會開始報錯：
+  - 先建立沒有型別的陣列再 `push`：`const list = []` 改為 `const list: FilterOption[] = []`。只在外面寫 `computed<FilterOption[]>` 不夠。也可以直接回傳陣列，或使用 `createFilter`。
+  - `criteria: null`：找空值用 `criteria: ''`。`null` 在執行時從來不會符合，因為空值比對前會轉成 `''`。
+- `disabledRows` 與 `BodyRowDisabledFunction` 移除第二個參數 `rowNumber`，執行時從來沒有傳入。
+
 沒有使用 `v-model` 綁定時也會改變的行為：
 
 - 使用 `multiSort` 而 `sortBy`、`sortType` 沒有都給陣列時，現在會套用排序：
@@ -12,7 +82,7 @@
 - `rowsPerPage` 是 `null`、0、負數或 `NaN` 時當成沒傳，使用全域預設值或 25；先前顯示空白或少幾列。`Infinity` 仍可顯示全部列。使用者操作或實例方法給的無效筆數會被忽略。
 - `currentPage` 小於 1、`NaN` 或不是整數時顯示第 1 頁，先前顯示空白或從一頁的中間開始。
 - `rowsPerPage` 的全域預設值或沒有綁定的 prop 在掛載後改變時，筆數選單不再多出新的數字；筆數本身原本就不會變。
-- 同時直接指定實例的 `rowsPerPageActiveOption` 與 `currentPaginationNumber` 時，會保留指定的頁碼，先前會回到第 1 頁。
+- 以實例方法改每頁筆數後立刻換頁時，會保留指定的頁碼，先前會回到第 1 頁。
 
 型別放寬，執行結果不變，但下列寫法會出現型別錯誤：
 
@@ -30,7 +100,9 @@
   - 完整規則見 [reference.md](docs/api/reference.md#controlling-page-and-sort)。
 - **表頭的 `fixed` 可以直接寫方向**：`fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`，`fixed: true` 仍等於左側。`fixed` 寫了方向時忽略 `fixedPosition`。`fixedPosition` 標記為棄用，仍然有效。
 - **內建語系加入 `en-US`、`ja-JP`、`ko-KR`**：可以與 `@tiaohsun/vue-datepicker` 共用同一個語系值。`en-US` 與 `en` 是同一個語系。日文與韓文沒有經過母語者確認。
-- **`mode="auto"`**：跟隨頁面與系統的深淺模式，目前與未指定的結果相同。全域設為 `'light'` 時，可以讓單一表格改回跟隨系統。
+- **`mode="auto"`**：跟隨系統的深淺模式，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。可以設為全域預設值，或只用在單一表格。
+- **`=`、`!=` 篩選條件的型別接受數字與布林值**，包含 `createFilter.string`；執行時原本就可用。
+- **Tailwind 4 的 class 可以加寬欄位**：`headerItemClassName`、`bodyItemClassName` 回傳 `min-w-20` 這類 class 時，先前會被元件自己的欄寬規則蓋過。
 - **`header`、`header-{value}` slot 新增 `sortType`**：`'asc'`、`'desc'` 或 `'none'`，不可排序的欄位也是 `'none'`。
 - **勾選框有名稱**：螢幕報讀器會唸出「全選」，以及「選取此列」加上該列第一個資料欄的內容（依畫面順序，左側固定欄在前，並略過 `expandColumn`）。先前只會唸「核取方塊」。`DataTableLocale` 新增選填的 `selectAllLabel`、`selectRowLabel`。
 - `reference.md` 新增[欄位對齊](docs/api/reference.md#align-columns)與[顯示、隱藏欄位](docs/api/reference.md#show-and-hide-columns)的範例，並說明有任何固定欄時不需要 `fixedCheckbox`。
@@ -44,6 +116,7 @@
   - `.vdt-loading-overlay` 與 `.vdt-loading-overlay__inner` 之間多了一層 `.vdt-loading-overlay__viewport`，用 `>` 選取內層的樣式要跟著改；載入中的容器新增 `.vdt-table-container--loading`。
   - 遮罩只擋滑鼠，鍵盤仍可操作表身的按鈕；需要防止重複送出時，請在按鈕加上 `:disabled="loading"`。
 - **`fixedPosition` 寫了 `'left'`、`'right'` 以外的值時，整欄消失**：現在當成左側。
+- **深色模式的捲軸顏色**：跟隨系統或 `[data-tia-mode="dark"]` 變深的表格，現在與 `mode="dark"` 使用相同的捲軸顏色；深色頁面或深色表格裡的淺色表格改用淺色捲軸。
 
 ## [3.3.1] - 2026-12-29
 

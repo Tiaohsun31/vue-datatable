@@ -23,7 +23,7 @@ export interface DataTableSlots<T extends Item = Item> {
 
 	// ── Body ────────────────────────────────────────────────
 	/** Replace the whole `<tbody>` (render your own `<tbody>`); `items` are the current page rows. */
-	body: { items: T[]; [index: number]: T }
+	body: { items: T[] }
 	/** Rows inserted before the data rows (must render `<tr>`). */
 	'body-prepend': {
 		items: T[]
@@ -66,100 +66,46 @@ export interface DataTableSlots<T extends Item = Item> {
 
 	// ── Footer ──────────────────────────────────────────────
 	/** Replace the pagination controls (desktop footer). */
-	pagination: FooterPaginationSlotProps & { rawProps: FooterSlotProps }
+	pagination: FooterSlotProps<T>
 	/** Replace the "1–25 of 100" text (desktop footer). */
-	'pagination-info': FooterPaginationInfoSlotProps & { rawProps: FooterSlotProps }
+	'pagination-info': FooterSlotProps<T>
 	/** Replace the rows-per-page selector (desktop footer). */
-	'rows-per-page': FooterRowsPerPageSlotProps & { rawProps: FooterSlotProps }
+	'rows-per-page': FooterSlotProps<T>
 	/** Replace the mobile footer layout (shown below 640px). */
-	'footer-mobile': FooterSlotProps
+	'footer-mobile': FooterSlotProps<T>
 	/** Replace the desktop footer layout. */
-	'footer-desktop': FooterSlotProps
+	'footer-desktop': FooterSlotProps<T>
 	/** Replace the whole footer (both layouts). */
-	'footer-content': FooterContentSlotProps<T>
+	'footer-content': FooterSlotProps<T>
 }
 
-export interface FooterPaginationSlotProps {
-	isFirstPage: boolean
-	isLastPage: boolean
+/** Props of every footer slot. `T` is the row type. */
+export interface FooterSlotProps<T extends Item = Item> {
 	/** Current page, 1-based. */
 	currentPaginationNumber: number
 	maxPaginationNumber: number
+	isFirstPage: boolean
+	isLastPage: boolean
+	/** 1-based index of the first row on the page. */
+	currentPageFirstIndex: number
+	/** 1-based index of the last row on the page. */
+	currentPageLastIndex: number
+	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
+	totalItemsLength: number
+	/** Current rows per page. */
+	rowsPerPage: number
+	/** Options of the rows-per-page selector. */
+	rowsItems: number[]
+	/** Text of the current locale, like `rowsOfPageSeparatorMessage`. */
+	rowsPerPageMessage: string
+	rowsOfPageSeparatorMessage: string
+	/** The props of the same name. */
+	hideRowsPerPage: boolean
+	hidePaginationInfo: boolean
 	buttonsPagination: boolean
 	nextPage: () => void
 	prevPage: () => void
 	/** Go to a 1-based page. */
-	updatePage: (page: number) => void
-}
-
-export interface FooterPaginationInfoSlotProps {
-	/** 1-based index of the first row on the page. */
-	firstIndex: number
-	/** 1-based index of the last row on the page. */
-	lastIndex: number
-	/** Total row count. */
-	total: number
-	/** Locale separator, e.g. `'of'`. */
-	separator: string
-	/** Same as `firstIndex`. */
-	currentPageFirstIndex: number
-	/** Same as `lastIndex`. */
-	currentPageLastIndex: number
-	/** Same as `total`. */
-	totalItemsLength: number
-	/** Same as `separator`. */
-	rowsOfPageSeparatorMessage: string
-}
-
-export interface FooterRowsPerPageSlotProps {
-	current: number
-	options: number[]
-	message: string
-	update: (value: number) => void
-}
-
-/** Props of `footer-mobile` / `footer-desktop`, also passed as `rawProps` to the footer part slots. */
-export interface FooterSlotProps {
-	hideRowsPerPage?: boolean
-	hidePaginationInfo?: boolean
-	buttonsPagination?: boolean
-	rowsItems: number[]
-	rowsPerPageMessage: string
-	rowsOfPageSeparatorMessage: string
-	currentPageFirstIndex: number
-	currentPageLastIndex: number
-	totalItemsLength: number
-	currentPaginationNumber: number
-	maxPaginationNumber: number
-	isFirstPage: boolean
-	isLastPage: boolean
-	paginationInfo: FooterPaginationInfoSlotProps
-	pagination: FooterPaginationSlotProps
-	rowsPerPage: FooterRowsPerPageSlotProps
-	updateRowsPerPage: (value: number) => void
-	nextPage: () => void
-	prevPage: () => void
-	updatePage: (page: number) => void
-}
-
-/** Props of `footer-content`. */
-export interface FooterContentSlotProps<T extends Item = Item> {
-	currentPaginationNumber: number
-	maxPaginationNumber: number
-	isFirstPage: boolean
-	isLastPage: boolean
-	currentPageFirstIndex: number
-	currentPageLastIndex: number
-	totalItemsLength: number
-	rowsPerPage: number
-	rowsItems: number[]
-	rowsPerPageMessage: string
-	rowsOfPageSeparatorMessage: string
-	hideRowsPerPage?: boolean
-	hidePaginationInfo?: boolean
-	buttonsPagination?: boolean
-	nextPage: () => void
-	prevPage: () => void
 	updatePage: (page: number) => void
 	updateRowsPerPage: (value: number) => void
 	/** Rows on the current page. */

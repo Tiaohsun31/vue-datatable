@@ -5,7 +5,6 @@ import type { ClickEventType } from './internal'
 export type { TailwindColor } from '../utils/tailwind4-color'
 import type { TailwindColor } from '../utils/tailwind4-color'
 
-export type TextDirection = 'center' | 'left' | 'right'
 export type SortType = 'asc' | 'desc'
 
 // i18n 語系
@@ -55,8 +54,6 @@ export interface Header {
 	fixedPosition?: 'left' | 'right'
 	/** Column width in px. */
 	width?: number
-	/** Managed by the table; do not set. */
-	sortType?: SortType | 'none'
 }
 
 /**
@@ -96,11 +93,12 @@ export interface NumberFilterOption {
 	criteria: number | [number, number]
 }
 
-// 字符串過濾
+// 相等比對
+/** Strict comparison (`===`). An empty field (`null`, `undefined` or missing) is compared as `''`, so find empty values with `criteria: ''`. */
 export interface StringFilterOption {
 	field: string
 	comparison: '=' | '!='
-	criteria: string
+	criteria: string | number | boolean
 }
 
 // 數組過濾選項
@@ -119,16 +117,8 @@ export interface CustomFilterOption {
 	criteria: any
 }
 
-// 簡化的過濾選項 - 為了向後兼容和易用性
-export interface SimpleFilterOption {
-	field: string
-	comparison: string
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 公開 API：保留寬鬆型別（見 ROADMAP「收緊 SimpleFilterOption」）
-	criteria: any
-}
-
 // 聯合類型 - 允許所有可能的過濾選項類型
-export type FilterOption = NumberFilterOption | StringFilterOption | ArrayFilterOption | CustomFilterOption | SimpleFilterOption
+export type FilterOption = NumberFilterOption | StringFilterOption | ArrayFilterOption | CustomFilterOption
 
 // 樣式回調函數類型
 /** `columnNumber` is 1-based. */
@@ -138,37 +128,39 @@ export type BodyRowClassNameFunction<T extends Item = Item> = (item: T, rowNumbe
 /** `rowNumber` is the 0-based row index on the current page. */
 export type BodyItemClassNameFunction = (column: string, rowNumber: number) => string
 /** Return `true` to make the row unselectable (checkbox disabled, `clickRowToSelect` ignored). */
-export type BodyRowDisabledFunction<T extends Item = Item> = (item: T, rowNumber?: number) => boolean
+export type BodyRowDisabledFunction<T extends Item = Item> = (item: T) => boolean
 
 // 組件實例類型
-/** Members exposed on the component instance (`const table = ref<DataTableInstance>()`). */
+/**
+ * Members exposed on the component instance (`const table = ref<DataTableInstance>()`). All read-only:
+ * assigning to the state has no effect, use the methods. The names match the footer slot props.
+ */
 export interface DataTableInstance {
-	/** @deprecated Never available at runtime; reading it returns `undefined`. Will be removed in v4. */
-	props: DataTableProps
-
 	/** 1-based index of the first row on the current page. */
-	currentPageFirstIndex: number
+	readonly currentPageFirstIndex: number
 	/** 1-based index of the last row on the current page. */
-	currentPageLastIndex: number
+	readonly currentPageLastIndex: number
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
-	clientItemsLength: number
+	readonly totalItemsLength: number
 
-	maxPaginationNumber: number
-	/** Current page, 1-based. */
-	currentPaginationNumber: number
-	isLastPage: boolean
-	isFirstPage: boolean
+	readonly maxPaginationNumber: number
+	/** Current page, 1-based. Change it with `updatePage`. */
+	readonly currentPaginationNumber: number
+	readonly isLastPage: boolean
+	readonly isFirstPage: boolean
 
-	nextPage: () => void
-	prevPage: () => void
-	/** Go to a 1-based page. */
-	updatePage: (page: number) => void
+	readonly nextPage: () => void
+	readonly prevPage: () => void
+	/** Go to a 1-based page. Does nothing while `loading`. */
+	readonly updatePage: (page: number) => void
 
-	rowsPerPageOptions: number[]
-	rowsPerPageActiveOption: number
-	updateRowsPerPageActiveOption: (option: number) => void
+	/** Options of the rows-per-page selector, including a value added because it was missing from the `rowsItems` prop. */
+	readonly rowsItems: number[]
+	/** Current rows per page. Change it with `updateRowsPerPage`. */
+	readonly rowsPerPage: number
+	readonly updateRowsPerPage: (option: number) => void
 
-	/** Whether the table is wider than its container (read-only). */
+	/** Whether the table is wider than its container. */
 	readonly hasHorizontalOverflow: boolean
 }
 
@@ -220,12 +212,6 @@ export interface DataTableProps<T extends Item = Item> {
 	locale?: LocaleName
 	/** Override single strings, or pass a complete `DataTableLocale` for an unsupported language. */
 	localeOverrides?: Partial<DataTableLocale>
-	/** Overrides the locale's `rowsPerPageMessage` (kept for backward compatibility). */
-	rowsPerPageMessage?: string
-	/** Overrides the locale's `rowsOfPageSeparatorMessage` (kept for backward compatibility). */
-	rowsOfPageSeparatorMessage?: string
-	/** Overrides the locale's `emptyMessage` (kept for backward compatibility). */
-	emptyMessage?: string
 
 	// ── Sorting ─────────────────────────────────────────────
 	/**
@@ -279,7 +265,7 @@ export interface DataTableProps<T extends Item = Item> {
 	/** Return `true` for rows that cannot be selected. @default () => false */
 	// 函式型別必須寫在這裡（不能用泛型別名 BodyRowDisabledFunction<T>）：SFC 編譯器解析不到
 	// 帶 T 的別名時執行期型別變成 null，`() => false` 預設值會被當成工廠呼叫而得到 false。
-	disabledRows?: (item: T, rowNumber?: number) => boolean
+	disabledRows?: (item: T) => boolean
 
 	// ── Row click / expansion ───────────────────────────────
 	/** Whether `clickRow` fires on single or double click. @default 'single' */
@@ -293,8 +279,6 @@ export interface DataTableProps<T extends Item = Item> {
 	 * While on, collapsed content is rendered but hidden and not focusable; `false` renders it only while expanded.
 	 */
 	expandTransition?: boolean
-	/** @deprecated Has no effect; `contextmenuRow` is always emitted. Call `event.preventDefault()` in your handler instead. */
-	preventContextMenuRow?: boolean
 
 	// ── Extra columns ───────────────────────────────────────
 	/** Add a leading row-number column. @default false */
@@ -303,20 +287,12 @@ export interface DataTableProps<T extends Item = Item> {
 	showIndexSymbol?: string
 	/** Width of the row-number column in px. @default 60 */
 	indexColumnWidth?: number
-	/** Width of the checkbox column in px (`null` = 36). @default null */
-	checkboxColumnWidth?: number | null
-	/** Width of the expand-button column in px. @default 36 */
-	expandColumnWidth?: number
 
 	// ── Sticky / fixed ──────────────────────────────────────
 	/** Keep the header visible while scrolling vertically (give the table a height). @default false */
 	fixedHeader?: boolean
 	/** Pin the checkbox column. Only needed when no header is `fixed`: otherwise it is pinned automatically. @default false */
 	fixedCheckbox?: boolean
-	/** Pin the row-number column (automatic when any header is `fixed`). @default false */
-	fixedIndex?: boolean
-	/** Pin the expand-button column (automatic when any header is `fixed`). @default false */
-	fixedExpand?: boolean
 
 	// ── Appearance ──────────────────────────────────────────
 	/**
@@ -325,8 +301,9 @@ export interface DataTableProps<T extends Item = Item> {
 	 */
 	theme?: TailwindColor | (string & {})
 	/**
-	 * Force light or dark. `'auto'` follows a page-level `.dark` class, `[data-tia-mode]` or the OS
-	 * `prefers-color-scheme`; unset currently does the same. Set `'light'` if your app has no dark theme.
+	 * `'light'` or `'dark'` forces the mode, `'auto'` follows the OS. Unset: the mode of the table it is nested in
+	 * (any slot), then the app-wide default, then light. Unset and `'auto'` also follow a page-level `.dark` or
+	 * `[data-tia-mode]`; inside a table with a forced mode, `'auto'` follows that table.
 	 */
 	mode?: 'light' | 'dark' | 'auto'
 	/** Zebra-striped rows. @default true */
@@ -342,18 +319,11 @@ export interface DataTableProps<T extends Item = Item> {
 	/** `id` attribute of the `<table>` element. @default '' */
 	tableNodeId?: string
 
-	// ── Class hooks (prefer overriding the `.vdt-*` classes in CSS) ──
-	/** Class on the root `.vdt-table-wrapper`. @default '' */
-	wrapperClassName?: string
-	/** Class on the scroll container `.vdt-table-container`. @default '' */
-	containerClassName?: string
-	/** Class on `<table>`. @default '' */
-	tableClassName?: string
-	/** Class on `<thead>`. @default '' */
-	headerClassName?: string
-	/** Class on `<tbody>`. @default '' */
-	bodyClassName?: string
-	/** Class on each `<th>`, or a function of (header, 1-based column number). @default '' */
+	// ── Class hooks (for anything else: `class` on `<DataTable>` and the `.vdt-*` classes in CSS) ──
+	/**
+	 * Class on each `<th>`, or a function of (header, 1-based column number). A `min-width` class returned for the
+	 * `checkbox` or `expand` column widens it. @default ''
+	 */
 	headerItemClassName?: HeaderItemClassNameFunction | string
 	/** Class on each body `<tr>`, or a function of (item, 0-based row index). @default '' */
 	bodyRowClassName?: ((item: T, rowNumber: number) => string) | string
@@ -361,12 +331,6 @@ export interface DataTableProps<T extends Item = Item> {
 	bodyExpandRowClassName?: ((item: T, rowNumber: number) => string) | string
 	/** Class on each body `<td>`, or a function of (column value, 0-based row index). @default '' */
 	bodyItemClassName?: BodyItemClassNameFunction | string
-	/** Class on the footer. @default '' */
-	footerClassName?: string
-	/** Class on the mobile footer layout. @default '' */
-	mobileFooterClasses?: string
-	/** Class on the desktop footer layout. @default '' */
-	desktopFooterClasses?: string
 
 	// ── Horizontal overflow / accessibility ─────────────────
 	/**
@@ -412,12 +376,6 @@ export interface DataTablePluginOptions {
 export type ClickRowArgument<T extends Item = Item> = T & {
 	isSelected?: boolean
 	indexInCurrentPage?: number
-}
-
-/** Payload of `updateSort` (client-side mode). `sortType: null` = sort cleared. */
-export type UpdateSortArgument = {
-	sortType: SortType | null
-	sortBy: string
 }
 
 /** Pagination state and actions passed to the `body-prepend` / `body-append` slots. */

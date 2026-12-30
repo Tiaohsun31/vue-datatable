@@ -46,7 +46,7 @@ export const createFilter = {
 		return { field, comparison, criteria }
 	},
 
-	string(field: string, comparison: StringFilterOption['comparison'], criteria: string): StringFilterOption {
+	string(field: string, comparison: StringFilterOption['comparison'], criteria: StringFilterOption['criteria']): StringFilterOption {
 		return { field, comparison, criteria }
 	},
 

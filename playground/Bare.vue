@@ -29,6 +29,17 @@
 		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" mode="auto" />
 	</section>
 
+	<!-- 展開內容裡的表格沿用外層的 mode；全域沒有設定 -->
+	<section v-for="outer in modes" :key="outer" :data-testid="`mode-${outer}`">
+		<DataTable class="outer" :headers="headers" :items="items.slice(0, 1)" item-key="id" hide-footer :mode="outer === 'unset' ? undefined : outer">
+			<template #expand>
+				<DataTable
+					v-for="inner in modes" :key="inner" :class="`inner-${inner}`" :headers="headers" :items="items.slice(0, 1)" item-key="id" hide-footer
+					:mode="inner === 'unset' ? undefined : inner" />
+			</template>
+		</DataTable>
+	</section>
+
 	<!-- 自訂 checkbox + 點列選取：一次點擊只能切換一次 -->
 	<section v-for="kind in checkboxKinds" :key="kind" :data-testid="`checkbox-${kind}`">
 		<output>{{ updates[kind].join(' ') }}</output>
@@ -51,6 +62,23 @@
 		<DataTable
 			class="scroll-table" :headers="wideHeaders" :items="items" item-key="id" :rows-per-page="25" fixed-header fixed-checkbox
 			v-model:items-selected="selected.scroll" scroll-region-label="使用者清單" />
+	</section>
+
+	<!-- 勾選欄與展開鈕欄的寬度；wide-column 的樣式由 columns.spec.ts 加入 -->
+	<section data-testid="columns" style="width: 500px">
+		<DataTable
+			:headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-footer v-model:items-selected="selected.columns"
+			:header-item-class-name="(header) => (['checkbox', 'expand'].includes(header.value) ? 'wide-column' : '')">
+			<template #expand>詳細資料</template>
+		</DataTable>
+	</section>
+
+	<section data-testid="columns-headless" style="width: 500px">
+		<DataTable
+			:headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-header hide-footer v-model:items-selected="selected.columns"
+			:body-item-class-name="(column) => (['checkbox', 'expand'].includes(column) ? 'wide-column' : '')">
+			<template #expand>詳細資料</template>
+		</DataTable>
 	</section>
 
 	<!-- 沒有表頭時，欄寬要由資料列的儲存格撐開 -->
@@ -128,10 +156,12 @@ const items: Item[] = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `
 
 const loading = reactive({ on: false, fixedHeader: true, empty: false, log: [] as string[] })
 
+const modes = ['unset', 'light', 'dark', 'auto'] as const
+
 const checkboxKinds = ['builtin', 'native', 'label', 'button', 'display'] as const
 type Kind = (typeof checkboxKinds)[number]
 
-const selected = reactive<Record<string, Item[]>>({ basic: [], themed: [], scroll: [], builtin: [], native: [], label: [], button: [], display: [] })
+const selected = reactive<Record<string, Item[]>>({ basic: [], themed: [], scroll: [], columns: [], builtin: [], native: [], label: [], button: [], display: [] })
 // 每次 update:itemsSelected 記下選取的 id，重複切換會多出一筆
 const updates = reactive<Record<Kind, string[]>>({ builtin: [], native: [], label: [], button: [], display: [] })
 const update = (kind: Kind, rows: Item[]) => {

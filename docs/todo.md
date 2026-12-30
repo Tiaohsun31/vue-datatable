@@ -41,6 +41,15 @@
 - 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
 - 建議：已定案於 v4 併入 `getConfigurationIssues()` 的提示，讓使用端看得到（[plans/v4-api.md](plans/v4-api.md) 的 [D22]，含判斷開發環境的寫法）。
 
+## 使用端開啟 `strictTemplates` 時，排序的 `v-model` 會報型別錯誤
+
+- 發現：2026-12-30，v4 S6，以 vue-tsc 實測
+- 牴觸：[plans/v4-api.md](plans/v4-api.md) 的 [D2]（`update:` 的 payload 可以直接存回 `ref`）
+- 問題：使用端的 tsconfig 設定 `vueCompilerOptions.strictTemplates: true` 時，`v-model:sort-by` 綁定 `ref<string>` 或 `ref<string[]>`、`v-model:sort-type` 綁定 `ref<SortType>` 會報錯，因為事件的 payload 型別是單一值與陣列的聯集。預設設定不受影響。
+- 位置：`src/types/internal.ts` 的 `update:sortBy`、`update:sortType`；`tests/types/Consumer.vue` 只以預設設定檢查。
+- 建議：評估讓 payload 型別由 `sortBy`、`sortType` 的型別推導，或在文件寫明這個限制。
+- 暫時繞過：`ref` 宣告成 `ref<string | string[]>('')`、`ref<SortType | SortType[]>('asc')`。
+
 ## 表頭文字剛好是 `checkbox` 時會變成全選勾選框
 
 - 發現：2026-12-29，整理原套件 issue（#344）時發現，jsdom 實測重現

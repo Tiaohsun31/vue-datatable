@@ -183,7 +183,6 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 		// 全部都被禁用時不動作
 		if (totalItems.value.every((item) => isDisabled(item))) return
 		selectItemsComputed.value = isChecked ? getSelectableItems(totalItems.value) : []
-		if (isChecked) emits('selectAll')
 	}
 
 	const toggleSelectItem = (item: Item): void => {

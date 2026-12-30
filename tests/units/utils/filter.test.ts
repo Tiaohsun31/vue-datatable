@@ -32,6 +32,8 @@ describe('createFilter', () => {
 
 	it('string', () => {
 		expect(createFilter.string('name', '=', 'x')).toEqual({ field: 'name', comparison: '=', criteria: 'x' })
+		expect(createFilter.string('age', '!=', 18)).toEqual({ field: 'age', comparison: '!=', criteria: 18 })
+		expect(createFilter.string('active', '=', true)).toEqual({ field: 'active', comparison: '=', criteria: true })
 	})
 
 	it('array', () => {

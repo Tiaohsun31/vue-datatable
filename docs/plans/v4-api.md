@@ -151,6 +151,7 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - 代價：不能再用 prop 加寬 checkbox 與展開欄，改用 class 加寬。設得比內容寬時目前有效，設得窄則沒有作用。
   - **grilling 補充（2026-12-30）**：以 `headerItemClassName` 對 `checkbox`、`expand` 欄回傳有 `min-width` 的 class，固定欄的位置也會跟著正確（以 Chrome 實測）。
   - 「由內容決定寬度」是指內部仍以 36px 當作宣告的寬度，內容較寬時撐開；不能改成沒有寬度，否則有固定欄時會變成 100px。
+  - **S6 補充（2026-12-30）**：回傳的 class 是 Tailwind 4 的 utility（例如 `min-w-[120px]`）時也有效。
 - 保留 `headerItemClassName`、`bodyRowClassName`、`bodyItemClassName`、`bodyExpandRowClassName`：可傳函式，依資料決定樣式，CSS 做不到。
 - vue-datepicker 沒有 class 或樣式 props（2026-12-29 檢查 `feat/v3` 的全部 props），已採用根元素 `class` 加固定 class 名稱的做法，不必跟著調整。
 
@@ -162,6 +163,9 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **grilling 補充（2026-12-29）**：3.4 的 `'auto'` 與未指定完全相同，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。全域設為 `'light'` 時，單一表格可用 `'auto'` 改回跟隨系統。
 - **已變更（2026-12-29，見 [D24]）**：`'auto'` 與「未指定時為淺色」都在 v4 提供，兩者不再相同；其餘不變。
 - **grilling 補充（2026-12-30）**，展開內容裡的表格：優先順序為自己的 `mode` ＞ 外層表格 ＞ 全域預設值 ＞ 淺色。這是 [D1] 優先序的唯一例外。
+- **S6 補充（2026-12-30）**：
+  - 「外層表格」適用於外層表格所有 slot 裡的表格，不限展開內容；從儲存格開啟、以 `Teleport` 移到別處的對話框也算。
+  - 外層明確指定 `'light'` 或 `'dark'` 時，內層自己寫 `'auto'` 仍跟著外層，不改為跟隨系統。內層已移到外層的 DOM 之外（`Teleport`）時不受此限，跟隨頁面與系統。
 
 ### [D10] 移除 `item.expandLoading`（2026-12-29，v4）
 
@@ -595,7 +599,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | S3 | [D3]、[D13] 的 3.3.1 部分，以及 `alternating=false` 時展開內容仍有交替底色的缺陷 | 重現測試、三種瀏覽器 e2e、`reference.md`、CHANGELOG | 已驗證 | 見〈實作紀錄〉 |
 | S4 | [D2] 分頁與排序的 `v-model`，以及 `loading` 期間搜尋或改筆數不會回到第 1 頁的缺陷 | 測試、型別測試、SSR 渲染測試、五個 e2e 專案、文件（reference、README 中英、CHANGELOG） | 已驗證 | [2026-12-29-v4-api-s4.md](../verifications/2026-12-29-v4-api-s4.md) |
 | S5 | 不移除既有寫法的項目：[D9] 的 `'auto'`、[D11]、[D12] 的文件說明、[D19] 的 `header` slot `sortType`、[D20]；[todo.md](../todo.md) 的三個缺陷（每頁筆數選單無法用鍵盤選擇、勾選框沒有名稱、載入中的遮罩蓋不住固定欄）；`reference.md` 的兩個範例：欄位對齊（`headerItemClassName` 加 `bodyItemClassName`，含多表格共用函式、slot 內容為 flex 時的寫法）、以過濾 `headers` 隱藏欄位 | 測試、型別測試、五個 e2e 專案、文件、CHANGELOG | 已驗證 | [2026-12-29-v4-api-s5.md](../verifications/2026-12-29-v4-api-s5.md) |
-| S6 | 移除與改名：[D8]、[D9]（未指定改為淺色、巢狀表格）、[D10]、[D12]、[D15]、[D16]、[D17]、[D18]，以及 [D19] 除清除排序與 `Header.sort` 以外的型別 | 測試、型別測試、五個 e2e 專案、文件（reference、`docs/api/`、README 中英、CHANGELOG） | 未開始 | — |
+| S6 | 移除與改名：[D8]、[D9]（未指定改為淺色、巢狀表格）、[D10]、[D12]、[D15]、[D16]、[D17]、[D18]，以及 [D19] 除清除排序與 `Header.sort` 以外的型別 | 測試、型別測試、五個 e2e 專案、文件（reference、`docs/api/`、README 中英、CHANGELOG） | 待驗證 | [2026-12-30-v4-api-s6.md](../verifications/2026-12-30-v4-api-s6.md) |
 | S7 | 資料與選取：[D6]、[D14]；[todo.md](../todo.md) 的「表頭文字剛好是 `checkbox`」 | 同上 | 未開始 | — |
 | S8 | 排序與分頁：[D4]、[D5]、[D7]、[D26]、[D27]、[D28]，以及 [D19] 的清除排序 | 同上 | 未開始 | — |
 | S9 | 展開：[D13] 的 v4 部分（含移除 `expandTransition`）、[D25] | 同上，另加 SSR 渲染測試 | 未開始 | — |

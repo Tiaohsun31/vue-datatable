@@ -80,14 +80,15 @@ app.use(DataTable, {
 ```
 
 - Order: prop on the table > `defaults` > built-in default. Leaving a prop out (or passing `undefined`)
-  inherits; an explicit value wins, including `false`: `<DataTable :fixed-header="false" … />`.
+  inherits; an explicit value wins, including `false`: `<DataTable :fixed-header="false" … />`. Only `mode` has one more step: a table inside
+  another table's slot uses the outer table's `mode` before `defaults`.
 - Only these props: `theme`, `mode`, `alternating`, `noHover`, `borderRow`, `borderCell`, `fixedHeader`,
   `showScrollHint`, `locale`, `localeOverrides`, `rowsPerPage`, `rowsItems` (type `DataTableDefaults`).
 - Works for every `<DataTable>` in the app, also when the component is imported locally.
 - `localeOverrides` merges key by key with the table's own. A table whose `locale` differs from the
   app-wide one (`'en'` when unset) ignores the app-wide `localeOverrides`. `'en'` and `'en-US'` count as the same locale.
 - Pass a `reactive()` object to change the defaults later. `rowsPerPage` is still read once on mount.
-- Once `defaults.mode` is set, a single table goes back to following the page and the OS with `mode="auto"` (since 4.0).
+- Once `defaults.mode` is set, a single table follows the OS with `mode="auto"` (since 4.0).
 
 ## Recipes
 
@@ -243,7 +244,6 @@ Also in server-side mode:
 - `searchValue`, `searchField`, `filterOptions`, `currentPage`, `rowsPerPage`, `sortBy` and `sortType` are ignored, also with `v-model`, and their `update:` events are not emitted: send search and filters to your API, and set the page, size and sort in `serverOptions`.
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does). If you keep rows from other pages selected, note that the header checkbox **replaces** the whole selection: checking it leaves only the current page's rows, unchecking it empties the selection.
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
-- `updateSort` is not emitted; watch `serverOptions`.
 - With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `null`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
 - Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
 - After the user clears a sort (`mustSort: false`, without `multiSort`), the emitted `sortBy` / `sortType` are `null`, as typed in `ServerOptionsComputed` (the `ServerOptions` type only says optional). If your API expects `undefined`, convert before sending: `sortBy ?? undefined`.
@@ -349,10 +349,19 @@ is still searched (list the visible fields in `searchField` to avoid that). Keep
 <DataTable theme="emerald" mode="light" locale="zh-TW" :locale-overrides="{ emptyMessage: 'No orders yet' }" … />
 ```
 
-Without `mode`, or with `mode="auto"` (since 4.0), the table turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`,
-**or when the operating system is in dark mode** (`prefers-color-scheme`), unless a parent
-element has `[data-tia-mode="light"]`. If your app has no dark theme, set `mode="light"`, otherwise users with a dark OS setting get a dark table inside a light
-page. If your app does have a dark theme, bind it: `:mode="isDark ? 'dark' : 'light'"`.
+Since 4.0 the table is **light unless you say otherwise**; before that it followed the operating system.
+
+| `mode` | Result |
+| --- | --- |
+| not set | Light. Dark inside a page (or any parent) with a `.dark` class or `[data-tia-mode="dark"]`. |
+| `'auto'` | Same, and also dark when the OS is in dark mode (`prefers-color-scheme`), unless a parent has `[data-tia-mode="light"]`. |
+| `'light'` / `'dark'` | Always that mode. |
+
+- If your app has its own dark theme without a `.dark` class, bind it: `:mode="isDark ? 'dark' : 'light'"`. For an app that
+  follows the OS, set `mode: 'auto'` once in the [app-wide defaults](#app-wide-defaults).
+- **Tables inside another table** (in any slot, also in a dialog opened from a cell and teleported elsewhere): own `mode` >
+  the outer table's `mode` > app-wide default > light. Inside an outer table with `mode="light"` or `"dark"`, a table
+  with `mode="auto"` follows the outer table, not the OS; one teleported out of it follows the page and the OS.
 
 ## Props
 
@@ -429,7 +438,7 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
   there are no rows, nothing is emitted, so you can mount first and load later.
 - `loading` blocks only the user's paging; changing the bound `currentPage` still works.
 - **Events of one action are emitted together**, only for what changed: `update:rowsPerPage` then `update:currentPage`;
-  `update:sortBy` then `update:sortType` (then `updateSort`). So `watch([page, size], …)` runs once. If you veto
+  `update:sortBy` then `update:sortType`. So `watch([page, size], …)` runs once. If you veto
   only the rows per page while `currentPage` is bound too, page 1 is still stored; veto both to stay on the page.
   If `currentPage` is **not** bound, `update:currentPage` is still emitted but the table stays on its page until you store
   the rows per page, so a listener should ignore it after a veto. The same goes for `sortBy` bound without `sortType`.
@@ -477,7 +486,6 @@ Order: search → filter → sort → paginate.
 | `clickRowToExpand` | `boolean` | `false` | Needs the `expand` slot. |
 | `expandColumn` | `string` | `''` | A header `value`; the expand button is rendered in that column. |
 | `expandTransition` | `boolean` | on when the `expand` slot is used | Animate expanding (skipped when the OS asks for reduced motion). While on, collapsed content is rendered but hidden and not focusable; `false` renders it only while expanded. |
-| `preventContextMenuRow` | `boolean` | `false` | **Deprecated, no effect.** Call `event.preventDefault()` in `@contextmenu-row`. |
 
 ### Extra columns
 
@@ -486,24 +494,29 @@ Order: search → filter → sort → paginate.
 | `showIndex` | `boolean` | `false` | Leading row-number column (numbers continue across pages). |
 | `showIndexSymbol` | `string` | `'#'` | Its header text. |
 | `indexColumnWidth` | `number` | `60` | px |
-| `checkboxColumnWidth` | `number \| null` | `null` (= 36) | px |
-| `expandColumnWidth` | `number` | `36` | px |
+
+The checkbox and expand-button columns are as wide as their content. To widen them, return a class with a `min-width`
+for the header `value` `checkbox` or `expand` (pinned columns next to them stay aligned). Without the built-in header
+(`hideHeader` or the `customize-headers` slot), use `bodyItemClassName` instead:
+
+```vue
+<DataTable :header-item-class-name="(h) => (h.value === 'checkbox' ? 'wide' : '')" … />
+<!-- global CSS: .wide { min-width: 80px }; in <style scoped>: :deep(.wide). Or a Tailwind class: 'min-w-20' -->
+```
 
 ### Fixed / sticky
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `fixedHeader` | `boolean` | `false` | Sticky header while the table scrolls vertically (constrain its height). |
-| `fixedCheckbox` | `boolean` | `false` | Pin the checkbox column. Only needed when no header is `fixed`; otherwise it is pinned automatically. |
-| `fixedIndex` | `boolean` | `false` | Automatic when any header is `fixed`. |
-| `fixedExpand` | `boolean` | `false` | Automatic when any header is `fixed`. |
+| `fixedCheckbox` | `boolean` | `false` | Pin the checkbox column. Only needed when no header is `fixed`: otherwise the checkbox, row-number and expand-button columns are all pinned automatically. |
 
 ### Appearance
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `theme` | built-in color name \| any CSS color | `undefined` (indigo, from CSS) | Overrides `--color-vdt-primary` for this table only. Names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`. Or `'#6366f1'`, `'oklch(…)'`. |
-| `mode` | `'light' \| 'dark' \| 'auto'` | — | Unset or `'auto'` (since 4.0): dark if the page has `.dark` / `[data-tia-mode="dark"]` **or** the OS is in dark mode; a parent with `[data-tia-mode="light"]` keeps it light. |
+| `mode` | `'light' \| 'dark' \| 'auto'` | — (light) | Unset: light, or dark if the page has `.dark` / `[data-tia-mode="dark"]`. `'auto'` also follows the OS. A table inside another table uses the outer one's mode unless it sets its own. See [Theme, dark mode, language](#theme-dark-mode-language). |
 | `alternating` | `boolean` | `true` | Zebra rows. |
 | `noHover` | `boolean` | `false` | |
 | `borderRow` | `boolean` | `true` | |
@@ -516,8 +529,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `locale` | `'en' \| 'en-US' \| 'zh-TW' \| 'zh-CN' \| 'ja-JP' \| 'ko-KR'` | `'en'` | `'en-US'` is another name for `'en'`. `en-US`, `ja-JP`, `ko-KR`: since 4.0. |
-| `localeOverrides` | `Partial<DataTableLocale>` | — | Override strings, or pass a full locale for another language. See [i18n](./i18n.md). |
-| `emptyMessage` / `rowsPerPageMessage` / `rowsOfPageSeparatorMessage` | `string` | — | Highest priority; prefer `localeOverrides`. |
+| `localeOverrides` | `Partial<DataTableLocale>` | — | Override strings, e.g. `{ emptyMessage: 'No orders yet' }`, or pass a full locale for another language. See [i18n](./i18n.md). |
 
 ### Accessibility and horizontal overflow
 
@@ -528,12 +540,11 @@ Order: search → filter → sort → paginate.
 
 ### Class hooks
 
-`wrapperClassName`, `containerClassName`, `tableClassName`, `headerClassName`, `bodyClassName`,
-`footerClassName`, `mobileFooterClasses`, `desktopFooterClasses`: a class string (default `''`).
 `headerItemClassName` (`(header, columnNumber1Based) => string`), `bodyRowClassName` /
 `bodyExpandRowClassName` (`(item, rowIndex0Based) => string`), `bodyItemClassName`
-(`(columnValue, rowIndex0Based) => string`): a string or a function. Prefer the `.vdt-*` CSS hooks
-(see [Styling](#styling)) for global looks; use these for per-row / per-cell conditions.
+(`(columnValue, rowIndex0Based) => string`): a string or a function. Use these for per-row / per-cell conditions.
+For everything else put a `class` on `<DataTable>` (it lands on the root element) and use the `.vdt-*` classes in CSS, e.g.
+`.orders .vdt-thead { … }` for `<DataTable class="orders">` (inside `<style scoped>`: `.orders :deep(.vdt-thead)`); see [Styling](#styling).
 
 ## `Header`
 
@@ -545,7 +556,6 @@ interface Header {
   fixed?: boolean | 'left' | 'right' // pin while scrolling horizontally; true = 'left'; give it a width ('left' / 'right': since 4.0)
   fixedPosition?: 'left' | 'right'   // deprecated, still works: the side of a column with fixed: true; no effect without `fixed`, ignored when `fixed` is a side
   width?: number                     // px, minimum; longer content still widens the column
-  // sortType is managed by the table — do not set it
 }
 ```
 
@@ -562,14 +572,12 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks on the checkbox or expand button. `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
 | `contextmenuRow` | same as `clickRow` | Right click. |
 | `selectRow` / `deselectRow` | `(row: T)` | A row checkbox toggled. |
-| `selectAll` | — | Header checkbox selected all. |
 | `update:currentPage` | `(page: number)` | Page changed (or, when bound, requested) or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
 | `update:rowsPerPage` | `(rowsPerPage: number)` | Rows per page changed by the user, or requested when bound. |
 | `update:sortBy` | `(sortBy: string \| string[])` | Sorted field changed, or requested when bound; `''` = cleared, an array when `multiSort`. |
 | `update:sortType` | `(sortType: 'asc' \| 'desc' \| SortType[])` | Sort direction changed, or requested when bound. |
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
-| `updateSort` | `({ sortBy: string, sortType: 'asc' \| 'desc' \| null })` | The user clicked a sortable header — **client-side mode only**. |
 | `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed. Not emitted on mount. |
 | `updatePageItems` | `(rows: T[])` | Rows on the current page changed. |
 | `updateTotalItems` | `(rows: T[])` | Rows after search / filter / sort changed. |
@@ -596,13 +604,30 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | `empty-message` | — | Empty state. |
 | `loading` | — | Loading overlay content. |
 | `scroll-hint` | `{ hasHorizontalOverflow }` | Overflow hint text (`showScrollHint`). |
-| `pagination` | `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, buttonsPagination, nextPage, prevPage, updatePage, rawProps }` | Desktop pagination controls. |
-| `pagination-info` | `{ firstIndex, lastIndex, total, separator, rawProps }` | "1–25 of 100". |
-| `rows-per-page` | `{ current, options, message, update, rawProps }` | Rows-per-page selector. |
-| `footer-desktop` / `footer-mobile` | `FooterSlotProps` | One footer layout. |
-| `footer-content` | `FooterContentSlotProps` (pagination state + `items`, `selectedItems`, `headers`) | The whole footer. |
+| `pagination` | `FooterSlotProps<T>` | Desktop pagination controls. |
+| `pagination-info` | `FooterSlotProps<T>` | "1–25 of 100". |
+| `rows-per-page` | `FooterSlotProps<T>` | Rows-per-page selector. |
+| `footer-desktop` / `footer-mobile` | `FooterSlotProps<T>` | One footer layout. |
+| `footer-content` | `FooterSlotProps<T>` | The whole footer. |
 
-`rawProps` is the full `FooterSlotProps`. More examples: [slots](./slot.md).
+All six footer slots receive the same props (since 4.0):
+
+| `FooterSlotProps<T>` | Type |
+| --- | --- |
+| `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based) |
+| `isFirstPage`, `isLastPage` | `boolean` |
+| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
+| `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
+| `rowsPerPage`, `rowsItems` | `number`, `number[]` |
+| `nextPage()`, `prevPage()`, `updatePage(page)`, `updateRowsPerPage(n)` | actions |
+| `items`, `selectedItems` | `T[]` — rows on this page, selected rows |
+| `multipleSelectStatus` | `'allSelected' \| 'partSelected' \| 'noneSelected'` |
+| `headers` | `Header[]` |
+| `rowsPerPageMessage`, `rowsOfPageSeparatorMessage` | `string` — text of the current locale |
+| `hideRowsPerPage`, `hidePaginationInfo`, `buttonsPagination` | `boolean` — the props of the same name |
+| `theme` | `string \| undefined` |
+
+More examples: [slots](./slot.md).
 
 ## Instance (template ref)
 
@@ -612,18 +637,19 @@ const table = ref<DataTableInstance>()
 table.value?.updatePage(1)
 ```
 
-`DataTableInstance` also declares `props`; it was never available at runtime and is deprecated.
+The members have the same names as the footer slot props. **The state is read-only** (since 4.0): assigning, e.g.
+`table.value.currentPaginationNumber = 2`, does nothing and logs a Vue warning in development. Use the methods.
 
 | Member | Type |
 | --- | --- |
 | `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based) |
 | `isFirstPage`, `isLastPage` | `boolean` |
 | `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based) |
-| `clientItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
-| `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation |
-| `rowsPerPageOptions`, `rowsPerPageActiveOption` | `number[]`, `number` |
-| `updateRowsPerPageActiveOption(n)` | change rows per page (values that are not above 0 are ignored in client-side mode) |
-| `hasHorizontalOverflow` | `boolean`, read-only |
+| `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
+| `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation; nothing happens while `loading` |
+| `rowsItems`, `rowsPerPage` | `number[]`, `number` |
+| `updateRowsPerPage(n)` | change rows per page (values that are not above 0 are ignored in client-side mode) |
+| `hasHorizontalOverflow` | `boolean` |
 
 When `currentPage` or `rowsPerPage` is bound, these methods emit the event and wait for your value, like the footer does.
 
@@ -641,7 +667,7 @@ accepts [`{ defaults }`](#app-wide-defaults).
 
 | Call | Matches |
 | --- | --- |
-| `createFilter.string(field, '=' \| '!=', value)` | strict equality |
+| `createFilter.string(field, '=' \| '!=', value)` | strict equality; `value` is a string, number or boolean (`1` does not match `'1'`). Find empty fields with `''`: `null`, `undefined` and missing values are compared as `''`, so `null` never matches |
 | `createFilter.number(field, '>' \| '>=' \| '<' \| '<=', n)` | numeric compare (strings are parsed) |
 | `createFilter.number(field, 'between', [min, max])` | inclusive range |
 | `createFilter.array(field, [a, b])` | value is one of |
@@ -649,12 +675,10 @@ accepts [`{ defaults }`](#app-wide-defaults).
 
 Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `DataTableInstance`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
 `Header`, `ServerOptions`, `ServerOptionsComputed`, `SortType`, `FilterOption` (+ `NumberFilterOption`,
-`StringFilterOption`, `ArrayFilterOption`, `CustomFilterOption`, `SimpleFilterOption`),
-`ClickRowArgument<T>`, `UpdateSortArgument`, `PaginationInfo`, `DataTableLocale`, `LocaleName`,
-`TailwindColor`, `TextDirection`, `HeaderItemClassNameFunction`, `BodyRowClassNameFunction<T>`,
-`BodyItemClassNameFunction`, `BodyRowDisabledFunction<T>`, `FooterSlotProps`,
-`FooterContentSlotProps<T>`, `FooterPaginationSlotProps`, `FooterPaginationInfoSlotProps`,
-`FooterRowsPerPageSlotProps`, `DataTableSlotFunctions<T>`.
+`StringFilterOption`, `ArrayFilterOption`, `CustomFilterOption`),
+`ClickRowArgument<T>`, `PaginationInfo`, `DataTableLocale`, `LocaleName`,
+`TailwindColor`, `HeaderItemClassNameFunction`, `BodyRowClassNameFunction<T>`,
+`BodyItemClassNameFunction`, `BodyRowDisabledFunction<T>`, `FooterSlotProps<T>`, `DataTableSlotFunctions<T>`.
 
 ## Styling
 
@@ -667,7 +691,7 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
   colors: `--color-vdt-surface`, `--color-vdt-content`, `--color-vdt-outline`, …
   Sizes: `--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, … See [theme](./theme.md).
 - The `@tiaohsun/vue-*` family shares `--tia-*` tokens (`--tia-theme-primary`, `[data-tia-mode]`).
-- With Tailwind in your app you can pass utilities to the class props; use the `!` modifier
+- With Tailwind in your app you can pass utilities to `class` and the class props; use the `!` modifier
   (`'!bg-red-50'`) to beat the defaults.
 
 ## Pitfalls
@@ -675,8 +699,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 1. **`itemsSelected` must be an array to show checkboxes.** `null` (the default) means "no selection".
 2. **Set `item-key`.** Without it, rows are identified by their content: two identical rows are
    treated as one, and editing a row's data changes its identity.
-3. **No dark theme in your app? Set `mode="light"`.** Without `mode` the table follows the OS dark
-   mode and turns dark inside a light page.
+3. **The table does not follow the OS dark mode by itself** (since 4.0). Set `mode="auto"`, or use a `.dark` class
+   on the page; see [Theme, dark mode, language](#theme-dark-mode-language).
 4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are only initial values unless bound with `v-model`**
    (since 4.0; see [Controlling page and sort](#controlling-page-and-sort)).
 5. **Server-side mode** ([details](#server-side-paging-and-sorting)): the table never fetches and
@@ -690,7 +714,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 8. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
    `click-row-to-select` or `click-row-to-expand`.
 9. **Rows in event payloads may be copies.** Find the original row by id.
-10. **`updateSort` does not fire in server-side mode**; watch `serverOptions` instead.
+10. **Unknown props and events are not reported in templates** by `vue-tsc` unless your app turns on `strictTemplates`.
+    A prop that does not exist ends up as an HTML attribute on the root element. Check names against this page.
 11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
 12. **`hideFooter` does not turn paging off** (client-side mode). Only the first `rowsPerPage` rows (25, or
     your app-wide default) are shown, with no built-in control to reach the rest. Also pass a `rowsPerPage` that covers all rows.

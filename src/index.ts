@@ -23,7 +23,7 @@ export const install = (app: App, options?: DataTablePluginOptions) => {
  */
 type DataTableComponentType = typeof DataTableComponent &
 	ComponentOptions &
-	(abstract new () => ComponentPublicInstance<DataTableProps> & Omit<DataTableInstance, 'props'>) & { install: typeof install }
+	(abstract new () => ComponentPublicInstance<DataTableProps> & DataTableInstance) & { install: typeof install }
 
 // 導出組件本身：保留泛型簽章（<DataTable :items="users"> 推導列型別），並掛上 install
 const DataTable = Object.assign(DataTableComponent, { install }) as DataTableComponentType
@@ -52,7 +52,6 @@ export type {
 	// 功能相關類型
 	SortType,
 	FilterOption,
-	TextDirection,
 
 	// 功能性類型
 	HeaderItemClassNameFunction,
@@ -68,23 +67,13 @@ export type {
 	StringFilterOption,
 	ArrayFilterOption,
 	CustomFilterOption,
-	SimpleFilterOption,
 
 	// 事件相關類型
 	ClickRowArgument,
-	UpdateSortArgument,
 } from './types/public'
 
 // 插槽型別（供外部標註）
-export type {
-	DataTableSlots,
-	DataTableSlotFunctions,
-	FooterSlotProps,
-	FooterContentSlotProps,
-	FooterPaginationSlotProps,
-	FooterPaginationInfoSlotProps,
-	FooterRowsPerPageSlotProps,
-} from './types/slot'
+export type { DataTableSlots, DataTableSlotFunctions, FooterSlotProps } from './types/slot'
 
 // 事件型別；update:serverOptions 事件 payload 型別
 export type { DataTableEmits, ServerOptionsComputed } from './types/internal'

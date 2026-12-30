@@ -48,9 +48,17 @@ v3 起，元件出貨**自包含樣式表**（免裝 Tailwind），主題以 CSS
 <DataTable ... mode="dark" />   <!-- 'light' | 'dark' | 'auto' -->
 ```
 
-- 設定 `mode` → 元件根容器加上 `data-vdt-mode="dark|light"`。
-- **宿主沒有深色主題時請設 `mode="light"`**：未設定時，使用者的作業系統是深色模式，表格就會單獨變暗，與淺色頁面不搭。宿主有深色主題時，綁定它的狀態：`:mode="isDark ? 'dark' : 'light'"`。
-- **未設定 `mode`，或 `mode="auto"`（4.0 起）** → 外層有 `.dark` 或 `[data-tia-mode="dark"]`，**或**作業系統是深色模式時變暗。外層有 `[data-tia-mode="light"]` 時維持淺色；只針對單一表格強制淺色請用 `mode="light"`。
+| `mode` | 結果 |
+| --- | --- |
+| 未設定 | 淺色；外層有 `.dark` 或 `[data-tia-mode="dark"]` 時變深 |
+| `'auto'`（4.0 起） | 同上，作業系統是深色模式時也變深；外層有 `[data-tia-mode="light"]` 時維持淺色 |
+| `'light'`、`'dark'` | 固定使用該模式 |
+
+- **4.0 起未設定時是淺色**，先前會跟隨作業系統。要維持先前的行為，用 `app.use(DataTable, { defaults: { mode: 'auto' } })` 設定一次。
+- 宿主有自己的深色主題、但頁面沒有 `.dark` class 時，綁定它的狀態：`:mode="isDark ? 'dark' : 'light'"`。
+- 設定 `mode` 後，元件根容器會加上 `data-vdt-mode="light|dark|auto"`。
+- **表格裡的表格**：放在另一個表格的任何 slot 裡（包含從儲存格開啟、以 `Teleport` 移到別處的對話框），依序使用自己的 `mode`、外層表格的 `mode`、全域預設值，都沒有就是淺色。
+  - 外層是 `mode="light"` 或 `"dark"` 時，內層的 `mode="auto"` 跟著外層，不跟隨作業系統；已經用 `Teleport` 移出外層的，跟隨頁面與作業系統。
 
 中性語義色（surface / content / outline / interactive）有淺色與深色兩套，會隨模式自動切換，亦可覆寫，例如：
 

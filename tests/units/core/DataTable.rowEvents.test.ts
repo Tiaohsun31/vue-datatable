@@ -23,6 +23,20 @@ describe('DataTable row events', () => {
 	})
 })
 
+// [D15]：3.x 另外送出 selectAll 與 updateSort，內容與 update: 事件重複
+describe('DataTable emits one set of events', () => {
+	it('for sorting and select-all', async () => {
+		const events: string[] = []
+		const names = ['selectAll', 'updateSort', 'update:itemsSelected', 'update:sortBy', 'update:sortType']
+		const listeners = Object.fromEntries(names.map((name) => [`on${name[0]!.toUpperCase()}${name.slice(1)}`, () => events.push(name)]))
+		const sortable = [{ text: 'Name', value: 'name', sortable: true }]
+		const w = mount(DataTable, { props: { headers: sortable, items, itemKey: 'id', itemsSelected: [], sortType: 'desc', ...listeners } })
+		await w.get('.vdt-thead .vdt-checkbox').trigger('click')
+		await w.findAll('.vdt-thead-th')[1]!.trigger('click')
+		expect(events).toEqual(['update:itemsSelected', 'update:sortBy', 'update:sortType'])
+	})
+})
+
 // 渲染複本會加上 checkbox / index；使用者自己的同名欄位要原樣交回
 describe('DataTable rows that already have `index` or `checkbox` fields', () => {
 	const headers = [{ text: 'Name', value: 'name' }]

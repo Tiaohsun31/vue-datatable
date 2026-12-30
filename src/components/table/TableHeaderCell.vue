@@ -88,7 +88,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits<{
-	(e: 'headerClick', header: Header): void
+	(e: 'headerClick', header: HeaderForRender): void
 	(e: 'toggleSelectAll', checked: boolean): void
 }>()
 
@@ -108,7 +108,7 @@ const getHeaderSlotName = (header: Header) => {
 	return slotNames.find((name) => slots[name]) || 'header'
 }
 
-const handleHeaderClick = (header: Header) => {
+const handleHeaderClick = (header: HeaderForRender) => {
 	if (header.sortable && header.sortType) {
 		emit('headerClick', header)
 	}

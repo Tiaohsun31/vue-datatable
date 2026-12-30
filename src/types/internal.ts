@@ -1,6 +1,6 @@
 // 內部型別；其中 DataTableEmits、ServerOptionsComputed 經 src/index.ts 對外匯出。
 // 必須是 .ts（不能是 .d.ts）：tsc 不會輸出 .d.ts 輸入檔，dist/types/public.d.ts 會找不到它。
-import type { SortType, Header, Item, ServerOptions, ClickRowArgument, UpdateSortArgument } from './public'
+import type { SortType, Header, Item, ServerOptions, ClickRowArgument } from './public'
 
 // 服務端選項計算結果：由 ServerOptions 衍生（page/rowsPerPage 必填，sort* 必填但可為 null）
 export type ServerOptionsComputed = Omit<ServerOptions, 'sortBy' | 'sortType'> & {
@@ -8,8 +8,8 @@ export type ServerOptionsComputed = Omit<ServerOptions, 'sortBy' | 'sortType'> &
 	sortType: SortType | SortType[] | null
 }
 
-// 渲染用表頭：結構與 Header 一致
-export type HeaderForRender = Header
+// 渲染用表頭：使用端的 Header 加上目前的排序方向
+export type HeaderForRender = Header & { sortType?: SortType | 'none' }
 
 // 客戶端排序選項
 export type ClientSortOptions = {
@@ -43,8 +43,6 @@ export type DataTableEmits<T extends Item = Item> = {
 	deselectRow: [item: T]
 	/** A row was expanded; `index` is the 0-based index across all pages. */
 	expandRow: [index: number, item: T]
-	/** The sort changed (client-side mode only; server-side mode emits `update:serverOptions`). */
-	updateSort: [arg: UpdateSortArgument]
 	/** Client-side mode: the page changed or an invalid page was corrected (`v-model:current-page`). */
 	'update:currentPage': [page: number]
 	/** Client-side mode: the user picked another number of rows per page (`v-model:rows-per-page`). */
@@ -61,8 +59,6 @@ export type DataTableEmits<T extends Item = Item> = {
 	updatePageItems: [items: T[]]
 	/** Rows after search / filter / sort changed (client-side mode). */
 	updateTotalItems: [items: T[]]
-	/** The header checkbox selected all rows. */
-	selectAll: []
 	/** 容器水平溢出狀態改變時觸發（唯讀狀態，請用 @update:has-horizontal-overflow 監聽） */
 	'update:hasHorizontalOverflow': [value: boolean]
 }

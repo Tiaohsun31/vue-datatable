@@ -109,7 +109,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
-- No dark theme in this app: set `mode="light"`.
+- Tables are light by default; for a table that follows the OS set `mode="auto"`.
 ```
 
 ## 主題與樣式
@@ -125,7 +125,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 ```
 
 - 內建色名：`slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`。
-- 未設定 `mode` 或設為 `mode="auto"` 時，跟隨頁面的 `.dark` class、`[data-tia-mode]`，最後是系統的 `prefers-color-scheme`。**宿主沒有深色主題時請設 `mode="light"`**，否則作業系統為深色模式的使用者會看到單獨變暗的表格。
+- 未設定 `mode` 時是淺色，頁面有 `.dark` class 或 `[data-tia-mode="dark"]` 時變深。`mode="auto"` 另外跟隨系統的 `prefers-color-scheme`。表格裡的表格沒有自己指定時，使用外層表格的模式。
 - 尺寸也是 token（`--vdt-text-sm`、`--vdt-space-3`、`--vdt-radius` …）。詳見 [主題與顏色](docs/api/theme.md)。
 - 專案本身有用 Tailwind 的話，可以把 utility 傳給 class 類 props（`body-row-class-name` 等）；
   用 `!` modifier（`'!bg-blue-100'`）蓋過預設樣式。
@@ -163,9 +163,11 @@ function edit(id: number) { /* 開啟編輯 */ }
 prop 與 slot 名稱沿用，差異如下：
 
 - 要 import `@tiaohsun/vue-datatable/style.css`；樣式改用 `theme` / `mode`、`.vdt-*` class 與 CSS 變數，取代原本的 SCSS 與顏色 props。
-- `tableClassName` 現在套用在 `<table>`；根元素改用 `wrapperClassName`。移除 `headerTextDirection` / `bodyTextDirection`，改用 `headerClassName` / `bodyClassName`（預設靠左）。
+- 移除大部分的 class prop：在 `<DataTable>` 寫 `class`，再用 CSS 的 `.vdt-*` 覆寫（例如 `tableClassName` → `.my-table .vdt-table`）。`headerTextDirection` / `bodyTextDirection` 也已移除，見[欄位對齊](docs/api/reference.md#align-columns)（預設靠左）。
+- 文字 prop（`emptyMessage`、`rowsPerPageMessage`、`rowsOfPageSeparatorMessage`）改放進 `localeOverrides`；移除 `checkboxColumnWidth`、`expandColumnWidth`、`fixedIndex`、`fixedExpand` 與 `updateSort` 事件（改用 `v-model:sort-by`／`v-model:sort-type`）。
+- 另外移除 `selectAll` 事件（改用 `update:itemsSelected`）與 `preventContextMenuRow`（在 `@contextmenu-row` 呼叫 `event.preventDefault()`）。實例成員改名：`clientItemsLength` → `totalItemsLength`、`rowsPerPageOptions` → `rowsItems`、`rowsPerPageActiveOption` → `rowsPerPage`、`updateRowsPerPageActiveOption` → `updateRowsPerPage`。
 - 搜尋預設為不分大小寫的子字串比對（要用正規表達式請設 `search-type="regex"`）。
-- 新增：`itemKey`、列型別推導、`expandColumn`、`expandTransition`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、`containerClassName`、`footerClassName`、水平溢出相關 props。
+- 新增：`itemKey`、列型別推導、`expandColumn`、`expandTransition`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、水平溢出相關 props。
 - 手機版頁尾只有上一頁／下一頁。
 
 ## 致謝

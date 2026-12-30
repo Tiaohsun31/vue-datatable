@@ -2,11 +2,18 @@
 import { createApp } from 'vue'
 
 import DataTable, {
+	createFilter,
 	install,
 	locales,
+	type BodyRowDisabledFunction,
 	type DataTableDefaults,
+	type DataTableEmits,
 	type DataTableInstance,
 	type DataTableLocale,
+	type DataTableProps,
+	type DataTableSlots,
+	type FilterOption,
+	type FooterSlotProps,
 	type Header,
 	type LocaleName,
 } from '../../src/index'
@@ -42,3 +49,88 @@ export const fixedForms: Header[] = [
 export const wrongSide: Header = { text: '', value: 'a', fixed: 'top' }
 
 export const goToFirstPage = (table: DataTableInstance) => table.updatePage(1)
+
+// v4 移除的 prop 與事件。模板裡寫了不存在的名稱時，vue-tsc 預設不報錯，所以在這裡檢查
+type Expect<T extends true> = T
+type Missing<Keys extends string, From> = Keys & keyof From extends never ? true : Keys & keyof From
+type RemovedProps =
+	| 'wrapperClassName'
+	| 'containerClassName'
+	| 'tableClassName'
+	| 'headerClassName'
+	| 'bodyClassName'
+	| 'footerClassName'
+	| 'mobileFooterClasses'
+	| 'desktopFooterClasses'
+	| 'rowsPerPageMessage'
+	| 'rowsOfPageSeparatorMessage'
+	| 'emptyMessage'
+	| 'checkboxColumnWidth'
+	| 'expandColumnWidth'
+	| 'preventContextMenuRow'
+	| 'fixedIndex'
+	| 'fixedExpand'
+type RemovedMembers = 'clientItemsLength' | 'rowsPerPageOptions' | 'rowsPerPageActiveOption' | 'updateRowsPerPageActiveOption' | 'props'
+export type Removed = [
+	Expect<Missing<RemovedProps, DataTableProps>>,
+	Expect<Missing<'selectAll' | 'updateSort', DataTableEmits>>,
+	Expect<Missing<RemovedMembers, DataTableInstance>>,
+	Expect<Missing<'sortType', Header>>,
+	Expect<Missing<'rawProps' | 'total' | 'current' | 'options' | 'paginationInfo' | 'pagination', FooterSlotProps>>,
+	Expect<Missing<'prepend' | 'append', DataTableSlots>>,
+	// @ts-expect-error 上面的檢查本身要能抓到還存在的名稱
+	Expect<Missing<'items', DataTableProps>>,
+]
+// @ts-expect-error 移除的型別
+export type { FooterContentSlotProps } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { FooterPaginationSlotProps } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { FooterPaginationInfoSlotProps } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { FooterRowsPerPageSlotProps } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { SimpleFilterOption } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { TextDirection } from '../../src/index'
+// @ts-expect-error 移除的型別
+export type { UpdateSortArgument } from '../../src/index'
+
+export const setMembers = (table: DataTableInstance, component: InstanceType<typeof DataTable>) => {
+	table.updateRowsPerPage(table.rowsItems[0]!)
+	component.updatePage(component.currentPaginationNumber + 1)
+	// @ts-expect-error 唯讀
+	table.currentPaginationNumber = 2
+	// @ts-expect-error 唯讀
+	table.rowsPerPage = 10
+	// @ts-expect-error 唯讀
+	table.updatePage = () => {}
+	// @ts-expect-error 唯讀
+	component.currentPaginationNumber = 2
+}
+
+// 6 個頁尾 slot 的參數是同一個型別
+interface Row {
+	id: number
+}
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
+type FooterSlots = 'pagination' | 'pagination-info' | 'rows-per-page' | 'footer-mobile' | 'footer-desktop' | 'footer-content'
+export type FooterSlotsAreSame = Expect<Same<{ [K in FooterSlots]: DataTableSlots<Row>[K] }, Record<FooterSlots, FooterSlotProps<Row>>>>
+
+// reference.md 與 filterOptions.md 的寫法
+export const filters = (status: string | number | boolean): FilterOption[] => {
+	const list: FilterOption[] = []
+	list.push({ field: 'status', comparison: '=', criteria: status })
+	list.push(createFilter.string('level', '!=', 2), createFilter.string('active', '=', true), createFilter.number('age', 'between', [1, 5]))
+	return [...list, { field: 'note', comparison: '=', criteria: '' }, { field: 'age', comparison: '>=', criteria: 18 }]
+}
+// @ts-expect-error 沒有這個比較方式
+export const wrongComparison: FilterOption = { field: 'age', comparison: '=>', criteria: 18 }
+// @ts-expect-error 找空值用 ''
+export const nullCriteria: FilterOption = { field: 'note', comparison: '=', criteria: null }
+// @ts-expect-error 大小比較只接受數字
+export const wrongCriteria: FilterOption = { field: 'age', comparison: '>=', criteria: '18' }
+
+export const disabled: BodyRowDisabledFunction<Row> = (row) => row.id === 1
+// @ts-expect-error 執行時沒有第二個參數
+export const disabledWithIndex: BodyRowDisabledFunction<Row> = (row, index: number) => row.id === index

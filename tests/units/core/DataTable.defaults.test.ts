@@ -40,7 +40,7 @@ describe('app-wide defaults', () => {
 		expect(rowClasses(w)).toEqual(['vdt-tbody-tr', 'bg-vdt-surface', 'vdt-tbody-tr--border-cell'])
 		expect(footerText(w)).toContain('每頁筆數')
 		expect(w.findAll('.vdt-tbody-tr')).toHaveLength(3)
-		expect((w.vm as unknown as { rowsPerPageOptions: number[] }).rowsPerPageOptions).toEqual([3, 6])
+		expect((w.vm as unknown as { rowsItems: number[] }).rowsItems).toEqual([3, 6])
 	})
 
 	it('changes nothing when no defaults are given', () => {
@@ -74,7 +74,7 @@ describe('app-wide defaults', () => {
 	})
 
 	it('does not share the built-in rows-per-page choices between tables', () => {
-		const options = (w: Wrapper) => (w.vm as unknown as { rowsPerPageOptions: number[] }).rowsPerPageOptions
+		const options = (w: Wrapper) => (w.vm as unknown as { rowsItems: number[] }).rowsItems
 		options(mountTable()).push(200)
 		expect(options(mountTable())).toEqual([25, 50, 100])
 	})
@@ -90,9 +90,9 @@ describe('app-wide defaults', () => {
 		expect(rowClasses(mountTable({ borderRow: true }, { borderRow: null }))).not.toContain('vdt-tbody-tr--border-row')
 	})
 
-	it("lets a table go back to following the system with mode='auto'", () => {
-		expect(mountTable({ mode: 'light' }, { mode: 'auto' }).attributes('data-vdt-mode')).toBeUndefined()
-		expect(mountTable({ mode: 'auto' }).attributes('data-vdt-mode')).toBeUndefined()
+	it("lets a table follow the system with mode='auto'", () => {
+		expect(mountTable({ mode: 'light' }, { mode: 'auto' }).attributes('data-vdt-mode')).toBe('auto')
+		expect(mountTable({ mode: 'auto' }).attributes('data-vdt-mode')).toBe('auto')
 		expect(mountTable({ mode: 'auto' }, { mode: 'light' }).attributes('data-vdt-mode')).toBe('light')
 	})
 
@@ -181,10 +181,6 @@ describe('app-wide localeOverrides', () => {
 
 	it('is not inherited when the table passes null', () => {
 		expect(emptyText(mountTable(defaults, { items: [], localeOverrides: null }))).toBe('無可用資料')
-	})
-
-	it('still gives the single message props the highest priority', () => {
-		expect(emptyText(mountTable(defaults, { items: [], emptyMessage: 'prop' }))).toBe('prop')
 	})
 
 	it('skips undefined keys, in the table and in the defaults', () => {

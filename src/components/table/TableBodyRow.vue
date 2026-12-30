@@ -13,7 +13,6 @@
 		@click="handleRowClick"
 		@dblclick="handleRowDoubleClick"
 		@contextmenu="handleContextMenu">
-		<slot name="prepend"></slot>
 		<template v-for="(column, columnIndex) in columns" :key="columnIndex">
 			<TableBodyCell
 				:column="column"
@@ -36,7 +35,6 @@
 				</template>
 			</TableBodyCell>
 		</template>
-		<slot name="append"></slot>
 	</tr>
 </template>
 

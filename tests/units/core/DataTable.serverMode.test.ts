@@ -10,8 +10,8 @@ const page = (p: number, size = 20) => Array.from({ length: size }, (_, i) => ({
 
 type Exposed = {
 	nextPage: () => void
-	updateRowsPerPageActiveOption: (n: number) => void
-	rowsPerPageOptions: number[]
+	updateRowsPerPage: (n: number) => void
+	rowsItems: number[]
 	currentPaginationNumber: number
 }
 
@@ -45,7 +45,7 @@ describe('DataTable server-side mode', () => {
 
 	it('changing rows per page goes back to page 1', async () => {
 		const w = mountServer({ serverOptions: { page: 3, rowsPerPage: 20 } })
-		;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(50)
+		;(w.vm as unknown as Exposed).updateRowsPerPage(50)
 		await nextTick()
 		expect(lastServerOptions(w)).toMatchObject({ page: 1, rowsPerPage: 50 })
 	})
@@ -67,7 +67,7 @@ describe('DataTable server-side mode', () => {
 	})
 
 	describe('rows-per-page options', () => {
-		const options = (w: ReturnType<typeof mount>) => (w.vm as unknown as Exposed).rowsPerPageOptions
+		const options = (w: ReturnType<typeof mount>) => (w.vm as unknown as Exposed).rowsItems
 
 		it('adds a missing serverOptions.rowsPerPage, like client-side mode', () => {
 			expect(options(mountServer({ rowsItems: undefined }))).toEqual([20, 25, 50, 100])
@@ -85,7 +85,7 @@ describe('DataTable server-side mode', () => {
 				rowsItems: undefined,
 				'onUpdate:serverOptions': (serverOptions: unknown) => w.setProps({ serverOptions } as never),
 			})
-			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(50)
+			;(w.vm as unknown as Exposed).updateRowsPerPage(50)
 			await nextTick()
 			await nextTick()
 			expect(w.props('serverOptions')).toMatchObject({ rowsPerPage: 50 })
@@ -94,7 +94,7 @@ describe('DataTable server-side mode', () => {
 
 		it('keeps the original size when the host replaces the picked one', async () => {
 			const w = mountServer({ rowsItems: undefined })
-			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(100)
+			;(w.vm as unknown as Exposed).updateRowsPerPage(100)
 			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 40 } })
 			expect(options(w)).toEqual([20, 40, 25, 50, 100])
 		})
@@ -149,8 +149,8 @@ describe('DataTable server-side mode', () => {
 	it('follows serverOptions.rowsPerPage changed by the host, without emitting it back', async () => {
 		const w = mountServer({ rowsItems: [20, 50] })
 		await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
-		const exposed = w.vm as unknown as { rowsPerPageActiveOption: number; maxPaginationNumber: number }
-		expect(exposed.rowsPerPageActiveOption).toBe(50)
+		const exposed = w.vm as unknown as { rowsPerPage: number; maxPaginationNumber: number }
+		expect(exposed.rowsPerPage).toBe(50)
 		expect(exposed.maxPaginationNumber).toBe(2)
 		expect(w.emitted('update:serverOptions')).toBeUndefined()
 	})
@@ -165,7 +165,7 @@ describe('DataTable server-side mode', () => {
 	it('still emits every choice the user makes after the host changed rowsPerPage', async () => {
 		const w = mountServer({ rowsItems: [20, 50] })
 		const choose = async (n: number) => {
-			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(n)
+			;(w.vm as unknown as Exposed).updateRowsPerPage(n)
 			await nextTick()
 			return lastServerOptions(w)
 		}
@@ -180,7 +180,7 @@ describe('DataTable server-side mode', () => {
 	it('emits once per choice when the host applies it (v-model)', async () => {
 		const w = mountServer({ rowsItems: [20, 50], 'onUpdate:serverOptions': (serverOptions: unknown) => w.setProps({ serverOptions } as never) })
 		for (const n of [50, 20, 50]) {
-			;(w.vm as unknown as Exposed).updateRowsPerPageActiveOption(n)
+			;(w.vm as unknown as Exposed).updateRowsPerPage(n)
 			await nextTick()
 			await nextTick()
 			expect(lastServerOptions(w)).toMatchObject({ rowsPerPage: n })

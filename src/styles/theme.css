@@ -83,6 +83,8 @@
 	--color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
 	--color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
 	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
+	/* 內部使用，不是給使用端覆寫的 token。深淺模式的權重：深色時要混入多少較亮的顏色（捲軸），見 components.css */
+	--vdt-dark-weight: 0%;
 
 	/* 狀態色 */
 	--color-vdt-error: oklch(63.7% 0.237 25.331);
@@ -115,6 +117,7 @@
 	--color-vdt-outline-stronger: var(--color-vdt-dark-outline-stronger);
 	--color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
 	--color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
+	--vdt-dark-weight: 100%;
 }
 
 /* 明確指定 data-vdt-mode="light"：強制淺色（可覆蓋頁面全域 .dark） */
@@ -131,12 +134,13 @@
 	--color-vdt-outline-stronger: var(--color-vdt-light-outline-stronger);
 	--color-vdt-interactive-hover: var(--color-vdt-light-interactive-hover);
 	--color-vdt-interactive-active: var(--color-vdt-light-interactive-active);
+	--vdt-dark-weight: 0%;
 }
 
-/* 自動模式：未明確指定 mode 時跟隨系統偏好。表格本身或外層明確指定 light 可退出；
-   外層的條件包在 :where 裡，不增加權重，使用端既有的覆寫才不會失效 */
+/* mode="auto"：跟隨系統偏好（沒有指定 mode 時是淺色）。外層明確指定 light 時跟著外層；
+   外層的條件包在 :where 裡，不增加權重 */
 @media (prefers-color-scheme: dark) {
-	.vdt-table-wrapper:not([data-vdt-mode='light']):not([data-tia-mode='light']):not(:where([data-vdt-mode='light'], [data-tia-mode='light']) *) {
+	.vdt-table-wrapper[data-vdt-mode='auto']:not([data-tia-mode='light']):not(:where([data-vdt-mode='light'], [data-tia-mode='light']) *) {
 		--color-vdt-surface: var(--color-vdt-dark-surface);
 		--color-vdt-surface-secondary: var(--color-vdt-dark-surface-secondary);
 		--color-vdt-surface-elevated: var(--color-vdt-dark-surface-elevated);
@@ -148,6 +152,7 @@
 		--color-vdt-outline-stronger: var(--color-vdt-dark-outline-stronger);
 		--color-vdt-interactive-hover: var(--color-vdt-dark-interactive-hover);
 		--color-vdt-interactive-active: var(--color-vdt-dark-interactive-active);
+		--vdt-dark-weight: 100%;
 	}
 }
 

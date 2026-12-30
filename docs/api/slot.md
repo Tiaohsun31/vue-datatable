@@ -136,26 +136,20 @@ Customize the expand button.
 </template>
 ```
 
-## Pagination Slots
+## Footer Slots
+
+Since 4.0 all six footer slots receive the same props, `FooterSlotProps<T>`: the pagination state and actions, `rowsPerPage`
+and `rowsItems`, the texts of the current locale, and the rows (`items`, `selectedItems`). The full list is in the
+[reference](./reference.md#slots). The instance members use the same names.
 
 ### `pagination`
 
 Customize the pagination section.
 
 ```vue
-<template
-  #pagination="{
-    isFirstPage,
-    isLastPage,
-    currentPaginationNumber,
-    maxPaginationNumber,
-    nextPage,
-    prevPage,
-    updatePage,
-  }"
->
+<template #pagination="{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }">
   <button :disabled="isFirstPage" @click="prevPage">Prev</button>
-  <button :disabled="currentPaginationNumber === 1" @click="updatePage(1)">First</button>
+  <button :disabled="isFirstPage" @click="updatePage(1)">First</button>
   {{ currentPaginationNumber }} / {{ maxPaginationNumber }}
   <button :disabled="isLastPage" @click="nextPage">Next</button>
 </template>
@@ -164,39 +158,32 @@ Customize the pagination section.
 ### `pagination-info`
 
 Customize the pagination information display.
-_Since 3.2.0_ `firstIndex` / `lastIndex` / `total` / `separator` are actually provided (earlier versions only passed `currentPageFirstIndex` / `currentPageLastIndex` / `totalItemsLength` / `rowsOfPageSeparatorMessage`, which still work).
 
 ```vue
-<template #pagination-info="{ firstIndex, lastIndex, total, separator }">
-  <div>Showing {{ firstIndex }}-{{ lastIndex }} of {{ total }}</div>
+<template #pagination-info="{ currentPageFirstIndex, currentPageLastIndex, totalItemsLength }">
+  <div>Showing {{ currentPageFirstIndex }}-{{ currentPageLastIndex }} of {{ totalItemsLength }}</div>
 </template>
 ```
 
 ### `rows-per-page`
 
-Customize the rows-per-page selector. Slot props: `{ current, options, message, update, rawProps }`.
+Customize the rows-per-page selector.
 
 ```vue
-<template #rows-per-page="{ current, options, update }">
-  <select :value="current" @change="update(Number(($event.target as HTMLSelectElement).value))">
-    <option v-for="n in options" :key="n" :value="n">{{ n }}</option>
+<template #rows-per-page="{ rowsPerPage, rowsItems, updateRowsPerPage }">
+  <select :value="rowsPerPage" @change="updateRowsPerPage(Number(($event.target as HTMLSelectElement).value))">
+    <option v-for="n in rowsItems" :key="n" :value="n">{{ n }}</option>
   </select>
 </template>
 ```
 
-`pagination`, `pagination-info` and `rows-per-page` also receive `rawProps`: the full footer state (`FooterSlotProps`).
-
 ### `footer-desktop` / `footer-mobile`
 
-Replace one footer layout (mobile is shown below 640px). Slot props: `FooterSlotProps`
-(`currentPaginationNumber`, `maxPaginationNumber`, `isFirstPage`, `isLastPage`, `nextPage`, `prevPage`,
-`updatePage`, `rowsPerPage: { current, options, message, update }`, `paginationInfo`, `pagination`, …).
+Replace one footer layout (mobile is shown below 640px).
 
 ### `footer-content`
 
-Replace the whole footer. Slot props: `FooterContentSlotProps` — pagination state and actions,
-`rowsPerPage` (a number here), `rowsItems`, `updateRowsPerPage`, plus `items` (current page),
-`selectedItems`, `headers`.
+Replace the whole footer.
 
 ```vue
 <template #footer-content="{ currentPaginationNumber, maxPaginationNumber, prevPage, nextPage, selectedItems }">

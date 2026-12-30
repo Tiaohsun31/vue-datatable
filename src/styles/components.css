@@ -55,6 +55,11 @@
 		outline: none;
 	}
 
+	/* 欄寬由元件寫在儲存格上。只比對自己帶有變數的儲存格，巢狀表格才不會繼承到外層的欄寬 */
+	:where(.vdt-thead-th, .vdt-tbody-td):where([style*='--vdt-column-min-width']) {
+		min-width: var(--vdt-column-min-width);
+	}
+
 	/* 沒有內建儲存格可以撐開欄寬時，由元件寫入欄寬總和。只比對自己帶有變數的表格，巢狀表格不會繼承 */
 	:where(.vdt-table):where([style*='--vdt-table-min-width']) {
 		min-width: var(--vdt-table-min-width);
@@ -152,12 +157,6 @@
 
 .vdt-tbody-td {
 	padding: var(--vdt-space-2) var(--vdt-space-4);
-}
-
-:where(.vdt-thead-th, .vdt-tbody-td):where([style*='--vdt-column-min-width']) {
-	/* 欄寬由元件寫在儲存格上。只比對自己帶有變數的儲存格，巢狀表格才不會繼承到外層的欄寬；
-	   以 :where 保持零權重，使用端可以用自己的 min-width 覆寫 */
-	min-width: var(--vdt-column-min-width);
 }
 
 /* ===== 展開列 ===== */
@@ -601,10 +600,6 @@
 	padding: 0;
 }
 
-.vdt-expand-row__loading {
-	margin-bottom: var(--vdt-space-4);
-}
-
 .vdt-expand-row__grid {
 	display: grid;
 	grid-template-rows: 0fr;
@@ -804,10 +799,15 @@
 	outline-offset: -2px;
 }
 
-/* ===== Scrollbar 樣式 ===== */
+/* ===== Scrollbar 樣式 =====
+   深色時要比淺色亮一階。--vdt-dark-weight（淺色 0%、深色 100%）由 theme.css 隨深淺模式一起設定，
+   不在這裡重複列出深色的選擇器：巢狀表格與外層的深淺不同時，才會跟著離自己最近的設定。
+   這三個變數只供內部使用；要改捲軸顏色，直接覆寫 .vdt-table-container 的 scrollbar-color */
 .vdt-table-container {
+	--vdt-scrollbar-thumb: color-mix(in oklch, var(--color-vdt-outline-strong) var(--vdt-dark-weight), var(--color-vdt-outline));
+	--vdt-scrollbar-thumb-hover: color-mix(in oklch, var(--color-vdt-outline-stronger) var(--vdt-dark-weight), var(--color-vdt-outline-strong));
 	scrollbar-width: thin;
-	scrollbar-color: var(--color-vdt-outline) var(--color-vdt-surface);
+	scrollbar-color: var(--vdt-scrollbar-thumb) var(--color-vdt-surface);
 }
 
 .vdt-table-container::-webkit-scrollbar {
@@ -821,32 +821,15 @@
 }
 
 .vdt-table-container::-webkit-scrollbar-thumb {
-	background: var(--color-vdt-outline);
+	background: var(--vdt-scrollbar-thumb);
 	border-radius: 4px;
 	border: 1px solid var(--color-vdt-surface);
 }
 
 .vdt-table-container::-webkit-scrollbar-thumb:hover {
-	background: var(--color-vdt-outline-strong);
+	background: var(--vdt-scrollbar-thumb-hover);
 }
 
 .vdt-table-container::-webkit-scrollbar-corner {
 	background: var(--color-vdt-surface);
-}
-
-/* 深色模式 scrollbar */
-.dark .vdt-table-container,
-[data-vdt-mode='dark'] .vdt-table-container {
-	scrollbar-color: var(--color-vdt-outline-strong) var(--color-vdt-surface);
-}
-
-.dark .vdt-table-container::-webkit-scrollbar-thumb,
-[data-vdt-mode='dark'] .vdt-table-container::-webkit-scrollbar-thumb {
-	background: var(--color-vdt-outline-strong);
-	border: 1px solid var(--color-vdt-surface);
-}
-
-.dark .vdt-table-container::-webkit-scrollbar-thumb:hover,
-[data-vdt-mode='dark'] .vdt-table-container::-webkit-scrollbar-thumb:hover {
-	background: var(--color-vdt-outline-stronger);
 }

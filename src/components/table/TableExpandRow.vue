@@ -4,7 +4,6 @@
 		class="vdt-expand-row"
 		:class="[expandRowClassName, { 'bg-vdt-surface-secondary': alternating && index % 2 === 1, 'vdt-expand-row--bordered': isExpanded }]">
 		<td :colspan="columnsCount" class="vdt-expand-row__cell">
-			<LoadingLine v-if="loading" class="vdt-expand-row__loading" />
 			<div class="vdt-expand-row__grid" :class="{ 'vdt-expand-row__grid--open': isExpanded }">
 				<div class="vdt-expand-row__inner">
 					<slot :isExpanded="isExpanded" :item="item" :index="index"> </slot>
@@ -18,14 +17,12 @@
 import { computed } from 'vue'
 
 import type { Item } from '../../types/public'
-import LoadingLine from '../loadings/LoadingLine.vue'
 
 const props = defineProps<{
 	item: Item
 	index: number
 	columnsCount: number
 	alternating?: boolean
-	loading?: boolean
 	isExpanded: boolean
 	bodyExpandRowClassName?: string | ((item: Item, index: number) => string)
 }>()

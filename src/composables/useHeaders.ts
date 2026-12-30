@@ -6,13 +6,15 @@ import { getFixedSide } from '../utils/fixedSide'
 import useClientSort from './useClientSort'
 import type { IsBound } from './useIsBound'
 
+/**
+ * 勾選欄與展開鈕欄宣告的寬度（px）。內容或使用端的 class 較寬時由瀏覽器撐開；
+ * 不能省略，否則有固定欄時會套用一般欄位的 100px
+ */
+const CONTROL_COLUMN_WIDTH = 36
+
 export interface UseHeadersOptions {
 	showIndexSymbol: Ref<string>
-	checkboxColumnWidth: Ref<number | null>
-	expandColumnWidth: Ref<number>
 	fixedCheckbox: Ref<boolean>
-	fixedExpand: Ref<boolean>
-	fixedIndex: Ref<boolean>
 	headers: Ref<Header[]>
 	ifHasExpandSlot: ComputedRef<boolean>
 	isBound: IsBound
@@ -33,11 +35,7 @@ export interface UseHeadersOptions {
 export default function useHeaders(options: UseHeadersOptions) {
 	const {
 		showIndexSymbol,
-		checkboxColumnWidth,
-		expandColumnWidth,
 		fixedCheckbox,
-		fixedExpand,
-		fixedIndex,
 		headers,
 		ifHasExpandSlot,
 		isBound,
@@ -97,12 +95,12 @@ export default function useHeaders(options: UseHeadersOptions) {
 			value: 'checkbox',
 			fixed: fixedCheckbox.value || computeFixedColumns.value.hasFixedColumns,
 			fixedPosition: 'left' as const,
-			width: checkboxColumnWidth.value ?? 36,
+			width: CONTROL_COLUMN_WIDTH,
 		},
 		index: showIndex.value && {
 			text: showIndexSymbol.value,
 			value: 'index',
-			fixed: fixedIndex.value || computeFixedColumns.value.hasFixedColumns,
+			fixed: computeFixedColumns.value.hasFixedColumns,
 			fixedPosition: 'left' as const,
 			width: indexColumnWidth.value,
 		},
@@ -110,9 +108,9 @@ export default function useHeaders(options: UseHeadersOptions) {
 			!expandColumn.value && {
 				text: '',
 				value: 'expand',
-				fixed: fixedExpand.value || computeFixedColumns.value.hasFixedColumns,
+				fixed: computeFixedColumns.value.hasFixedColumns,
 				fixedPosition: 'left' as const,
-				width: expandColumnWidth.value,
+				width: CONTROL_COLUMN_WIDTH,
 			},
 	}))
 
@@ -128,7 +126,6 @@ export default function useHeaders(options: UseHeadersOptions) {
 		}
 
 		updateClientSort(newSortBy, newSortType)
-		emits('updateSort', { sortType: newSortType, sortBy: newSortBy })
 	}
 
 	// 多重排序輔助方法

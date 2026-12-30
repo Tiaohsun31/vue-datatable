@@ -110,7 +110,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
-- No dark theme in this app: set `mode="light"`.
+- Tables are light by default; for a table that follows the OS set `mode="auto"`.
 ```
 
 ## Theme and styling
@@ -126,7 +126,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 ```
 
 - Built-in color names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`.
-- Without `mode`, or with `mode="auto"`, the table follows a page-level `.dark` class, `[data-tia-mode]`, or the OS `prefers-color-scheme`. **If your app has no dark theme, set `mode="light"`**, or the table turns dark for users whose OS is in dark mode.
+- Without `mode` the table is light, and turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`. `mode="auto"` also follows the OS `prefers-color-scheme`. A table inside another table uses the outer table's mode unless it sets its own.
 - Sizes are tokens too (`--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, …). Details: [theme](docs/api/theme.md).
 - Using Tailwind in your app? Pass utilities to the class props (`body-row-class-name`, …); the `!`
   modifier (`'!bg-blue-100'`) beats the defaults.
@@ -165,9 +165,11 @@ This package started as a fork of [vue3-easy-data-table](https://github.com/HC20
 and keeps most of its prop and slot names, but differs in places:
 
 - Import `@tiaohsun/vue-datatable/style.css`; styling uses `theme` / `mode`, `.vdt-*` classes and CSS variables instead of the original SCSS and color props.
-- `tableClassName` now applies to `<table>`; the root uses `wrapperClassName`. `headerTextDirection` / `bodyTextDirection` were removed: use `headerClassName` / `bodyClassName` (default alignment is left).
+- Most class props were removed: put a `class` on `<DataTable>` and use the `.vdt-*` classes in CSS (e.g. `tableClassName` → `.my-table .vdt-table`). `headerTextDirection` / `bodyTextDirection` were removed too: see [Align columns](docs/api/reference.md#align-columns) (default alignment is left).
+- The text props (`emptyMessage`, `rowsPerPageMessage`, `rowsOfPageSeparatorMessage`) moved into `localeOverrides`; `checkboxColumnWidth`, `expandColumnWidth`, `fixedIndex`, `fixedExpand` and the `updateSort` event were removed (use `v-model:sort-by` / `v-model:sort-type`).
+- Also removed: the `selectAll` event (use `update:itemsSelected`) and `preventContextMenuRow` (call `event.preventDefault()` in `@contextmenu-row`). Instance members were renamed: `clientItemsLength` → `totalItemsLength`, `rowsPerPageOptions` → `rowsItems`, `rowsPerPageActiveOption` → `rowsPerPage`, `updateRowsPerPageActiveOption` → `updateRowsPerPage`.
 - Search is a case-insensitive substring match by default (`search-type="regex"` for regular expressions).
-- Added: `itemKey`, typed rows, `expandColumn`, `expandTransition`, `clickRowToSelect`, `disabledRows`, `selection-checkbox` slot, `createFilter`, `locale` / `localeOverrides`, `containerClassName`, `footerClassName`, horizontal-overflow props.
+- Added: `itemKey`, typed rows, `expandColumn`, `expandTransition`, `clickRowToSelect`, `disabledRows`, `selection-checkbox` slot, `createFilter`, `locale` / `localeOverrides`, horizontal-overflow props.
 - The mobile footer shows previous / next only.
 
 ## Acknowledgements

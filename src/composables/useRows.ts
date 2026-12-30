@@ -89,8 +89,8 @@ export default function useRows(options: UseRowsOptions) {
 		if (isChanged) onRequest({ deferred })
 	}
 
-	// 會經實例交給使用端，直接指定也有效
-	const rowsPerPageRef = computed({ get: () => currentValue.value, set: updateRowsPerPage })
+	// 會經實例交給使用端，沒有 setter 才不能直接指定（[D18]）
+	const rowsPerPageRef = computed(() => currentValue.value)
 
 	return {
 		rowsItemsComputed, // 計算後的每頁行數選項
