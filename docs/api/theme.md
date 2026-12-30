@@ -87,6 +87,8 @@ v3 起，元件出貨**自包含樣式表**（免裝 Tailwind），主題以 CSS
 
 可用 token：`--vdt-text-xs/-sm`、`--vdt-leading-sm`、`--vdt-space-1/-1_5/-2/-3/-4`、`--vdt-radius-sm/-radius/-radius-full`、`--vdt-font-medium/-semibold`。
 
+展開與收合的動畫時間是 `--vdt-expand-duration`，預設 `0.25s`；設成 `0s`（要寫單位）可關閉動畫。
+
 ## 從 v2 遷移
 
 舊版的 50–950 色階（`--color-vdt-500` … 搭配 `!important`）已**移除**，改為單一 `--color-vdt-primary` + `color-mix()` 模型。

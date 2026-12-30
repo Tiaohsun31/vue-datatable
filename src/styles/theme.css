@@ -34,8 +34,8 @@
 	--vdt-radius-full: var(--tia-radius-full, 9999px);
 	--vdt-font-medium: var(--tia-font-medium, 500);
 	--vdt-font-semibold: var(--tia-font-semibold, 600);
-	/* 展開與收合的動畫時間：內容、箭頭與收合後的隱藏共用 */
-	--vdt-expand-duration: 0.2s;
+	/* 展開與收合的動畫時間：內容、箭頭與收合後的隱藏共用。使用端可覆寫，0s 為關閉動畫 */
+	--vdt-expand-duration: 0.25s;
 
 	/* ===== 主題主色：預設引用共用基元；指定 theme prop 時由 useTheme 以 inline style 覆蓋（per-instance） ===== */
 	--color-vdt-primary: var(--tia-theme-primary, oklch(58.5% 0.233 277.117));

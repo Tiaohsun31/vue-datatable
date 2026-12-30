@@ -20,7 +20,7 @@
 | `emptyMessage`、`rowsPerPageMessage`、`rowsOfPageSeparatorMessage` | `:locale-overrides="{ emptyMessage: '…' }"`，可設為全域預設值 |
 | `checkboxColumnWidth`、`expandColumnWidth` | 由內容決定寬度。要加寬時，以 `headerItemClassName` 對 `checkbox`、`expand` 欄回傳有 `min-width` 的 class；使用 `hideHeader` 或 `customize-headers` 時改用 `bodyItemClassName` |
 | `fixedIndex`、`fixedExpand` | 刪除即可：有任何固定欄時，勾選、序號與展開鈕欄會自動固定。只固定序號或展開鈕欄的用法不再支援 |
-| `expandTransition` | 刪除即可。設為 `false` 是為了不預先建立每一列的內容時，現在一律在第一次展開才建立；要關閉動畫時改用 CSS：`.my-table :is(.vdt-expand-row__grid, .vdt-expand-row__inner, .vdt-expand-btn .vdt-icon) { transition: none }` |
+| `expandTransition` | 刪除即可。設為 `false` 是為了不預先建立每一列的內容時，現在一律在第一次展開才建立；要關閉動畫時改用 CSS：`.my-table { --vdt-expand-duration: 0s }` |
 | `preventContextMenuRow` | 刪除即可，從來沒有作用。在 `@contextmenu-row` 呼叫 `event.preventDefault()` |
 
 上表的 CSS 寫在 `<style scoped>` 時，`.vdt-*` 與回傳的 class 要加 `:deep()`，例如 `.my-table :deep(.vdt-thead)`。
@@ -165,6 +165,7 @@
   - 新增事件 `update:expandedKeys`，沒有綁定時也會送出。`expandRow` 仍只在使用者展開時觸發，從外部展開不會。
   - 完整規則與範例見 [reference.md](docs/api/reference.md#controlling-the-expanded-rows)。
 - **`rowExpandable` 指定哪些列可以展開**：回傳 `false` 的列不顯示展開鈕，點列也不展開。先前無法隱藏個別列的展開鈕。
+- **展開與收合的動畫時間可以調整**：CSS 變數 `--vdt-expand-duration`，可設在 `:root` 或單一表格，設成 `0s` 關閉動畫。預設由 0.2 秒改為 0.25 秒。
 - **表頭的 `fixed` 可以直接寫方向**：`fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`，`fixed: true` 仍等於左側。`fixed` 寫了方向時忽略 `fixedPosition`。`fixedPosition` 標記為棄用，仍然有效。
 - **內建語系加入 `en-US`、`ja-JP`、`ko-KR`**：可以與 `@tiaohsun/vue-datepicker` 共用同一個語系值。`en-US` 與 `en` 是同一個語系。日文與韓文沒有經過母語者確認。
 - **`mode="auto"`**：跟隨系統的深淺模式，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。可以設為全域預設值，或只用在單一表格。

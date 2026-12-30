@@ -93,6 +93,19 @@ test('第一次展開、收合與再展開都有動畫，系統設定「減少�
 	expect(await click()).toEqual([false, false])
 })
 
+test('--vdt-expand-duration 設為 0s 時沒有動畫，收合後立即不可聚焦', async ({ page }) => {
+	await openBare(page)
+	const basic = page.getByTestId('basic')
+	await basic.locator('.vdt-table-wrapper').evaluate((el: HTMLElement) => el.style.setProperty('--vdt-expand-duration', '0s'))
+	const click = () => isAnimatingAfterClick(basic.locator('.vdt-expand-btn').first(), basic, ['.vdt-expand-row', '.vdt-expand-btn .vdt-icon'])
+	const inner = basic.locator('.vdt-expand-row__inner').first()
+
+	expect(await click()).toEqual([false, false])
+	await expect(inner).toHaveCSS('visibility', 'visible')
+	expect(await click()).toEqual([false, false])
+	await expect(inner).toHaveCSS('visibility', 'hidden')
+})
+
 test('換頁後出現的展開列直接顯示，不播動畫', async ({ page }) => {
 	await openBare(page)
 	const section = page.getByTestId('expansion')

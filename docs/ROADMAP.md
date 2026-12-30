@@ -10,13 +10,7 @@
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
 > 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：第一次展開才渲染內容並移除 `expandTransition` [D13]。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
-
-## v4 新增功能　—　設計已定案，待實作
-
-> 依據見 [decisions/package-scope.md](decisions/package-scope.md)。設計見 [plans/v4-api.md](plans/v4-api.md)。
-
-- **展開控制**（[D25]）：`v-model:expanded-keys` 從外部展開或收合、預設展開；`rowExpandable` 指定哪些列可展開。非破壞性，工作量 M。
+- **公開 API 的變更已全部完成**，剩下設定錯誤的提示 [D22] 與遷移文件 [D21]、[D23]（見 [plans/v4-api.md](plans/v4-api.md)）。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
 
 ## 候選　—　4.1 之後再評估
 

@@ -78,7 +78,7 @@ docs/               分類與索引見 docs/README.md
 - 具名匯出：`createFilter`、`locales`。
 - 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`FooterSlotProps<T>`（6 個頁尾 slot 共用）、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header<T>`、`ServerOptions`、`SortType`、`FilterOption` 家族、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`。
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
-- `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更。
+- `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更；新增 `--vdt-*` 變數時一併寫進 `docs/api/`。
 
 **新增對外型別時記得在 `src/index.ts` 匯出**；新增 prop / slot / 事件時同步更新 `types/public.ts`、`types/slot.ts`、`types/internal.ts`、README（中英兩份）與 `docs/api/`，**尤其是 `docs/api/reference.md`**。
 
@@ -115,7 +115,7 @@ docs/               分類與索引見 docs/README.md
 ### 列識別（`utils/itemKey.ts`）
 
 - `getItemKey` 優先序：`itemKey` 欄位 → `item.key` → 內容 key（不快取：使用端可能就地修改列）。選取以 key 的 `Set` 管理。
-- 展開狀態用 `getRowRenderKey`（與列元件的 vnode key 相同）：沒有識別欄位時退回位置，不用內容 key，否則內容相同的兩列會一起展開。
+- 展開狀態：有 key 的列（`getExplicitKey`）記在 `expandedKeys`，以文字比對；沒有 key 的列另外記位置（client 模式是跨頁的位置，server 模式是頁內的位置），不進 `expandedKeys`，也不用內容 key，否則內容相同的兩列會一起展開。見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D13]、[D25]。
 - **禁止用 `JSON.stringify` 做身分比對、禁止在使用者的 item 上新增、修改或刪除欄位**。
 - slot、事件與函式 prop 一律交出使用端傳入的同一個物件，不多帶欄位；勾選狀態與序號以 prop 傳給子元件。例外是 `clickRow`、`contextmenuRow` 與序號欄的 slot，它們是附上額外欄位的複本。見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D14]。
 

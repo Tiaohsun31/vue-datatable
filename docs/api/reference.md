@@ -613,8 +613,9 @@ Order: search → filter → sort → paginate.
 | `rowExpandable` | `(item: T) => boolean` | — (every row) | `false` = the row has no expand button and does not expand. |
 
 Expanding and collapsing a row is animated, except when the OS asks for reduced motion. The content of rows
-that appear already expanded or collapse automatically changes at once. To turn the animation off:
-`.my-table :is(.vdt-expand-row__grid, .vdt-expand-row__inner, .vdt-expand-btn .vdt-icon) { transition: none }`.
+that appear already expanded or collapse automatically changes at once. Set the duration (default `0.25s`) with
+the CSS variable `--vdt-expand-duration`, globally in `:root` (load your CSS after `style.css`) or per table.
+`0s` (with the unit) turns the animation off: `.my-table { --vdt-expand-duration: 0s }`.
 
 ### Extra columns
 
@@ -834,7 +835,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 - Colors: set one `--color-vdt-primary` on `:root` (hover / subtle / ring states derive from it). Load
   your CSS after the package's `style.css`, or its `:root` default wins. The `theme` prop overrides it. Neutral
   colors: `--color-vdt-surface`, `--color-vdt-content`, `--color-vdt-outline`, …
-  Sizes: `--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, … See [theme](./theme.md).
+  Sizes: `--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, … Expand animation: `--vdt-expand-duration`.
+  See [theme](./theme.md).
 - The `@tiaohsun/vue-*` family shares `--tia-*` tokens (`--tia-theme-primary`, `[data-tia-mode]`).
 - With Tailwind in your app you can pass utilities to `class` and the class props; use the `!` modifier
   (`'!bg-red-50'`) to beat the defaults.
