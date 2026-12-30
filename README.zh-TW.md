@@ -81,7 +81,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 | 控制頁碼與排序 | `v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type` |
 | 搜尋／篩選 | `search-value`、`search-field`、`filter-options` + `createFilter` |
 | 選取 | `v-model:items-selected`、`disabled-rows`、`click-row-to-select` |
-| 展開列 | `#expand` slot、`click-row-to-expand`、`expand-column` |
+| 展開列 | `#expand` slot、`v-model:expanded-keys`、`row-expandable`、`click-row-to-expand`、`expand-column` |
 | 自訂儲存格／表頭 | `#item-{value}`、`#header-{value}` slot |
 | Server 端資料 | `v-model:server-options`、`server-items-length`、`loading` |
 | 寬表格 | header 的 `fixed: 'left'` / `fixed: 'right'`、`fixed-header`、`scroll-region-label`、`show-scroll-hint` |
@@ -167,7 +167,7 @@ prop 與 slot 名稱沿用，差異如下：
 - 文字 prop（`emptyMessage`、`rowsPerPageMessage`、`rowsOfPageSeparatorMessage`）改放進 `localeOverrides`；移除 `checkboxColumnWidth`、`expandColumnWidth`、`fixedIndex`、`fixedExpand` 與 `updateSort` 事件（改用 `v-model:sort-by`／`v-model:sort-type`）。
 - 另外移除 `selectAll` 事件（改用 `update:itemsSelected`）與 `preventContextMenuRow`（在 `@contextmenu-row` 呼叫 `event.preventDefault()`）。實例成員改名：`clientItemsLength` → `totalItemsLength`、`rowsPerPageOptions` → `rowsItems`、`rowsPerPageActiveOption` → `rowsPerPage`、`updateRowsPerPageActiveOption` → `updateRowsPerPage`。
 - 搜尋預設為不分大小寫的子字串比對（要用正規表達式請設 `search-type="regex"`）。
-- 新增：`itemKey`、列型別推導、`expandColumn`、`expandTransition`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、水平溢出相關 props。
+- 新增：`itemKey`、列型別推導、`expandColumn`、`expandedKeys`、`rowExpandable`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、水平溢出相關 props。
 - 手機版頁尾只有上一頁／下一頁。
 
 ## 致謝

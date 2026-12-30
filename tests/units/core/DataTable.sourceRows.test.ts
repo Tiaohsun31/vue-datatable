@@ -39,7 +39,7 @@ describe.each(modes)('DataTable hands out the source rows (%s)', (_, props) => {
 		const received: Record<string, any> = {}
 		const record = (name: string) => (slotProps: unknown) => ((received[name] = slotProps), h('i'))
 		mount(DataTable, {
-			props: { headers: [...headers, { text: 'Id', value: 'id' }], items: [row], itemKey: 'id', ...props },
+			props: { headers: [...headers, { text: 'Id', value: 'id' }], items: [row], itemKey: 'id', expandedKeys: [1], ...props },
 			slots: Object.fromEntries(
 				[
 					'item-name',
@@ -103,7 +103,7 @@ describe.each(modes)('DataTable hands out the source rows (%s)', (_, props) => {
 	it('accepts frozen rows', () => {
 		const row = Object.freeze(createRow())
 		const w = mount(DataTable, {
-			props: { headers, items: [row], itemKey: 'id', ...props },
+			props: { headers, items: [row], itemKey: 'id', expandedKeys: [1], ...props },
 			slots: { 'item-name': (item: Item) => item.style, expand: (item: Item) => h('p', { class: 'detail' }, item.name) },
 		} as never)
 		expect(w.get('.vdt-tbody-tr').text()).toContain('modern')
@@ -296,7 +296,7 @@ describe('DataTable slot rendering', () => {
 			components: { DataTable },
 			data: () => ({ mark: '1', columns, items }),
 			template: `
-				<DataTable :headers="columns" :items="items" item-key="id" :items-selected="[]">
+				<DataTable :headers="columns" :items="items" item-key="id" :items-selected="[]" :expanded-keys="[1, 2]">
 					<template #header-name>H{{ mark }}</template>
 					<template #item-name="{ name }"><b class="cell">{{ name }}{{ mark }}</b></template>
 					<template #item="{ column, item }"><i class="other">{{ item[column] }}{{ mark }}</i></template>
@@ -394,6 +394,7 @@ describe('DataTable with shallowRef rows edited in place', () => {
 							items: items.value,
 							itemKey: 'id',
 							showIndex: index,
+							expandedKeys: [1, 2],
 							itemsSelected: selected.value,
 							bodyRowClassName: (row: Item) => `row-${row.name}`,
 							bodyExpandRowClassName: (row: Item) => `expand-${row.name}`,

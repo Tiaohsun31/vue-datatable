@@ -76,8 +76,8 @@
 							:body-row-className="bodyRowClassName"
 							:body-item-class-name="bodyItemClassName"
 							:is-expanded="isRowExpanded(item, index)"
+							:is-expandable="isRowExpandable(item)"
 							:is-disabled="isRowDisabled(item)"
-							:expand-column="expandColumn"
 							:expand-label="messages.expandRowLabel"
 							:select-label="messages.selectRowLabel"
 							:get-column-style="getColumnStyle"
@@ -90,12 +90,15 @@
 
 						<!-- Expandable Row -->
 						<TableExpandRow
-							v-if="shouldEnableTransition || isRowExpanded(item, index)"
+							v-if="ifHasExpandSlot"
 							:item="item"
 							:index="index"
 							:columns-count="headersForRender.length"
 							:alternating="settings.alternating.value"
 							:is-expanded="isRowExpanded(item, index)"
+							:is-expandable="isRowExpandable(item)"
+							:row-identity="getRowIdentity(item)"
+							:collapse-count="collapseCount"
 							:body-expand-row-className="bodyExpandRowClassName">
 							<SlotOutlet :slots="getTableSlots()" :candidates="[{ name: 'expand', data: item }]" />
 						</TableExpandRow>
@@ -225,7 +228,8 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	tableNodeId: '',
 	showIndexSymbol: '#',
 	expandColumn: '',
-	expandTransition: undefined,
+	expandedKeys: undefined,
+	rowExpandable: undefined,
 
 	searchType: 'contains',
 	items: () => [],
@@ -259,17 +263,19 @@ const {
 	fixedCheckbox,
 	itemKey,
 	expandColumn,
+	expandedKeys,
 } = toRefs(props)
 
 // 可由 app.use(DataTable, { defaults }) 設定的 prop，一律讀解析後的值，不要直接讀 props
 const settings = useDefaults(props)
 const messages = settings.localeMessages
 
-// currentPage、rowsPerPage、sortBy、sortType 有沒有用 v-model 綁定
+// 可用 v-model 綁定的 prop（BindableProp）有沒有綁定
 const isBound = useIsBound()
 
 // 內部以 Item 運作（同 emits 的轉型理由）；傳 ref 讓父層替換函式時即時生效
 const disabledRows = toRef(props, 'disabledRows') as unknown as Ref<BodyRowDisabledFunction | undefined>
+const rowExpandable = toRef(props, 'rowExpandable') as unknown as Ref<((item: Item) => boolean) | undefined>
 
 //  主題：解析主色為 CSS 變數，並輸出深淺模式屬性
 const { themeStyle, themeAttrs } = useTheme(settings.theme, settings.mode)
@@ -296,8 +302,6 @@ const footerSlotNames = computed(() =>
 		(name) => ['rows-per-page', 'pagination-info', 'pagination'].includes(name) || (name.startsWith('footer-') && name !== 'footer-content'),
 	),
 )
-
-const shouldEnableTransition = computed(() => (typeof props.expandTransition !== 'undefined' ? props.expandTransition : ifHasExpandSlot.value))
 
 // global dataTable $ref
 const tableWrapper = ref<HTMLDivElement | null>(null)
@@ -472,7 +476,19 @@ const { currentPageFirstIndex, currentPageLastIndex, pageItems, prevPageEndIndex
 // 對外（slot）以使用者的列型別 T 呈現；執行時就是使用端傳入的同一批物件
 const slotPageItems = computed(() => pageItems.value as unknown as T[])
 
-const { isRowExpanded, toggleRowExpanded, collapseAllRows } = useExpandableRow({
+// 列或順序改變時才是新的陣列；直接修改響應式的列時，由下方的 watch 以 deep 得知
+const stablePageItems = useStableRows(() => pageItems.value)
+const stableTotalItems = useStableRows(() => (isServerSideMode.value ? null : totalItems.value))
+
+const { isRowExpandable, isRowExpanded, toggleRowExpanded, collapseAllRows, collapseCount, getRowIdentity } = useExpandableRow({
+	expandedKeys,
+	rowExpandable,
+	hasExpandSlot: ifHasExpandSlot,
+	isBound,
+	isServerSideMode,
+	items: items as Ref<Item[]>,
+	loading,
+	pageRows: stablePageItems,
 	prevPageEndIndex,
 	itemKey,
 	emits,
@@ -568,8 +584,7 @@ const { handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckb
 	showIndex,
 	isItemDisabled: isRowDisabled,
 	isRowSelected,
-	// 沒有 expand slot 就沒有內容可展開
-	clickRowToExpand: computed(() => clickRowToExpand.value && ifHasExpandSlot.value),
+	clickRowToExpand,
 	clickRowToSelect,
 	toggleRowExpanded,
 	toggleSelectItem,
@@ -581,7 +596,6 @@ watch(loading, (newVal, oldVal) => {
 		// in server-side mode, turn to next page when api request finished.
 		if (newVal === false && oldVal === true) {
 			updateCurrentPaginationNumber(serverOptionsComputed.value.page)
-			collapseAllRows()
 		}
 	}
 })
@@ -590,14 +604,17 @@ watch(rowsPerPageRef, (value) => {
 	if (!isServerSideMode.value) return
 	if (consumeHostSync(value)) {
 		// 每頁筆數變了，原本的頁碼不再對應同一批資料：直接用使用端給的頁碼，不等 loading 結束
-		updateCurrentPaginationNumber(serverOptions.value!.page)
+		const { page } = serverOptions.value!
+		if (page !== currentPaginationNumber.value) collapseAllRows()
+		updateCurrentPaginationNumber(page)
 	} else {
 		updateServerOptionsRowsPerPage(value)
 	}
 })
 
+// server 模式的頁碼在 loading 結束時才同步，重新載入的收合由 useExpandableRow 處理
 watch(
-	[currentPaginationNumber, clientSortOptions, searchFieldKey, searchValue, filterOptionsSnapshot],
+	[() => isServerSideMode.value || currentPaginationNumber.value, clientSortOptions, searchFieldKey, searchValue, filterOptionsSnapshot],
 	() => {
 		collapseAllRows()
 	},
@@ -605,8 +622,6 @@ watch(
 )
 
 // 列或順序改變、或直接修改響應式的列時才通知。交出複本：使用端可能修改收到的陣列
-const stablePageItems = useStableRows(() => pageItems.value)
-const stableTotalItems = useStableRows(() => (isServerSideMode.value ? null : totalItems.value))
 watch(stablePageItems, (rows) => rows && emits('updatePageItems', [...rows]), { deep: true })
 watch(stableTotalItems, (rows) => rows && emits('updateTotalItems', [...rows]), { deep: true })
 

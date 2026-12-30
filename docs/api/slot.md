@@ -127,7 +127,9 @@ With `clickRowToSelect`, one click on your checkbox toggles the row once; no `@c
 
 ### `expand`
 
-Customize the expanded row content.
+Customize the expanded row content. It is created when the row is first expanded (since 4.0), so a component in it can load its
+data in `onMounted`. It is kept when the user collapses the row, and removed when rows collapse automatically. See
+[Expandable rows](./reference.md#expandable-rows).
 
 ```vue
 <template #expand="item">
@@ -148,6 +150,12 @@ Customize the expand button.
   </button>
 </template>
 ```
+
+`toggle` works with or without the event (`@click="toggle"`, `@click="toggle()"`). One click toggles the row once, and does not
+fire `clickRow` or select the row; no `@click.stop` needed. A double-click on it still fires `clickRow` with
+`click-event-type="double"`. If `toggle` does not run in the click itself (the `change` of a native checkbox, or after an
+`await`), add `@click.stop` to the element: `<input type="checkbox" :checked="expanded" @click.stop @change="toggle()" />`.
+The slot is not rendered for rows that `rowExpandable` excludes.
 
 ## Footer Slots
 

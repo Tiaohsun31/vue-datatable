@@ -288,13 +288,20 @@ export interface DataTableProps<T extends Item = Item> {
 	clickEventType?: ClickEventType
 	/** Clicking a row toggles its expand row (needs the `expand` slot). @default false */
 	clickRowToExpand?: boolean
-	/** Put the expand button in this existing column instead of a separate leading column. @default '' */
+	/** Put the expand button in this existing column instead of a separate leading column (needs the `expand` slot). @default '' */
 	expandColumn?: string
 	/**
-	 * Animate the expand row (skipped when the OS asks for reduced motion). Defaults to on when the `expand` slot is used.
-	 * While on, collapsed content is rendered but hidden and not focusable; `false` renders it only while expanded.
+	 * Expanded rows, by the value of their `itemKey` (or `key`) field; `'1'` and `1` match the same row. Bind it with
+	 * `v-model:expanded-keys` to control it: rows then never collapse automatically, and rows without a key cannot be
+	 * expanded. Without a binding it is only the initial value. Newly expanded keys come last. @default undefined
 	 */
-	expandTransition?: boolean
+	expandedKeys?: (string | number)[]
+	/**
+	 * Return `false` for rows that cannot be expanded: they have no expand button, and clicking them does not expand them.
+	 * Their keys stay in `expandedKeys`. @default undefined (every row)
+	 */
+	// 函式型別直接寫在這裡，理由同 disabledRows
+	rowExpandable?: (item: T) => boolean
 
 	// ── Extra columns ───────────────────────────────────────
 	/** Add a leading row-number column. @default false */

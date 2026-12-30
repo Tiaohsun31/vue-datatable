@@ -57,13 +57,17 @@ export interface DataTableSlots<T extends Item = Item> {
 	}
 
 	// ── Expansion ───────────────────────────────────────────
-	/** Content of a row's expand area; slot props are the row itself. Using this slot adds the expand-button column. */
+	/**
+	 * Content of a row's expand area; slot props are the row itself. Using this slot adds the expand-button column.
+	 * Rendered when the row is first expanded and kept when the user collapses it; removed when rows collapse automatically.
+	 */
 	expand: T
-	/** Replace the expand button. */
+	/** Replace the expand button. Not rendered for rows that cannot be expanded (`rowExpandable`). */
 	'expand-button': {
 		item: T
 		expanded: boolean
-		toggle: () => void
+		/** Expand or collapse the row. Passing the event is optional; a click on your button does not fire `clickRow`. */
+		toggle: (event?: Event) => void
 	}
 
 	// ── Footer ──────────────────────────────────────────────

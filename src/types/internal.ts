@@ -7,6 +7,8 @@ export interface RenderColumn {
 	header: Header
 	kind: 'data' | 'checkbox' | 'index' | 'expand'
 	sortType: SortType | 'none'
+	/** 展開鈕放在這一欄：獨立的展開鈕欄，或 expandColumn 指定的欄位（有 expand slot 時） */
+	hasExpandButton: boolean
 }
 
 // 客戶端排序選項
@@ -39,8 +41,13 @@ export type DataTableEmits<T extends Item = Item> = {
 	selectRow: [item: T]
 	/** A row was deselected. `item` is the object from `items`. */
 	deselectRow: [item: T]
-	/** A row was expanded; `index` is the 0-based index across all pages. */
+	/** The user expanded a row (not fired through `expandedKeys`); `index` is the 0-based index across all pages. */
 	expandRow: [index: number, item: T]
+	/**
+	 * Expanded rows changed (`v-model:expanded-keys`): the user expanded (the new key comes last) or collapsed a row.
+	 * Without a binding also `[]` when rows collapse automatically. Not sent for rows without a key.
+	 */
+	'update:expandedKeys': [keys: (string | number)[]]
 	/** Client-side mode: the page changed or an invalid page was corrected (`v-model:current-page`). */
 	'update:currentPage': [page: number]
 	/** Client-side mode: the user picked another number of rows per page (`v-model:rows-per-page`). */

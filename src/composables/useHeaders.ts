@@ -86,6 +86,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 			header: { text, value: kind, fixed, fixedPosition: 'left', width },
 			kind,
 			sortType: 'none',
+			hasExpandButton: kind === 'expand',
 		})
 		return [
 			...(isMultipleSelectable.value ? [create('checkbox', 'checkbox', CONTROL_COLUMN_WIDTH, fixedCheckbox.value || hasFixedColumns)] : []),
@@ -100,6 +101,8 @@ export default function useHeaders(options: UseHeadersOptions) {
 			header,
 			kind: 'data' as const,
 			sortType: (header.sortable && determineHeaderSortState(header.value)) || ('none' as const),
+			// expandColumn 的預設值是空字串，不能和 value 是空字串的欄位配對
+			hasExpandButton: ifHasExpandSlot.value && !!expandColumn.value && header.value === expandColumn.value,
 		}))
 		const onSide = (side: ReturnType<typeof getFixedSide>) => dataColumns.filter(({ header }) => getFixedSide(header) === side)
 		return [...specialColumns.value, ...onSide('left'), ...onSide(undefined), ...onSide('right')]

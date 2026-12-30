@@ -121,6 +121,31 @@
 	<!-- @vue-expect-error 其他資料的欄位定義 -->
 	<DataTable :headers="orderHeaders" :items="users" />
 
+	<!-- 展開控制：key 是數字或文字的 ref 都能綁定；rowExpandable 的列型別由 items 推導 -->
+	<DataTable
+		:headers="headers"
+		:items="users"
+		item-key="id"
+		v-model:expanded-keys="expandedIds"
+		:row-expandable="(user) => user.id > 1 && user.name.length > 0"
+		@update:expanded-keys="(keys) => keys.slice(-1)">
+		<template #expand-button="{ item, expanded, toggle }">
+			<button @click="toggle">{{ item.name }}{{ expanded }}</button>
+			<button @click="toggle($event)">x</button>
+			<button @click="toggle()">x</button>
+			<!-- @vue-expect-error 只接受事件 -->
+			<button @click="toggle(item)">x</button>
+		</template>
+	</DataTable>
+	<DataTable :headers="headers" :items="users" item-key="id" v-model:expanded-keys="expandedCodes" />
+	<DataTable :headers="headers" :items="users" item-key="id" :expanded-keys="[1, 'a']" :row-expandable="canExpand" />
+	<!-- @vue-expect-error 列沒有這個欄位 -->
+	<DataTable :headers="headers" :items="users" :row-expandable="(user) => user.missing" />
+	<!-- @vue-expect-error 要回傳布林值 -->
+	<DataTable :headers="headers" :items="users" :row-expandable="(user) => user.name" />
+	<!-- @vue-expect-error key 只能是文字或數字 -->
+	<DataTable :headers="headers" :items="users" :expanded-keys="users" />
+
 	<DataTable :headers="headers" :items="users" @update-page-items="(rows) => (visible = rows)" @update-total-items="(rows) => rows[0]?.name" />
 	<!-- @vue-expect-error 事件 payload 沒有這個欄位 -->
 	<DataTable :headers="headers" :items="users" @update-page-items="(rows) => rows[0]?.index" />
@@ -180,5 +205,8 @@ const direction = ref<SortType>('asc')
 const fields = ref<string[]>([])
 const directions = ref<SortType[]>([])
 const server = ref<ServerOptions>({ page: 1, rowsPerPage: 25 })
+const expandedIds = ref<number[]>([])
+const expandedCodes = ref<string[]>([])
+const canExpand = (user: User) => user.id > 1
 const table = ref<InstanceType<typeof DataTable>>()
 </script>

@@ -42,7 +42,7 @@ describe('DataTable mode', () => {
 
 	// [D9]：自己的 mode ＞ 外層表格 ＞ 全域預設值
 	describe('table inside another table', () => {
-		const rows = { headers: [{ text: 'Name', value: 'name' }], items: [{ name: 'a' }] }
+		const rows = { headers: [{ text: 'Name', value: 'name' }], items: [{ key: 'a', name: 'a' }], expandedKeys: ['a'] }
 		const mountNested = (outer: ThemeMode | undefined, inner: ThemeMode | undefined, defaults: DataTableDefaults = {}, slot = 'expand') =>
 			mount(DataTable, {
 				props: { ...rows, mode: outer },

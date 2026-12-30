@@ -17,6 +17,16 @@
 		</DataTable>
 	</section>
 
+	<!-- 從外部控制展開：第 1、2 頁各有一列一開始就展開，user-2 不能展開 -->
+	<section data-testid="expansion">
+		<output>{{ expandedKeys.join() }}</output>
+		<DataTable
+			:headers="headers" :items="items" item-key="id" :rows-per-page="3" :rows-items="[3]" v-model:expanded-keys="expandedKeys"
+			:row-expandable="({ id }) => id !== 2">
+			<template #expand="{ name }"><p>{{ name }} 的內容</p></template>
+		</DataTable>
+	</section>
+
 	<section data-testid="themed">
 		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" theme="rgb(200, 30, 30)" v-model:items-selected="selected.themed" />
 	</section>
@@ -31,7 +41,7 @@
 
 	<!-- 展開內容裡的表格沿用外層的 mode；全域沒有設定 -->
 	<section v-for="outer in modes" :key="outer" :data-testid="`mode-${outer}`">
-		<DataTable class="outer" :headers="headers" :items="items.slice(0, 1)" item-key="id" hide-footer :mode="outer === 'unset' ? undefined : outer">
+		<DataTable class="outer" :headers="headers" :items="items.slice(0, 1)" item-key="id" :expanded-keys="[1]" hide-footer :mode="outer === 'unset' ? undefined : outer">
 			<template #expand>
 				<DataTable
 					v-for="inner in modes" :key="inner" :class="`inner-${inner}`" :headers="headers" :items="items.slice(0, 1)" item-key="id" hide-footer
@@ -146,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, shallowRef } from 'vue'
+import { reactive, ref, shallowRef } from 'vue'
 
 import DataTable, { type Header, type Item } from '../src/index'
 
@@ -186,6 +196,8 @@ const ownFieldRows: OwnFieldRow[] = ['a', 'b'].map((name, i) =>
 )
 const slotState = reactive({ suffix: '', on: true })
 const slotSelected = shallowRef<OwnFieldRow[]>([])
+
+const expandedKeys = ref<number[]>([1, 4])
 
 const loading = reactive({ on: false, fixedHeader: true, empty: false, log: [] as string[] })
 

@@ -86,6 +86,29 @@
                 @update:server-options="updateServerOptions" />
         </section>
 
+        <!-- 展開控制：外部狀態、不可展開的列、內容的保留與移除、固定欄 -->
+        <section class="space-y-3 p-4 rounded-lg" :class="dark ? 'bg-neutral-800 text-white' : 'bg-white text-neutral-800'">
+            <h2 class="font-bold">展開控制（4.0.0）</h2>
+            <div class="flex flex-wrap items-center gap-4 text-sm">
+                <label><input v-model="expandBound" type="checkbox" /> v-model:expanded-keys</label>
+                <label><input v-model="expandSingle" type="checkbox" /> 一次只展開一列（要綁定）</label>
+                <label><input v-model="expandLimited" type="checkbox" /> id 是 3 的倍數不能展開</label>
+                <button class="rounded border px-2" @click="expandedKeys = expandRows.map((row) => row.id)">全部展開</button>
+                <button class="rounded border px-2" @click="expandedKeys = []">全部收合</button>
+                <span data-testid="expand-state">[{{ expandedKeys.join(', ') }}]，建立過 {{ expandCreated }} 份內容</span>
+            </div>
+            <DataTable :key="String(expandBound)" data-testid="expand-demo" :headers="expandHeaders" :items="expandRows" :theme="theme"
+                :mode="dark ? 'dark' : 'light'" :locale="locale" item-key="id" :rows-per-page="4" :rows-items="[4, 8]"
+                :row-expandable="(row) => !expandLimited || row.id % 3 !== 0" v-bind="expandBinding">
+                <template #expand="row">
+                    <div class="flex items-center gap-2 p-4 text-sm" @vue:mounted="expandCreated++">
+                        {{ row.name }} 的內容
+                        <input class="w-40 rounded border bg-white px-1 text-black" placeholder="輸入文字，看有沒有保留" />
+                    </div>
+                </template>
+            </DataTable>
+        </section>
+
         <!-- 水平溢出 / 可及性示範：固定高度 flex 版面 + 窄容器 + 左 checkbox 固定 + 右操作欄固定 -->
         <section class="space-y-3 p-4 rounded-lg" :class="dark ? 'bg-neutral-800 text-white' : 'bg-white text-neutral-800'">
             <h2 class="font-bold">水平溢出偵測（3.1.0）</h2>
@@ -125,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import DataTable, { locales, type Header, type Item, type LocaleName, type ServerOptions, type SortType } from '../src/index'
 
 const theme = ref('indigo')
@@ -175,6 +198,26 @@ const sortRows: SortRow[] = Array.from({ length: 60 }, (_, i) => ({
     level: levels[(i * 2) % 3]!,
     score: scores[i % 7]!,
 }))
+
+const expandHeaders: Header[] = [
+    { text: 'Name', value: 'name', sortable: true, fixed: 'left', width: 160 },
+    { text: 'Note', value: 'note', width: 900 },
+    { text: 'Id', value: 'id', sortable: true, fixed: 'right', width: 80 },
+]
+const expandRows = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `訂單 ${i + 1}`, note: '橫向捲動時，展開內容與固定欄的位置' }))
+const expandBound = ref(true)
+const expandSingle = ref(false)
+const expandLimited = ref(true)
+const expandedKeys = ref<(string | number)[]>([1, 6])
+const expandCreated = ref(0)
+const expandBinding = computed(() =>
+    expandBound.value
+        ? {
+              expandedKeys: expandedKeys.value,
+              'onUpdate:expandedKeys': (keys: (string | number)[]) => (expandedKeys.value = expandSingle.value ? keys.slice(-1) : keys),
+          }
+        : {},
+)
 
 const headers: Header[] = [
     { text: 'Name', value: 'name', sortable: true, fixed: true, width: 160 },

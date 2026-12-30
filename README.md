@@ -81,7 +81,7 @@ function edit(id: number) { /* open your editor */ }
 | Control page and sort | `v-model:current-page`, `v-model:rows-per-page`, `v-model:sort-by`, `v-model:sort-type` |
 | Search / filter | `search-value`, `search-field`, `filter-options` + `createFilter` |
 | Select rows | `v-model:items-selected`, `disabled-rows`, `click-row-to-select` |
-| Expand rows | `#expand` slot, `click-row-to-expand`, `expand-column` |
+| Expand rows | `#expand` slot, `v-model:expanded-keys`, `row-expandable`, `click-row-to-expand`, `expand-column` |
 | Custom cells / headers | `#item-{value}`, `#header-{value}` slots |
 | Server-side data | `v-model:server-options`, `server-items-length`, `loading` |
 | Wide tables | `fixed: 'left'` / `fixed: 'right'` on headers, `fixed-header`, `scroll-region-label`, `show-scroll-hint` |
@@ -169,7 +169,7 @@ and keeps most of its prop and slot names, but differs in places:
 - The text props (`emptyMessage`, `rowsPerPageMessage`, `rowsOfPageSeparatorMessage`) moved into `localeOverrides`; `checkboxColumnWidth`, `expandColumnWidth`, `fixedIndex`, `fixedExpand` and the `updateSort` event were removed (use `v-model:sort-by` / `v-model:sort-type`).
 - Also removed: the `selectAll` event (use `update:itemsSelected`) and `preventContextMenuRow` (call `event.preventDefault()` in `@contextmenu-row`). Instance members were renamed: `clientItemsLength` → `totalItemsLength`, `rowsPerPageOptions` → `rowsItems`, `rowsPerPageActiveOption` → `rowsPerPage`, `updateRowsPerPageActiveOption` → `updateRowsPerPage`.
 - Search is a case-insensitive substring match by default (`search-type="regex"` for regular expressions).
-- Added: `itemKey`, typed rows, `expandColumn`, `expandTransition`, `clickRowToSelect`, `disabledRows`, `selection-checkbox` slot, `createFilter`, `locale` / `localeOverrides`, horizontal-overflow props.
+- Added: `itemKey`, typed rows, `expandColumn`, `expandedKeys`, `rowExpandable`, `clickRowToSelect`, `disabledRows`, `selection-checkbox` slot, `createFilter`, `locale` / `localeOverrides`, horizontal-overflow props.
 - The mobile footer shows previous / next only.
 
 ## Acknowledgements

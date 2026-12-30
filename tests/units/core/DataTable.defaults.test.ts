@@ -118,6 +118,7 @@ describe('app-wide defaults', () => {
 	it('reaches tables nested in the expand slot', async () => {
 		const nested = () => h(DataTable as never, { class: 'nested', headers, items })
 		const w = mountTable({ mode: 'light' }, {}, { expand: nested })
+		await w.get('.vdt-expand-btn').trigger('click')
 		expect(w.get('.nested').attributes('data-vdt-mode')).toBe('light')
 	})
 

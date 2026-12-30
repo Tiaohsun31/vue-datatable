@@ -29,7 +29,7 @@
 	   展開時不寫 visible，否則外層收合時，內層已展開的巢狀表格仍可聚焦 */
 	:where(.vdt-expand-row__grid:not(.vdt-expand-row__grid--open) > .vdt-expand-row__inner) {
 		visibility: hidden;
-		transition: visibility 0s 0.2s;
+		transition: visibility 0s var(--vdt-expand-duration);
 	}
 
 	/* 疊放順序：固定欄（表身 1、表頭 3）＜ 遮罩（5）＜ sticky 表頭（10）。
@@ -603,7 +603,7 @@
 .vdt-expand-row__grid {
 	display: grid;
 	grid-template-rows: 0fr;
-	transition: grid-template-rows 0.2s ease-out;
+	transition: grid-template-rows var(--vdt-expand-duration) ease-out;
 }
 
 .vdt-expand-row__grid--open {
@@ -698,6 +698,11 @@
 	width: 1rem;
 	height: 1rem;
 	transition: transform 0.2s ease;
+}
+
+/* 展開鈕的箭頭與內容同時結束 */
+:where(.vdt-expand-btn) .vdt-icon {
+	transition-duration: var(--vdt-expand-duration);
 }
 
 .vdt-icon-sm {

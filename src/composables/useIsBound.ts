@@ -1,7 +1,7 @@
 import { getCurrentInstance } from 'vue'
 
-/** 可用 v-model 綁定的 prop（見 docs/plans/v4-api.md 的 [D2]） */
-export type BindableProp = 'currentPage' | 'rowsPerPage' | 'sortBy' | 'sortType'
+/** 可用 v-model 綁定的 prop（見 docs/plans/v4-api.md 的 [D2]、[D25]） */
+export type BindableProp = 'currentPage' | 'rowsPerPage' | 'sortBy' | 'sortType' | 'expandedKeys'
 
 export type IsBound = (name: BindableProp) => boolean
 

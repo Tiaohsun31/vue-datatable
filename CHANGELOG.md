@@ -20,6 +20,7 @@
 | `emptyMessage`、`rowsPerPageMessage`、`rowsOfPageSeparatorMessage` | `:locale-overrides="{ emptyMessage: '…' }"`，可設為全域預設值 |
 | `checkboxColumnWidth`、`expandColumnWidth` | 由內容決定寬度。要加寬時，以 `headerItemClassName` 對 `checkbox`、`expand` 欄回傳有 `min-width` 的 class；使用 `hideHeader` 或 `customize-headers` 時改用 `bodyItemClassName` |
 | `fixedIndex`、`fixedExpand` | 刪除即可：有任何固定欄時，勾選、序號與展開鈕欄會自動固定。只固定序號或展開鈕欄的用法不再支援 |
+| `expandTransition` | 刪除即可。設為 `false` 是為了不預先建立每一列的內容時，現在一律在第一次展開才建立；要關閉動畫時改用 CSS：`.my-table :is(.vdt-expand-row__grid, .vdt-expand-row__inner, .vdt-expand-btn .vdt-icon) { transition: none }` |
 | `preventContextMenuRow` | 刪除即可，從來沒有作用。在 `@contextmenu-row` 呼叫 `event.preventDefault()` |
 
 上表的 CSS 寫在 `<style scoped>` 時，`.vdt-*` 與回傳的 class 要加 `:deep()`，例如 `.my-table :deep(.vdt-thead)`。
@@ -109,6 +110,16 @@
 - 需要其他順序時使用 `Header.sort`（見 Features）。
 - **可排序但未排序的欄位，一直顯示淡色的上下箭頭**，滑過或以鍵盤移到表頭時變深；先前滑過才出現，觸控裝置看不出哪些欄位可以排序。欄寬不變。要恢復先前的外觀：`.vdt-sort-icon--inactive { opacity: 0 }`。
 
+**展開內容改為第一次展開才建立**，先前每一列在表格掛載時就全部建立：
+
+- 內容元件的 `onMounted` 在展開時才執行，可以直接在裡面抓資料。原本靠它預先載入的，要移到表格外面。
+- 使用者收合後保留內容；**換頁、排序、搜尋、篩選或 server 模式重新載入造成的自動收合會移除內容**，再展開時重新建立，先前會保留。自動收合也不再播放收合動畫。
+- 沒有 `itemKey`（也沒有 `key` 欄位）時，收合的位置換成另一列後，也會移除保留的內容。
+- server 模式在 `loading` 期間換成新的列時立即收合，先前等 `loading` 結束。
+- 第一次載入到資料時不再自動收合。
+
+**`expandColumn` 需要 `expand` slot 才會作用**，沒有時照一般欄位顯示資料。先前仍會顯示展開鈕、蓋掉那一欄的資料，並送出 `expandRow`。只想用按鈕觸發自己的動作時，改用該欄的 `item-{value}` slot。
+
 **列資料的 `expandLoading` 欄位不再有作用**：在 `expand` slot 自行顯示載入狀態。`.vdt-expand-row__loading`、`.vdt-loading-line`、`.vdt-loading-line__bar` 隨之移除。
 
 **型別**：
@@ -149,6 +160,11 @@
   - 排序、搜尋、篩選或改每頁筆數時回到第 1 頁並通知；同一次更新也改了 `currentPage` 時，以使用端給的為準。頁碼不存在時會修正並通知。
   - 新增事件 `update:currentPage`、`update:rowsPerPage`、`update:sortBy`、`update:sortType`，沒有綁定時也會送出，可以只監聽。
   - 完整規則見 [reference.md](docs/api/reference.md#controlling-page-and-sort)。
+- **展開的列可以從外部控制**：`v-model:expanded-keys` 是展開中的列的 `itemKey` 值，例如 `[1, 5]`，可以做到預設展開、全部展開、一次只展開一列，或把狀態存進網址。client 與 server 模式都適用。
+  - 綁定時表格不會自動收合，由使用端決定；收到事件不更新值，就可以擋下展開或收合。只傳 prop 時當初始值，之後照常自動收合。
+  - 新增事件 `update:expandedKeys`，沒有綁定時也會送出。`expandRow` 仍只在使用者展開時觸發，從外部展開不會。
+  - 完整規則與範例見 [reference.md](docs/api/reference.md#controlling-the-expanded-rows)。
+- **`rowExpandable` 指定哪些列可以展開**：回傳 `false` 的列不顯示展開鈕，點列也不展開。先前無法隱藏個別列的展開鈕。
 - **表頭的 `fixed` 可以直接寫方向**：`fixed: 'right'` 取代 `fixed: true, fixedPosition: 'right'`，`fixed: true` 仍等於左側。`fixed` 寫了方向時忽略 `fixedPosition`。`fixedPosition` 標記為棄用，仍然有效。
 - **內建語系加入 `en-US`、`ja-JP`、`ko-KR`**：可以與 `@tiaohsun/vue-datepicker` 共用同一個語系值。`en-US` 與 `en` 是同一個語系。日文與韓文沒有經過母語者確認。
 - **`mode="auto"`**：跟隨系統的深淺模式，也跟隨頁面的 `.dark` 與 `[data-tia-mode]`。可以設為全域預設值，或只用在單一表格。
@@ -161,6 +177,10 @@
 ### Bug Fixes
 
 - **表格改寫使用端的資料**：列有 `class`、`style` 欄位、使用 `item-{value}` 或 `expand` slot，而且沒有開啟選取與序號時，`items` 裡的物件會直接被改寫。其他情況下，slot 收到的值也不對，例如 `style: 'modern'` 變成 `{}`。
+- **沒有 `itemKey` 時，展開內容可能是別列的**：換頁後再展開，或 server 模式的新資料比 `loading` 先到時，看到的是先前那一列的內容狀態，例如輸入到一半的文字。
+- **`expand-button` slot 的 `toggle()` 拋出錯誤**：不帶參數時拋出錯誤，搭配 `expandColumn` 時無法展開。現在 `toggle`、`toggle($event)`、`toggle()` 都是點一下切換一次，也不會觸發 `clickRow`。
+- **`value` 是空字串的欄位變成展開鈕欄**：現在當成一般欄位。
+- **`expand` slot 消失後留下空白的展開列**。
 - **`rowsPerPage` 是 `Infinity` 時顯示錯誤**：序號與資料範圍顯示 `NaN`，手機版頁數顯示 `1 / 0`，展開一列會全部展開。
 - **預設排序遇到 `NaN` 或無效的日期時，其他列的順序也被打亂**：例如 `3, NaN, 1, 2` 排不出 `1, 2, 3`。
 - **多欄排序遇到時間相同的日期，不會比較下一欄**：先前把兩個時間相同的 `Date` 當成不同。

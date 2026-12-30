@@ -24,14 +24,14 @@
 				:get-column-style="getColumnStyle"
 				:get-fixed-column-classes="getFixedColumnClasses"
 				:is-disabled="isDisabled"
-				:expand-column="expandColumn"
+				:is-expandable="isExpandable"
 				:expand-label="expandLabel"
 				:is-expanded="isExpanded"
 				:select-label="selectLabel"
 				:row-name-id="rowNameId"
 				:is-row-name="columnIndex === rowNameIndex"
 				:body-item-class-name="bodyItemClassName"
-				@toggle-expand="(event) => $emit('toggle-expand', event, index, item)"
+				@toggle-expand="(source) => $emit('toggle-expand', source, index, item)"
 				@toggle-select="() => $emit('toggle-select', item)" />
 		</template>
 	</tr>
@@ -59,8 +59,8 @@ const props = defineProps<{
 	borderCell?: boolean
 	bodyRowClassName?: string | ((item: Item, index: number) => string)
 	isExpanded?: boolean
+	isExpandable?: boolean
 	isDisabled?: boolean
-	expandColumn?: string
 	expandLabel?: string
 	selectLabel?: string
 	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
@@ -72,7 +72,7 @@ const emit = defineEmits<{
 	(e: 'click', event: MouseEvent, item: Item, index: number): void
 	(e: 'dblclick', event: MouseEvent, item: Item, index: number): void
 	(e: 'contextmenu', event: MouseEvent, item: Item): void
-	(e: 'toggle-expand', event: MouseEvent, index: number, item: Item): void
+	(e: 'toggle-expand', source: unknown, index: number, item: Item): void
 	(e: 'toggle-select', item: Item): void
 }>()
 
@@ -87,7 +87,7 @@ const getRowClassName = () => {
 // 勾選框的名稱要聽得出是哪一列：接上第一個資料欄的內容。放展開鈕的欄位沒有資料文字，略過
 const rowNameIndex = computed(() =>
 	props.columns.some(({ kind }) => kind === 'checkbox')
-		? props.columns.findIndex(({ kind, header }) => kind === 'data' && header.value !== props.expandColumn)
+		? props.columns.findIndex(({ kind, hasExpandButton }) => kind === 'data' && !hasExpandButton)
 		: -1,
 )
 const rowId = `vdt-row-name-${useId()}`

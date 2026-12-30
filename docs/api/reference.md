@@ -172,7 +172,7 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
 ### Expandable rows
 
 ```vue
-<DataTable :headers="headers" :items="orders" item-key="id" @expand-row="loadDetails">
+<DataTable :headers="headers" :items="orders" item-key="id">
   <template #expand="order">
     <OrderLines :order-id="order.id" />
   </template>
@@ -180,10 +180,74 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
 ```
 
 Using the `expand` slot adds a leading expand-button column. `expand-column="name"` puts the button
-inside an existing column instead; `click-row-to-expand` toggles on row click. `expandRow` gives
-`(index, item)` for lazy loading. Expanded rows collapse when the page, sort, search or filters
-change, and in server-side mode after each reload (`loading` `true → false`). With `item-key` (or a `key` field on the
-row), a row stays expanded when `items` changes around it; otherwise the expanded position stays, whatever row is there.
+inside an existing column instead; `click-row-to-expand` toggles on row click. Always set `item-key`.
+
+**Load on expand**: fetch in the component of the slot (`onMounted` in `OrderLines` above). Since 4.0 the content is created
+when its row is first expanded, however that happens. `expandRow` (`(index, item)`) only reports a row the user expanded.
+
+**What happens to the content**:
+
+- The user collapses the row, or you do with a bound `expandedKeys`: kept, so typed text is still there and nothing is fetched
+  again. Without a key, it is removed when the row object is replaced (also by an edited copy of the same row).
+- Rows collapse automatically: removed, and created anew the next time.
+- The row leaves the screen (page, filter, …): removed.
+
+Expanded rows **collapse automatically** when the page, sort, search or filters change, and in server-side mode on each reload
+(once per load: when the rows are replaced while `loading`, otherwise when `loading` goes `true → false`). The first load that
+brings rows is an exception, so rows expanded from the start stay open. Bind `expandedKeys` to decide yourself.
+
+With `item-key` (or a `key` field on the row), a row stays expanded when `items` changes around it. Otherwise the expanded
+**position** stays, whatever row is there, along with the content that was created for the previous row.
+
+#### Controlling the expanded rows
+
+Since 4.0, in client-side and server-side mode. `expandedKeys` holds the `item-key` values of the expanded rows:
+
+```vue
+<script setup lang="ts">
+const expanded = ref<number[]>([1]) // order 1 starts expanded
+</script>
+
+<template>
+  <button type="button" @click="expanded = orders.map((order) => order.id)">Expand all</button>
+  <button type="button" @click="expanded = []">Collapse all</button>
+  <DataTable
+    v-model:expanded-keys="expanded"
+    :headers="headers" :items="orders" item-key="id"
+    :row-expandable="(order) => order.lineCount > 0"
+  >
+    <template #expand="order"><OrderLines :order-id="order.id" /></template>
+  </DataTable>
+</template>
+```
+
+- **Bound** means both the prop and its `update:expandedKeys` listener (what `v-model` does). The table then shows your value:
+  it never collapses rows automatically, and not storing the event refuses the change.
+- **Only the prop** (`:expanded-keys="[1]"`) is the initial value: rows start expanded and collapse automatically as usual.
+  The event is sent either way, also `[]` after an automatic collapse.
+- Keys are compared as text, so keys restored from the URL match numeric ids. The event keeps your values as they are and
+  sends new keys as they are in the row.
+- When bound, rows without a key (`null` or missing) cannot be expanded.
+- Changing the value yourself does not fire `expandRow`.
+- If you store the value later (e.g. after a navigation), a second row expanded in the meantime replaces the first.
+
+`rowExpandable` returns `false` for rows without details: no expand button (the `expand-button` slot is not rendered either;
+with `expandColumn` the cell is empty), and clicking them does not expand them. Their keys stay in `expandedKeys`.
+Rows locked with `disabled-rows` can still be expanded.
+
+One row at a time (new keys come last):
+
+```vue
+<DataTable
+  :expanded-keys="expanded" @update:expanded-keys="(keys) => (expanded = keys.slice(-1))"
+  :headers="headers" :items="orders" item-key="id"
+>
+```
+
+Here `expanded` is a `ref<(string | number)[]>([])`, the type of the event.
+
+Collapse on page change while bound: add `@update:current-page="expanded = []"`, or in server-side mode
+`@update:server-options="expanded = []"` (also fires for the sort and rows per page).
 
 ### Server-side paging and sorting
 
@@ -544,8 +608,13 @@ Order: search → filter → sort → paginate.
 | --- | --- | --- | --- |
 | `clickEventType` | `'single' \| 'double'` | `'single'` | Which click fires `clickRow`. |
 | `clickRowToExpand` | `boolean` | `false` | Needs the `expand` slot. |
-| `expandColumn` | `string` | `''` | A header `value`; the expand button is rendered in that column. |
-| `expandTransition` | `boolean` | on when the `expand` slot is used | Animate expanding (skipped when the OS asks for reduced motion). While on, collapsed content is rendered but hidden and not focusable; `false` renders it only while expanded. |
+| `expandColumn` | `string` | `''` | A header `value`; the expand button replaces the content of that column. Needs the `expand` slot (since 4.0). |
+| `expandedKeys` | `(string \| number)[]` | — | `item-key` values of the expanded rows. `v-model:expanded-keys`, or only the initial value; see [Controlling the expanded rows](#controlling-the-expanded-rows). |
+| `rowExpandable` | `(item: T) => boolean` | — (every row) | `false` = the row has no expand button and does not expand. |
+
+Expanding and collapsing a row is animated, except when the OS asks for reduced motion. The content of rows
+that appear already expanded or collapse automatically changes at once. To turn the animation off:
+`.my-table :is(.vdt-expand-row__grid, .vdt-expand-row__inner, .vdt-expand-btn .vdt-icon) { transition: none }`.
 
 ### Extra columns
 
@@ -639,7 +708,8 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `update:sortBy` | `(sortBy: string \| string[])` | Sorted field changed, or requested when bound; `''` = cleared, an array when `multiSort`. |
 | `update:sortType` | `(sortType: 'asc' \| 'desc' \| SortType[])` | Sort direction changed, or requested when bound. |
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
-| `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
+| `update:expandedKeys` | `(keys: (string \| number)[])` | The user expanded (new key last) or collapsed a row, or requested it when bound. Without a binding also `[]` when rows collapse automatically. Not sent for rows without a key. |
+| `expandRow` | `(index: number, row: T)` | The user expanded a row, after `update:expandedKeys`; also when you refuse that change. Not fired when you change `expandedKeys`. `index` is 0-based across all pages. |
 | `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (→ page 1) changed. The payload is a `ServerOptions`. Not emitted on mount. |
 | `updatePageItems` | `(rows: T[])` | The rows on the current page or their order changed, or a reactive row was edited in place. Not on mount or selection. |
 | `updateTotalItems` | `(rows: T[])` | The same for the rows of all pages after search / filter / sort — **client-side mode only**. |
@@ -670,8 +740,8 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | `item` | `{ column, item }` | Every cell without a column-specific slot. In the row-number column `item` is a copy with `index`, so `item[column]` works. |
 | `header-{value}` | `{ header, index, sortable, sortType }` | One header label (sort icon still shown). `sortType` (since 4.0): `'asc'`, `'desc'` or `'none'`, also `'none'` when not sortable. |
 | `header` | `{ header, index, sortable, sortType }` | Every header label, including the row-number and expand columns. |
-| `expand` | **row** | Expand area content. Using it enables expansion. |
-| `expand-button` | `{ item, expanded, toggle }` | The expand button. |
+| `expand` | **row** | Expand area content, created when the row is first expanded. Using it enables expansion. |
+| `expand-button` | `{ item, expanded, toggle }` | The expand button. `@click="toggle"` or `@click="toggle()"`: one click toggles once and does not fire `clickRow` (a double-click still does with `clickEventType: 'double'`). Not rendered for rows that cannot be expanded. |
 | `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. |
 | `body-prepend` / `body-append` | `{ items, pagination, headers }` | Extra `<tr>`s before / after the rows (e.g. a totals row). `pagination` = `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }`. |
 | `body` | `{ items }` | The whole `<tbody>` (render your own `<tbody>`). |
@@ -776,8 +846,9 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
    treated as one, and a row whose data changed after a reload is no longer selected.
 3. **The table does not follow the OS dark mode by itself** (since 4.0). Set `mode="auto"`, or use a `.dark` class
    on the page; see [Theme, dark mode, language](#theme-dark-mode-language).
-4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are only initial values unless bound with `v-model`**
-   (since 4.0; see [Controlling page and sort](#controlling-page-and-sort)).
+4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType`, `expandedKeys` are only initial values unless bound with `v-model`**
+   (since 4.0; see [Controlling page and sort](#controlling-page-and-sort) and
+   [Controlling the expanded rows](#controlling-the-expanded-rows)).
 5. **Server-side mode** ([details](#server-side-paging-and-sorting)): the table never fetches and
    does not emit on mount (make the first request yourself);
    `searchValue` / `filterOptions` are ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.

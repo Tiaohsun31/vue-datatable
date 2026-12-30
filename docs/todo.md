@@ -23,20 +23,13 @@
 - 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
 - 建議：已定案於 v4 併入 `getConfigurationIssues()` 的提示，讓使用端看得到（[plans/v4-api.md](plans/v4-api.md) 的 [D22]，含判斷開發環境的寫法）。
 
-## `value` 是空字串的欄位會變成展開鈕欄
+## `clickEventType` 是 `double` 時，雙擊展開鈕仍會觸發 `clickRow`
 
-- 發現：2026-12-30，v4 S7
-- 問題：`expandColumn` 的預設值是空字串，與 `value: ''` 的欄位相等，所以每一列的那一格都顯示展開鈕，沒有 `expand` slot 也一樣。
-- 位置：`src/components/table/TableBodyCell.vue` 的 `isExpandColumn`。
-- 建議：先判斷 `expandColumn` 不是空字串。可在 v4 S9 改展開功能時一併處理。
-- 暫時繞過：給欄位一個 `value`，例如 `actions`。
-
-## 展開動畫的 e2e 測試在 WebKit 不穩定
-
-- 發現：2026-12-30，v4 S7 複驗
-- 問題：動畫只有 0.2 秒，機器忙碌時，點擊後還沒查詢動畫就已經結束，測試因此失敗。以 16 個 worker 重複 150 次約失敗八成，S7 之前的版本相同；一般負載重複 30 次全部通過。元件行為沒有問題。
-- 位置：`tests/e2e/expand.spec.ts` 的「展開動畫有過渡，系統設定「減少動態效果」時直接展開」。
-- 建議：點擊與查詢放在同一個 `evaluate`，或改查 `transition-duration`。可在 v4 S9 改展開功能時一併處理。
+- 發現：2026-12-30，v4 S9
+- 問題：展開鈕只擋下 `click` 的冒泡，沒有擋下 `dblclick`，連點兩下展開鈕（展開再收合）會送出一次 `clickRow`。舊版相同，`expand-button` slot 也一樣。
+- 位置：`src/composables/useClickRow.ts` 的 `handleRowDoubleClick`。
+- 建議：先決定雙擊展開鈕算不算點列；不算的話，在此略過來自展開鈕的事件。自訂的 `expand-button` 沒有固定的 class，需要另外辨認。
+- 暫時繞過：`expand-button` slot 的元素加上 `@dblclick.stop`。
 
 ## 沒有資料時，手機版頁數顯示 `1 / 0`
 

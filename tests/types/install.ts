@@ -77,6 +77,7 @@ type RemovedProps =
 	| 'preventContextMenuRow'
 	| 'fixedIndex'
 	| 'fixedExpand'
+	| 'expandTransition'
 type RemovedMembers = 'clientItemsLength' | 'rowsPerPageOptions' | 'rowsPerPageActiveOption' | 'updateRowsPerPageActiveOption' | 'props'
 export type Removed = [
 	Expect<Missing<RemovedProps, DataTableProps>>,
