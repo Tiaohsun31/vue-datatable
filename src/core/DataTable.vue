@@ -29,14 +29,15 @@
 				<TableHeader
 					v-else
 					v-bind="{
-						headers: headersForRender,
+						columns,
 						hideHeader,
 						fixedHeader: settings.fixedHeader.value,
 						borderCell: settings.borderCell.value,
 						lastLeftFixedColumn,
 						firstRightFixedColumn,
 						headerItemClassName,
-						areAllVisibleRowsDisabled,
+						hasSelectableRow,
+						tableSlots: getTableSlots(),
 						multipleSelectStatus,
 						selectAllLabel: messages.selectAllLabel,
 						multiSort,
@@ -45,16 +46,12 @@
 					:get-multi-sort-number="getMultiSortNumber"
 					:get-column-style="getColumnStyle"
 					@header-click="handleHeaderClick"
-					@toggle-select-all="toggleSelectAll">
-					<template v-for="(_, name) in $slots" #[name]="slotData">
-						<slot :name="name as any" v-bind="slotData"></slot>
-					</template>
-				</TableHeader>
+					@toggle-select-all="toggleSelectAll" />
 
 				<!-- Table Body -->
 				<slot v-if="ifHasBodySlot" name="body" :items="slotPageItems"></slot>
 
-				<tbody v-else-if="headerColumns.length" class="vdt-tbody">
+				<tbody v-else-if="columns.length" class="vdt-tbody">
 					<!-- Body Prepend Slot -->
 					<slot
 						name="body-prepend"
@@ -68,7 +65,10 @@
 						<TableBodyRow
 							:item="item"
 							:index="index"
-							:columns="headerColumns"
+							:columns="columns"
+							:row-number="currentPageFirstIndex + index"
+							:is-selected="isRowSelected(item)"
+							:table-slots="getTableSlots()"
 							:alternating="settings.alternating.value"
 							:no-hover="settings.noHover.value"
 							:border-cell="settings.borderCell.value"
@@ -76,7 +76,7 @@
 							:body-row-className="bodyRowClassName"
 							:body-item-class-name="bodyItemClassName"
 							:is-expanded="isRowExpanded(item, index)"
-							:is-disabled="isItemDisabled(item)"
+							:is-disabled="isRowDisabled(item)"
 							:expand-column="expandColumn"
 							:expand-label="messages.expandRowLabel"
 							:select-label="messages.selectRowLabel"
@@ -86,11 +86,7 @@
 							@dblclick="handleRowDoubleClick($event, item, index)"
 							@contextmenu="handleRowContextMenu($event, item, index)"
 							@toggle-expand="toggleRowExpanded(item, index, $event)"
-							@toggle-select="handleCheckboxToggle(item)">
-							<template v-for="(_, name) in $slots" #[name]="slotData">
-								<slot :name="name as any" v-bind="slotData"></slot>
-							</template>
-						</TableBodyRow>
+							@toggle-select="handleCheckboxToggle(item)" />
 
 						<!-- Expandable Row -->
 						<TableExpandRow
@@ -101,7 +97,7 @@
 							:alternating="settings.alternating.value"
 							:is-expanded="isRowExpanded(item, index)"
 							:body-expand-row-className="bodyExpandRowClassName">
-							<slot name="expand" v-bind="item" />
+							<SlotOutlet :slots="getTableSlots()" :candidates="[{ name: 'expand', data: item }]" />
 						</TableExpandRow>
 					</template>
 					<!-- Body Append Slot -->
@@ -159,6 +155,7 @@
 import { useSlots, useId, computed, onBeforeUpdate, toRef, toRefs, ref, watch, provide, type Ref } from 'vue'
 
 import Loading from '../components/loadings/Loading.vue'
+import SlotOutlet from '../components/SlotOutlet'
 import TableBodyRow from '../components/table/TableBodyRow.vue'
 import TableExpandRow from '../components/table/TableExpandRow.vue'
 import TableFooter from '../components/table/TableFooter.vue'
@@ -174,12 +171,14 @@ import useLoadingOverlay from '../composables/useLoadingOverlay'
 import usePageItems from '../composables/usePageItems'
 import usePagination from '../composables/usePagination'
 import useRows from '../composables/useRows'
+import useSelection from '../composables/useSelection'
 import useServerOptions from '../composables/useServerOptions'
+import useStableRows from '../composables/useStableRows'
 import { useTheme } from '../composables/useTheme'
 import useTotalItems from '../composables/useTotalItems'
 import { dataTableKey } from '../keys'
-import type { HeaderForRender, DataTableEmits, DataTableEmitFn } from '../types/internal'
-import type { Item, DataTableProps, BodyRowDisabledFunction, FilterOption } from '../types/public'
+import type { RenderColumn, DataTableEmits, DataTableEmitFn } from '../types/internal'
+import type { Header, Item, DataTableProps, BodyRowDisabledFunction, FilterOption } from '../types/public'
 import type { DataTableSlotFunctions, FooterSlotProps } from '../types/slot'
 import { isSameFilterOptions, snapshotFilterOptions } from '../utils/filter'
 import { getRowRenderKey } from '../utils/itemKey'
@@ -276,7 +275,7 @@ const { themeStyle, themeAttrs } = useTheme(settings.theme, settings.mode)
 
 // slot
 const slots = useSlots()
-// 模板轉發 slot 時的 `name as any`：名稱是執行時才知道的字串，無法對應到 DataTableSlotFunctions 的鍵
+// 模板轉發頁尾 slot 時的 `name as any`：名稱是執行時才知道的字串，無法對應到 DataTableSlotFunctions 的鍵
 // slots 不是響應式的，computed 直接讀會停在第一次的結果；使用端可能用 v-if 讓 slot 之後才出現
 const getSlotNames = () => Object.keys(slots).filter((name) => slots[name])
 const slotNames = ref(getSlotNames())
@@ -285,6 +284,9 @@ onBeforeUpdate(() => {
 	if (names.join() !== slotNames.value.join()) slotNames.value = names
 })
 const hasSlot = (name: string) => slotNames.value.includes(name)
+// 交給表頭與表身直接呼叫，不以 <slot> 轉發：Vue 會改寫或複製使用端的列（見 SlotOutlet）。
+// 每次重繪都給新物件，子元件才會跟著更新 slot 內容
+const getTableSlots = () => ({ ...slots })
 const ifHasExpandSlot = computed(() => hasSlot('expand'))
 const ifHasBodySlot = computed(() => hasSlot('body'))
 const ifHasHeadersSlot = computed(() => hasSlot('customize-headers'))
@@ -345,7 +347,7 @@ const footerSlotProps = computed<FooterSlotProps<T>>(() => ({
 	headers: headersForRender.value,
 
 	// 選擇相關
-	selectedItems: selectItemsComputed.value as unknown as T[],
+	selectedItems: selectedItems.value as unknown as T[],
 	multipleSelectStatus: multipleSelectStatus.value,
 
 	// 主題
@@ -358,7 +360,7 @@ const { serverOptionsComputed, updateServerOptionsPage, updateServerOptionsSort,
 	emits,
 })
 
-const { clientSortOptions, headerColumns, headersForRender, updateSortField, isMultiSorting, getMultiSortNumber } = useHeaders({
+const { clientSortOptions, columns, headersForRender, updateSortField, isMultiSorting, getMultiSortNumber } = useHeaders({
 	showIndexSymbol,
 	fixedCheckbox,
 	headers,
@@ -389,17 +391,21 @@ const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, h
 	emits,
 })
 
-const { searchFieldKey, totalItems, selectItemsComputed, totalItemsLength, toggleSelectAll, toggleSelectItem } = useTotalItems({
+const { searchFieldKey, totalItems, totalItemsLength } = useTotalItems({
 	clientSortOptions,
 	filterOptions,
 	isServerSideMode,
 	items,
-	itemsSelected,
 	searchField,
 	searchValue,
 	searchType,
 	serverItemsLength,
 	multiSort,
+})
+
+const { selectedItems, isRowDisabled, isRowSelected, hasSelectableRow, multipleSelectStatus, toggleSelectAll, toggleSelectItem } = useSelection({
+	rowsInRange: totalItems,
+	itemsSelected,
 	itemKey,
 	disabledRows,
 	emits,
@@ -445,21 +451,15 @@ const {
 	emits,
 })
 
-const { currentPageFirstIndex, currentPageLastIndex, multipleSelectStatus, pageItems } = usePageItems({
+const { currentPageFirstIndex, currentPageLastIndex, pageItems } = usePageItems({
 	currentPaginationNumber,
-	isMultipleSelectable,
 	isServerSideMode,
-	items,
 	rowsPerPageRef,
-	selectItemsComputed,
-	showIndex,
 	totalItems,
 	totalItemsLength,
-	disabledRows,
-	itemKey,
 })
 
-// 對外（slot）以使用者的列型別 T 呈現；執行時就是同一批 render 複本
+// 對外（slot）以使用者的列型別 T 呈現；執行時就是使用端傳入的同一批物件
 const slotPageItems = computed(() => pageItems.value as unknown as T[])
 
 const prevPageEndIndex = computed(() => {
@@ -498,9 +498,9 @@ const scrollRegionAttrs = computed(() => ({
 	...(isScrollHintVisible.value ? { 'aria-describedby': scrollHintId } : {}),
 }))
 
-const getColumnWidth = (header: HeaderForRender): number | null => header.width ?? (fixedHeaders.value.length ? 100 : null)
+const getColumnWidth = (header: Header): number | null => header.width ?? (fixedHeaders.value.length ? 100 : null)
 
-const getColStyle = (header: HeaderForRender): string | undefined => {
+const getColStyle = (header: Header): string | undefined => {
 	const width = getColumnWidth(header)
 	return width ? `width: ${width}px; min-width: ${width}px;` : undefined
 }
@@ -555,25 +555,14 @@ const getFixedColumnClasses = computed(() => {
 	}
 })
 
-const handleHeaderClick = (header: HeaderForRender) => {
-	if (header.sortable && header.sortType) {
-		updateSortField(header.value, header.sortType)
-	}
-}
-
-const isItemDisabled = (item: Item): boolean => {
-	return typeof disabledRows.value === 'function' ? disabledRows.value(item) : false
-}
-
-const areAllVisibleRowsDisabled = computed(() => {
-	return pageItems.value.every((item) => isItemDisabled(item))
-})
+const handleHeaderClick = ({ header, sortType }: RenderColumn) => updateSortField(header.value, sortType)
 
 const { handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
 	clickEventType,
 	isMultipleSelectable,
 	showIndex,
-	isItemDisabled,
+	isItemDisabled: isRowDisabled,
+	isRowSelected,
 	// 沒有 expand slot 就沒有內容可展開
 	clickRowToExpand: computed(() => clickRowToExpand.value && ifHasExpandSlot.value),
 	clickRowToSelect,
@@ -610,21 +599,11 @@ watch(
 	{ deep: true },
 )
 
-watch(
-	pageItems,
-	(value) => {
-		emits('updatePageItems', value)
-	},
-	{ deep: true },
-)
-
-watch(
-	totalItems,
-	(value) => {
-		emits('updateTotalItems', value)
-	},
-	{ deep: true },
-)
+// 列或順序改變、或直接修改響應式的列時才通知。交出複本：使用端可能修改收到的陣列
+const stablePageItems = useStableRows(() => pageItems.value)
+const stableTotalItems = useStableRows(() => (isServerSideMode.value ? null : totalItems.value))
+watch(stablePageItems, (rows) => rows && emits('updatePageItems', [...rows]), { deep: true })
+watch(stableTotalItems, (rows) => rows && emits('updateTotalItems', [...rows]), { deep: true })
 
 // 名稱與頁尾 slot 的參數相同；狀態都是唯讀的，使用端直接指定不會生效（[D18]）
 defineExpose({

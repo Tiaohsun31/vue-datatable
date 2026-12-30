@@ -2,24 +2,6 @@
 
 > 不適合在發現當下處理的項目。規則見 `AGENTS.md`「待辦與文件」。處理完成的項目直接移除，以 git 歷史封存。牴觸計畫書決策的項目會註明 [D#]，指 [plans/v3-refactor.md](plans/v3-refactor.md) 的〈零〉。
 
-## 暫時欄位 index／checkbox 會出現在 slot 與事件裡
-
-- 發現：2026-12-16，3.2.0 文件化 session
-- 牴觸：[D3]
-- 問題：渲染複本的 `checkbox`／`index` 會出現在 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 的 payload 裡，而且多選時的 `checkbox` 會蓋掉使用者自己的同名欄位。文件沒有記載，但使用端可能已經在讀。選取與 `clickRow`／`contextmenuRow` 已於 3.3 改為交回原始資料。
-- 補充（2026-12-29，實測）：
-  - 只勾選一列也會觸發 `updatePageItems`，因為渲染複本的 `checkbox` 變了；當頁的列其實沒變。
-  - 在 `v-for` 內轉發的 slot（`item-*`、`header-*`、`expand`、`selection-checkbox`、`expand-button`）還會多帶 Vue 內部的 `ref_for`。使用端把 slot props 整包送出時會一起送出去。
-- 位置：`src/composables/usePageItems.ts`；`ref_for` 來自 `DataTable.vue`、`TableBodyRow.vue` 等以 `v-bind` 轉發 slot 的模板。
-- 建議：已定案於 v4 移除（[plans/v4-api.md](plans/v4-api.md) 的 [D14]），隨 [ROADMAP](ROADMAP.md)〈選取渲染狀態徹底解耦〉處理。
-
-## 表頭全選會覆蓋目前範圍以外的選取
-
-- 發現：2026-12-16，3.2.0 文件化 session；2026-12-29 補充 client 模式
-- 問題：server 模式的表頭全選以當頁列取代整個 `itemsSelected`，其他頁選的列會消失。client 模式搜尋後全選，也會弄丟搜尋範圍以外的選取。取消全選同樣清空全部。`reference.md` 描述的是這個實際行為。
-- 位置：`src/composables/useTotalItems.ts` 的 `toggleSelectAll`。
-- 建議：已定案於 v4 改為只影響目前範圍（[plans/v4-api.md](plans/v4-api.md) 的 [D6]）。實作時一併修改 `reference.md`、`itemKey.md` 與 `itemsSelected` 的 JSDoc，並補上已有其他選取時的測試。
-
 ## docs/api 有四頁仍是中文
 
 - 發現：2026-12-16，同上
@@ -50,10 +32,10 @@
 - 建議：評估讓 payload 型別由 `sortBy`、`sortType` 的型別推導，或在文件寫明這個限制。
 - 暫時繞過：`ref` 宣告成 `ref<string | string[]>('')`、`ref<SortType | SortType[]>('asc')`。
 
-## 表頭文字剛好是 `checkbox` 時會變成全選勾選框
+## `value` 是空字串的欄位會變成展開鈕欄
 
-- 發現：2026-12-29，整理原套件 issue（#344）時發現，jsdom 實測重現
-- 問題：以 `header.text === 'checkbox'` 判斷是不是勾選欄。使用端有一欄的 `text` 是 `checkbox` 時，表頭文字會被全選勾選框取代，沒有啟用選取也一樣。
-- 位置：`src/components/table/TableHeaderCell.vue`。
-- 建議：改用元件自己加上的標記判斷，不比對使用端的文字。可隨 v4 的 [D14]（[plans/v4-api.md](plans/v4-api.md)）處理。
-- 暫時繞過：改用大小寫不同的文字，例如 `Checkbox`。
+- 發現：2026-12-30，v4 S7
+- 問題：`expandColumn` 的預設值是空字串，與 `value: ''` 的欄位相等，所以每一列的那一格都顯示展開鈕，沒有 `expand` slot 也一樣。
+- 位置：`src/components/table/TableBodyCell.vue` 的 `isExpandColumn`。
+- 建議：先判斷 `expandColumn` 不是空字串。可在 v4 S9 改展開功能時一併處理。
+- 暫時繞過：給欄位一個 `value`，例如 `actions`。

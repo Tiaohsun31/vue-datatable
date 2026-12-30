@@ -1,6 +1,6 @@
 import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
 
-import type { ServerOptionsComputed, HeaderForRender, ClientSortOptions, DataTableEmitFn } from '../types/internal'
+import type { ServerOptionsComputed, RenderColumn, ClientSortOptions, DataTableEmitFn } from '../types/internal'
 import type { Header, SortType } from '../types/public'
 import { getFixedSide } from '../utils/fixedSide'
 import useClientSort from './useClientSort'
@@ -68,53 +68,33 @@ export default function useHeaders(options: UseHeadersOptions) {
 	// 處理排序狀態
 	const { determineHeaderSortState } = useSortState(isServerSideMode, serverOptionsComputed, multiSort, clientSortOptions)
 
-	// 生成表頭渲染數據
-	const headersForRender = computed((): HeaderForRender[] => {
-		// 先將所有 header 添加 sortType
-		const processedHeaders = headers.value.map((header) => ({
-			...header,
-			sortType: header.sortable ? determineHeaderSortState(header.value) : undefined,
-		}))
-
-		// 再分類
-		const leftFixedHeaders = processedHeaders.filter((h) => getFixedSide(h) === 'left')
-		const normalHeaders = processedHeaders.filter((h) => !getFixedSide(h))
-		const rightFixedHeaders = processedHeaders.filter((h) => getFixedSide(h) === 'right')
-
-		// 特殊列處理
-		const specialColumns = Object.values(specialColumnsConfig.value).filter(Boolean)
-
-		// 按正確順序返回所有列
-		return [...specialColumns, ...leftFixedHeaders, ...normalHeaders, ...rightFixedHeaders] as HeaderForRender[]
+	// 勾選、序號、展開鈕欄
+	const specialColumns = computed((): RenderColumn[] => {
+		const { hasFixedColumns } = computeFixedColumns.value
+		const create = (kind: RenderColumn['kind'], text: string, width: number, fixed = hasFixedColumns): RenderColumn => ({
+			header: { text, value: kind, fixed, fixedPosition: 'left', width },
+			kind,
+			sortType: 'none',
+		})
+		return [
+			...(isMultipleSelectable.value ? [create('checkbox', 'checkbox', CONTROL_COLUMN_WIDTH, fixedCheckbox.value || hasFixedColumns)] : []),
+			...(showIndex.value ? [create('index', showIndexSymbol.value, indexColumnWidth.value)] : []),
+			...(ifHasExpandSlot.value && !expandColumn.value ? [create('expand', '', CONTROL_COLUMN_WIDTH)] : []),
+		]
 	})
 
-	// 添加特殊列 (索引列、複選框列、擴展列)
-	const specialColumnsConfig = computed(() => ({
-		checkbox: isMultipleSelectable.value && {
-			text: 'checkbox',
-			value: 'checkbox',
-			fixed: fixedCheckbox.value || computeFixedColumns.value.hasFixedColumns,
-			fixedPosition: 'left' as const,
-			width: CONTROL_COLUMN_WIDTH,
-		},
-		index: showIndex.value && {
-			text: showIndexSymbol.value,
-			value: 'index',
-			fixed: computeFixedColumns.value.hasFixedColumns,
-			fixedPosition: 'left' as const,
-			width: indexColumnWidth.value,
-		},
-		expand: ifHasExpandSlot.value &&
-			!expandColumn.value && {
-				text: '',
-				value: 'expand',
-				fixed: computeFixedColumns.value.hasFixedColumns,
-				fixedPosition: 'left' as const,
-				width: CONTROL_COLUMN_WIDTH,
-			},
-	}))
+	// 依畫面順序：特殊欄、固定在左側、一般、固定在右側
+	const columns = computed((): RenderColumn[] => {
+		const dataColumns = headers.value.map((header) => ({
+			header,
+			kind: 'data' as const,
+			sortType: (header.sortable && determineHeaderSortState(header.value)) || ('none' as const),
+		}))
+		const onSide = (side: ReturnType<typeof getFixedSide>) => dataColumns.filter(({ header }) => getFixedSide(header) === side)
+		return [...specialColumns.value, ...onSide('left'), ...onSide(undefined), ...onSide('right')]
+	})
 
-	const headerColumns = computed((): string[] => headersForRender.value.map((header) => header.value))
+	const headersForRender = computed((): Header[] => columns.value.map(({ header }) => header))
 
 	// 更新排序狀態
 	const updateSortField = (newSortBy: string, oldSortType: SortType | 'none') => {
@@ -143,7 +123,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 
 	return {
 		clientSortOptions,
-		headerColumns,
+		columns,
 		headersForRender,
 		updateSortField,
 		isMultiSorting,

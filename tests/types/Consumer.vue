@@ -13,7 +13,21 @@
 		@click-row="(row) => [row.name, row.isSelected, row.indexInCurrentPage]"
 		@update:server-options="(options) => options?.page">
 		<template #item-name="user">{{ user.name.toUpperCase() }}</template>
-		<template #expand="user">{{ user.id.toFixed() }}</template>
+		<template #item-index="{ index, name }">
+			{{ index.toFixed() }}{{ name }}
+			<!-- @vue-expect-error 序號是數字 -->
+			{{ index.trim() }}
+		</template>
+		<template #expand="user">
+			{{ user.id.toFixed() }}
+			<!-- @vue-expect-error 不會多帶序號 -->
+			{{ user.index }}
+		</template>
+		<template #selection-checkbox="{ item, isSelected }">
+			{{ item.name }}{{ isSelected }}
+			<!-- @vue-expect-error 勾選狀態由 isSelected 取得 -->
+			{{ item.checkbox }}
+		</template>
 		<template #body="{ items }">{{ items[0]?.name }}</template>
 		<template #footer-content="{ selectedItems }">{{ selectedItems[0]?.name }}</template>
 	</DataTable>
@@ -81,6 +95,9 @@
 	<!-- @vue-expect-error 可能是陣列 -->
 	<DataTable :headers="headers" :items="users" @update:sort-by="(value) => (field = value)" />
 
+	<DataTable :headers="headers" :items="users" @update-page-items="(rows) => (visible = rows)" @update-total-items="(rows) => rows[0]?.name" />
+	<!-- @vue-expect-error 事件 payload 沒有這個欄位 -->
+	<DataTable :headers="headers" :items="users" @update-page-items="(rows) => rows[0]?.index" />
 	<!-- @vue-expect-error 事件 payload 沒有這個欄位 -->
 	<DataTable :headers="headers" :items="users" @select-row="(user) => user.missing" />
 	<!-- @vue-expect-error 函式 prop 的列型別由 items 推導 -->
@@ -118,6 +135,7 @@ interface User {
 const headers: Header[] = [{ text: 'Name', value: 'name' }]
 const users = ref<User[]>([])
 const selected = ref<User[]>([])
+const visible = ref<User[]>([])
 const alignColumns = (columns: Record<string, 'center' | 'right'>) => {
 	const className = (column: string) => (columns[column] ? `cell-${columns[column]}` : '')
 	return { headerItemClassName: (header: Header) => className(header.value), bodyItemClassName: (column: string) => className(column) }

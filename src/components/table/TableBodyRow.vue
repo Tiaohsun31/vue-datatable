@@ -8,7 +8,7 @@
 			{ 'hover:bg-vdt-interactive-hover': !noHover },
 			{ 'vdt-tbody-tr--border-cell': borderCell },
 			{ 'vdt-tbody-tr--border-row': borderRow },
-			rowClassName,
+			getRowClassName(),
 		]"
 		@click="handleRowClick"
 		@dblclick="handleRowDoubleClick"
@@ -18,6 +18,9 @@
 				:column="column"
 				:item="item"
 				:index="index"
+				:row-number="rowNumber"
+				:is-selected="isSelected"
+				:table-slots="tableSlots"
 				:get-column-style="getColumnStyle"
 				:get-fixed-column-classes="getFixedColumnClasses"
 				:is-disabled="isDisabled"
@@ -29,25 +32,27 @@
 				:is-row-name="columnIndex === rowNameIndex"
 				:body-item-class-name="bodyItemClassName"
 				@toggle-expand="(event) => $emit('toggle-expand', event, index, item)"
-				@toggle-select="() => $emit('toggle-select', item)">
-				<template v-for="(_, name) in $slots" #[name]="slotData" :key="name">
-					<slot :name="name" v-bind="slotData"></slot>
-				</template>
-			</TableBodyCell>
+				@toggle-select="() => $emit('toggle-select', item)" />
 		</template>
 	</tr>
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, type Slots } from 'vue'
 
+import type { RenderColumn } from '../../types/internal'
 import type { Item } from '../../types/public'
 import TableBodyCell from './TableBodyCell.vue'
 
 const props = defineProps<{
 	item: Item
 	index: number
-	columns: string[]
+	/** 跨頁的序號，從 1 起算 */
+	rowNumber: number
+	isSelected?: boolean
+	/** 使用端傳給 DataTable 的 slot */
+	tableSlots: Slots
+	columns: RenderColumn[]
 	alternating?: boolean
 	noHover?: boolean
 	borderRow?: boolean
@@ -71,17 +76,18 @@ const emit = defineEmits<{
 	(e: 'toggle-select', item: Item): void
 }>()
 
-const rowClassName = computed(() => {
+// 不用 computed：使用端的列不是響應式時，就地修改後要跟著重繪更新
+const getRowClassName = () => {
 	if (typeof props.bodyRowClassName === 'function') {
 		return props.bodyRowClassName(props.item, props.index)
 	}
 	return props.bodyRowClassName
-})
+}
 
 // 勾選框的名稱要聽得出是哪一列：接上第一個資料欄的內容。放展開鈕的欄位沒有資料文字，略過
 const rowNameIndex = computed(() =>
-	props.columns.includes('checkbox')
-		? props.columns.findIndex((column) => !['checkbox', 'index', 'expand', props.expandColumn].includes(column))
+	props.columns.some(({ kind }) => kind === 'checkbox')
+		? props.columns.findIndex(({ kind, header }) => kind === 'data' && header.value !== props.expandColumn)
 		: -1,
 )
 const rowId = `vdt-row-name-${useId()}`

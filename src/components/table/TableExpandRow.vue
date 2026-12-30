@@ -2,7 +2,7 @@
 <template>
 	<tr
 		class="vdt-expand-row"
-		:class="[expandRowClassName, { 'bg-vdt-surface-secondary': alternating && index % 2 === 1, 'vdt-expand-row--bordered': isExpanded }]">
+		:class="[getRowClassName(), { 'bg-vdt-surface-secondary': alternating && index % 2 === 1, 'vdt-expand-row--bordered': isExpanded }]">
 		<td :colspan="columnsCount" class="vdt-expand-row__cell">
 			<div class="vdt-expand-row__grid" :class="{ 'vdt-expand-row__grid--open': isExpanded }">
 				<div class="vdt-expand-row__inner">
@@ -14,8 +14,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-
 import type { Item } from '../../types/public'
 
 const props = defineProps<{
@@ -27,10 +25,11 @@ const props = defineProps<{
 	bodyExpandRowClassName?: string | ((item: Item, index: number) => string)
 }>()
 
-const expandRowClassName = computed(() => {
+// 不用 computed：理由同 TableBodyRow
+const getRowClassName = () => {
 	if (typeof props.bodyExpandRowClassName === 'function') {
 		return props.bodyExpandRowClassName(props.item, props.index)
 	}
 	return props.bodyExpandRowClassName
-})
+}
 </script>

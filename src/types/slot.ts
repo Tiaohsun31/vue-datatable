@@ -38,10 +38,12 @@ export interface DataTableSlots<T extends Item = Item> {
 	}
 
 	// ── Cells ───────────────────────────────────────────────
-	/** Every body cell's content. */
+	/** Every body cell's content. In the row-number column `item` is a copy with `index`, the row number. */
 	item: { column: string; item: T }
-	/** One column's cell content; slot props are the row itself, e.g. `<template #item-name="row">`. */
+	/** One column's cell content; slot props are the row itself (the object from `items`), e.g. `<template #item-name="row">`. */
 	[key: `item-${string}`]: T
+	/** The row-number column (`showIndex`): a copy of the row plus `index`, the 1-based row number across pages. */
+	'item-index': T & { index: number }
 
 	// ── Selection ───────────────────────────────────────────
 	/** Replace the row checkbox. */

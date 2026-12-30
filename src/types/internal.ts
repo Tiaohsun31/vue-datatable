@@ -8,8 +8,12 @@ export type ServerOptionsComputed = Omit<ServerOptions, 'sortBy' | 'sortType'> &
 	sortType: SortType | SortType[] | null
 }
 
-// 渲染用表頭：使用端的 Header 加上目前的排序方向
-export type HeaderForRender = Header & { sortType?: SortType | 'none' }
+/** 一欄的渲染資訊。header 是使用端原本的物件；勾選、序號、展開鈕欄由元件建立，以 kind 分辨 */
+export interface RenderColumn {
+	header: Header
+	kind: 'data' | 'checkbox' | 'index' | 'expand'
+	sortType: SortType | 'none'
+}
 
 // 客戶端排序選項
 export type ClientSortOptions = {
@@ -37,9 +41,9 @@ export type DataTableEmits<T extends Item = Item> = {
 	clickRow: [item: ClickRowArgument<T>, event: MouseEvent]
 	/** A row was right-clicked. Call `event.preventDefault()` to suppress the browser menu. */
 	contextmenuRow: [item: ClickRowArgument<T>, event: MouseEvent]
-	/** A row checkbox was checked. */
+	/** A row was selected. `item` is the object from `items`. */
 	selectRow: [item: T]
-	/** A row checkbox was unchecked. */
+	/** A row was deselected. `item` is the object from `items`. */
 	deselectRow: [item: T]
 	/** A row was expanded; `index` is the 0-based index across all pages. */
 	expandRow: [index: number, item: T]
@@ -55,9 +59,12 @@ export type DataTableEmits<T extends Item = Item> = {
 	'update:itemsSelected': [items: T[]]
 	/** Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed; fetch new data. Not emitted on mount. */
 	'update:serverOptions': [options: ServerOptionsComputed | null]
-	/** Rows of the current page changed. */
+	/**
+	 * The rows of the current page or their order changed, or a reactive row was edited in place. Not emitted for a new array
+	 * holding the same row objects, nor on selection.
+	 */
 	updatePageItems: [items: T[]]
-	/** Rows after search / filter / sort changed (client-side mode). */
+	/** Client-side mode: like `updatePageItems`, for the rows of all pages after search / filter / sort. */
 	updateTotalItems: [items: T[]]
 	/** 容器水平溢出狀態改變時觸發（唯讀狀態，請用 @update:has-horizontal-overflow 監聽） */
 	'update:hasHorizontalOverflow': [value: boolean]

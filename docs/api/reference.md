@@ -156,11 +156,16 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
 - Always set `item-key` when selecting; without it rows are matched by content.
 - Client-side mode: the header checkbox selects every selectable row across **all pages** (after
   search / filter). Server-side mode: it selects the selectable rows of the **current page** only
-  (the rows you passed in `items`). It shows an indeterminate state when only some are selected.
+  (the rows you passed in `items`). Rows outside that range stay selected, and only the range counts for its state:
+  indeterminate when some of the range is selected, disabled when no row in it can be selected (since 4.0).
+- Checking it puts the current objects from `items` in the selection, also for rows of the range that were already selected.
+- Rows locked with `disabled-rows` keep their state: put required rows in `selected` yourself and they stay checked.
 - Checkboxes are named for screen readers (since 4.0): "Select all", and "Select row" followed by the content of the row's
   first displayed data column, e.g. "Select row Alice" (columns pinned left come first; `expandColumn` is skipped). Put a column that identifies the row first; the words come from `selectAllLabel` / `selectRowLabel` in
   `localeOverrides`. A `selection-checkbox` slot needs its own `aria-label`.
-- `selected` holds your rows or shallow copies of them (the table never mutates your objects): compare by id.
+- `selected` holds the very objects from `items` (since 4.0), and the table never changes them. **Compare by id**: after a
+  reload `items` holds new objects while `selected` keeps the old ones, so `selected.includes(row)` is `false`.
+  Editing a selected row edits the table's row; copy it first (`{ ...row }`) for a form.
 
 ### Expandable rows
 
@@ -242,7 +247,7 @@ Also in server-side mode:
 
 - A `serverOptions.rowsPerPage` missing from `rowsItems` is added to the selector, as in client-side mode, and stays available after the user picks another size (since 3.3.1; list it in `rowsItems` yourself on older versions).
 - `searchValue`, `searchField`, `filterOptions`, `currentPage`, `rowsPerPage`, `sortBy` and `sortType` are ignored, also with `v-model`, and their `update:` events are not emitted: send search and filters to your API, and set the page, size and sort in `serverOptions`.
-- The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does). If you keep rows from other pages selected, note that the header checkbox **replaces** the whole selection: checking it leaves only the current page's rows, unchecking it empties the selection.
+- The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does); rows of other pages stay selected when the header checkbox is used (since 4.0).
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
 - With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `null`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
 - Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
@@ -474,9 +479,9 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. Not cleared on page change, search or reload. Server-side: the header checkbox replaces it with the current page's rows. |
+| `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. Not cleared on page change, search or reload. The header checkbox changes only the rows in range: matching rows of all pages (client-side) or the current page (server-side). |
 | `clickRowToSelect` | `boolean` | `false` | Row click toggles selection. |
-| `disabledRows` | `(item: T) => boolean` | `() => false` | `true` = row cannot be selected. |
+| `disabledRows` | `(item: T) => boolean` | `() => false` | `true` = the row's selection cannot change. A row already in `itemsSelected` stays checked. |
 
 ### Row click and expansion
 
@@ -491,7 +496,7 @@ Order: search → filter → sort → paginate.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `showIndex` | `boolean` | `false` | Leading row-number column (numbers continue across pages). |
+| `showIndex` | `boolean` | `false` | Leading row-number column (numbers continue across pages), also when your rows have their own `index` field. |
 | `showIndexSymbol` | `string` | `'#'` | Its header text. |
 | `indexColumnWidth` | `number` | `60` | px |
 
@@ -561,7 +566,8 @@ interface Header {
 
 A column's `value` does not have to exist on the row (e.g. `'actions'`): fill it with a slot.
 Without a slot a cell shows the raw value (arrays are joined with `,`; missing values render empty).
-Avoid the reserved values `checkbox`, `index` and `expand`.
+Avoid the values `checkbox`, `index` and `expand` while the built-in column of that name is on (selection, `showIndex`, the
+`expand` slot); otherwise they are ordinary columns (since 4.0).
 
 ## Events
 
@@ -571,7 +577,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | --- | --- | --- |
 | `clickRow` | `(row: T & { isSelected?, indexInCurrentPage? }, event: MouseEvent)` | Row click (double click with `clickEventType="double"`). Not fired for clicks on the checkbox or expand button. `isSelected` is present when selection is on; `indexInCurrentPage` (1-based) when `showIndex`. |
 | `contextmenuRow` | same as `clickRow` | Right click. |
-| `selectRow` / `deselectRow` | `(row: T)` | A row checkbox toggled. |
+| `selectRow` / `deselectRow` | `(row: T)` | One row selected / deselected, by its checkbox or `clickRowToSelect`. Not fired by the header checkbox. |
 | `update:currentPage` | `(page: number)` | Page changed (or, when bound, requested) or corrected — **client-side mode only**, like the next three. See [Controlling page and sort](#controlling-page-and-sort). |
 | `update:rowsPerPage` | `(rowsPerPage: number)` | Rows per page changed by the user, or requested when bound. |
 | `update:sortBy` | `(sortBy: string \| string[])` | Sorted field changed, or requested when bound; `''` = cleared, an array when `multiSort`. |
@@ -579,20 +585,33 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `expandRow` | `(index: number, row: T)` | Row expanded; `index` is 0-based across all pages. |
 | `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (page kept) changed. Not emitted on mount. |
-| `updatePageItems` | `(rows: T[])` | Rows on the current page changed. |
-| `updateTotalItems` | `(rows: T[])` | Rows after search / filter / sort changed. |
+| `updatePageItems` | `(rows: T[])` | The rows on the current page or their order changed, or a reactive row was edited in place. Not on mount or selection. |
+| `updateTotalItems` | `(rows: T[])` | The same for the rows of all pages after search / filter / sort — **client-side mode only**. |
 | `update:hasHorizontalOverflow` | `(value: boolean)` | Overflow state changed. Read-only: listen, do not `v-model`. |
 
-Payload rows may be copies: compare by your id, not by object identity.
+Since 4.0 events, slots and function props hand out **the row objects you passed in `items`**, with no extra fields. Two
+exceptions are copies: the payload of `clickRow` / `contextmenuRow` (adds `isSelected`, `indexInCurrentPage`), and the row in the
+slots of the row-number column (adds `index`). Still compare by your id: a reload creates new objects.
+
+`updatePageItems` / `updateTotalItems` compare row objects, not content:
+
+- A new array with the same row objects in the same order (`:items="rows.filter(…)"`) does not fire them.
+- New objects do, even with equal content. So do not create rows in the template (`:items="rows.map((r) => ({ ...r }))"`) when
+  the handler updates state that the template uses: every render makes new rows, which never ends. Use a `computed`.
+- Do not write to the rows in the handler: they are your reactive objects, so a write that changes a value every time
+  (`row.meta = {}`) fires the event again without end. Keep derived data in your own state, by id.
+- Rows in a `shallowRef` that you edit in place are not noticed. Replacing the array redraws the table without firing the
+  events; to fire them, replace the edited row with a new object.
 
 ## Slots
 
-Slot names use the header `value`. Slot props in **bold** are the row itself (typed `T`).
+Slot names use the header `value`. Slot props in **bold** are the row itself (typed `T`), the same object as in `items`.
 
 | Slot | Props | Replaces |
 | --- | --- | --- |
 | `item-{value}` | **row** | One column's cell content. `#item-name="row"`. |
-| `item` | `{ column, item }` | Every cell without a column-specific slot. |
+| `item-index` | row copy + `index` | The row-number column (`showIndex`): `index` is the row number, typed `T & { index: number }`. If your row type has an `index` that is not a number, the type becomes `never`: annotate it yourself. |
+| `item` | `{ column, item }` | Every cell without a column-specific slot. In the row-number column `item` is a copy with `index`, so `item[column]` works. |
 | `header-{value}` | `{ header, index, sortable, sortType }` | One header label (sort icon still shown). `sortType` (since 4.0): `'asc'`, `'desc'` or `'none'`, also `'none'` when not sortable. |
 | `header` | `{ header, index, sortable, sortType }` | Every header label, including the row-number and expand columns. |
 | `expand` | **row** | Expand area content. Using it enables expansion. |
@@ -698,7 +717,7 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 
 1. **`itemsSelected` must be an array to show checkboxes.** `null` (the default) means "no selection".
 2. **Set `item-key`.** Without it, rows are identified by their content: two identical rows are
-   treated as one, and editing a row's data changes its identity.
+   treated as one, and a row whose data changed after a reload is no longer selected.
 3. **The table does not follow the OS dark mode by itself** (since 4.0). Set `mode="auto"`, or use a `.dark` class
    on the page; see [Theme, dark mode, language](#theme-dark-mode-language).
 4. **`currentPage`, `rowsPerPage`, `sortBy`, `sortType` are only initial values unless bound with `v-model`**
@@ -707,13 +726,13 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
    does not emit on mount (make the first request yourself); sorting keeps the current page;
    `searchValue` / `filterOptions` are ignored; `loading` must go `true → false` after each fetch, or the page indicator will not update.
 6. **Selection is not cleared on page change, search or reload.** Clear `itemsSelected` yourself after
-   a batch action, or on page change if selection should be per page (server-side mode). In server-side
-   mode the header checkbox replaces the whole selection, including rows from other pages.
+   a batch action, or on page change if selection should be per page (server-side mode).
 7. **`item-{value}` slot props are the row**, not `{ item }`: `#item-name="row"` → `row.name`.
    The generic `item` slot is the one with `{ column, item }`.
 8. **Clicks inside cells bubble to the row.** Add `@click.stop` to buttons when using `@click-row`,
    `click-row-to-select` or `click-row-to-expand`.
-9. **Rows in event payloads may be copies.** Find the original row by id.
+9. **Compare rows by id, not with `===` or `includes`.** Rows are your own objects, but a reload creates new ones and
+   `clickRow` gives a copy.
 10. **Unknown props and events are not reported in templates** by `vue-tsc` unless your app turns on `strictTemplates`.
     A prop that does not exist ends up as an HTML attribute on the root element. Check names against this page.
 11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.

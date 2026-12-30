@@ -127,7 +127,7 @@ export type HeaderItemClassNameFunction = (header: Header, columnNumber: number)
 export type BodyRowClassNameFunction<T extends Item = Item> = (item: T, rowNumber: number) => string
 /** `rowNumber` is the 0-based row index on the current page. */
 export type BodyItemClassNameFunction = (column: string, rowNumber: number) => string
-/** Return `true` to make the row unselectable (checkbox disabled, `clickRowToSelect` ignored). */
+/** Return `true` to lock the row's selection (checkbox disabled, `clickRowToSelect` and the header checkbox ignored). */
 export type BodyRowDisabledFunction<T extends Item = Item> = (item: T) => boolean
 
 // 組件實例類型
@@ -256,13 +256,14 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Selection ───────────────────────────────────────────
 	/**
 	 * Selected rows. An array (even `[]`) adds a checkbox column; `null` disables selection. Use `v-model:items-selected`.
-	 * Kept on page change, search and reload. Header select-all replaces the whole selection with every selectable row
-	 * matching the search and filters (client-side) or with the current page (server-side); unchecking it clears everything. @default null
+	 * Kept on page change, search and reload. The header checkbox adds or removes only the selectable rows in range: those
+	 * matching the search and filters (client-side) or the current page (server-side). Rows are the objects from `items`, not
+	 * copies: compare them by id (after a reload `items` holds new objects), and editing one edits the table's row. @default null
 	 */
 	itemsSelected?: T[] | null
 	/** Clicking anywhere on a row toggles its selection. @default false */
 	clickRowToSelect?: boolean
-	/** Return `true` for rows that cannot be selected. @default () => false */
+	/** Return `true` for rows whose selection cannot change; one already in `itemsSelected` stays checked. @default () => false */
 	// 函式型別必須寫在這裡（不能用泛型別名 BodyRowDisabledFunction<T>）：SFC 編譯器解析不到
 	// 帶 T 的別名時執行期型別變成 null，`() => false` 預設值會被當成工廠呼叫而得到 false。
 	disabledRows?: (item: T) => boolean
@@ -370,7 +371,7 @@ export interface DataTablePluginOptions {
 }
 
 /**
- * Payload of `clickRow` / `contextmenuRow`: a copy of the row plus
+ * Payload of `clickRow` / `contextmenuRow`: a copy of the row (every other event hands out the row itself) plus
  * `isSelected` (selection enabled) and `indexInCurrentPage` (1-based, `showIndex` enabled).
  */
 export type ClickRowArgument<T extends Item = Item> = T & {

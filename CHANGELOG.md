@@ -52,6 +52,34 @@
 - 移除 `prepend`、`append` slot（插在每一列的 `<tr>` 內，沒有寫進文件）：多定義一欄，用 `item-{value}` 顯示內容。`body-prepend`、`body-append` 不受影響。
 - `body` slot 只提供 `items`，移除數字鍵：`slotProps[0]` 改為 `slotProps.items[0]`。
 
+**slot、事件與函式 prop 改為交出 `items` 裡的同一個物件**，不再是多帶欄位的複本：
+
+| 移除 | 改用 |
+| --- | --- |
+| 列的 `checkbox` | `selection-checkbox` slot 的 `isSelected`、`clickRow` 的 `isSelected`，或以 id 查 `itemsSelected` |
+| 列的 `index`（開啟 `showIndex` 時） | 跨頁的序號用 `#item-index` 的 `index`，或 `expandRow` 的第一個參數加 1。`clickRow` 的 `indexInCurrentPage` 每一頁都從 1 起算，跨頁序號要自己加上前面的筆數 |
+| slot 與 `headerItemClassName` 收到的 `header.sortType`、`headers[].sortType` | `header`、`header-{value}` slot 的 `sortType` |
+
+- **單選交出的列也是原本的物件**，先前是複本。修改 `itemsSelected`、`selectRow`、`deselectRow` 收到的列時，表格會跟著變；要放進表單編輯，先複製一份 `{ ...row }`。`clickRow` 與 `contextmenuRow` 仍是複本。
+- 比對仍要用 id：重新抓資料後 `items` 是新物件，選取裡的仍是舊物件。
+- 列自己有 `index` 欄位時，序號欄與 `#item-index` 一律是序號，先前會顯示列自己的值；其他 slot 收到列自己的 `index`、`checkbox`。
+- 沒有 `itemKey` 而以內容識別時，`checkbox`、`index` 欄位也列入比對，先前會忽略。
+- 沒有開啟對應的特殊欄時，`value` 是 `checkbox`、`index`、`expand` 的欄位當成一般欄位。
+
+**表頭全選只影響目前範圍**：client 模式是符合搜尋與篩選的列，server 模式是當頁。
+
+- 全選時，範圍外的選取會保留，先前整個被取代。範圍內已選的列換成 `items` 裡目前的物件，位置不變，其餘接在後面。
+- 取消全選只移除範圍內的列，先前清空整個選取。要全部清空時，把 `itemsSelected` 設為 `[]`。
+- `disabledRows` 停用的列不受全選與取消全選影響，並照實顯示勾選，`isSelected` 也一樣；先前按全選會移除事先選取的停用列，而且一律顯示成沒勾。
+- 表頭的勾選狀態與能不能按，只看範圍內可以選的列。範圍外的選取不再讓表頭變成半選；client 模式只有目前這一頁全部停用時，表頭仍可以按。
+
+**`updatePageItems`、`updateTotalItems` 只在列或順序改變時觸發**：
+
+- 勾選、停用、顯示序號，以及換成新陣列但列與順序相同時，不再觸發。直接修改響應式的列照舊會觸發。
+- `items` 是 `shallowRef`、直接修改列之後換成新陣列時，畫面會更新，但不再觸發。需要觸發時，把修改的列換成新物件。
+- `updateTotalItems` 只在 client 模式觸發，server 模式改用 `updatePageItems`。
+- 不要在這兩個事件裡修改收到的列。收到的是原本的物件，每次都寫入新值（例如 `row.meta = {}`）會不斷觸發。先前開啟選取或序號時，`updatePageItems` 收到的是複本，不會發生。
+
 **元件實例（template ref）**：
 
 | 移除 | 改用 |
@@ -109,6 +137,12 @@
 
 ### Bug Fixes
 
+- **表格改寫使用端的資料**：列有 `class`、`style` 欄位、使用 `item-{value}` 或 `expand` slot，而且沒有開啟選取與序號時，`items` 裡的物件會直接被改寫。其他情況下，slot 收到的值也不對，例如 `style: 'modern'` 變成 `{}`。
+- **凍結的列拋出錯誤**：以 `Object.freeze()` 凍結的列有 `class`（陣列或物件）、`style` 欄位時，使用上述 slot 會讓表格無法顯示。
+- **slot 多帶 Vue 內部的 `ref_for`**：`item-*`、`header-*`、`expand`、`selection-checkbox`、`expand-button` 不再帶有。
+- **在 `updatePageItems`、`updateTotalItems` 裡更新狀態造成無限迴圈**：模板寫 `:items="rows.filter(…)"` 這類每次重繪都產生新陣列的寫法，現在可以正常使用。每次都建立新物件的寫法（`rows.map((r) => ({ ...r }))`）仍會無限迴圈，請改用 `computed`。
+- **表頭文字是 `checkbox` 的欄位變成全選勾選框**：現在照常顯示文字。
+- **server 模式多欄排序，`sortType` 比 `sortBy` 短時，缺少的欄位點了沒有反應**：現在當成未排序，可以點擊。
 - **`loading` 期間搜尋、篩選或改每頁筆數不會回到第 1 頁**：現在 `loading` 只擋使用者換頁。
 - **使用者改每頁筆數時，`updatePageItems` 多送出一次**：先前會先送出舊頁碼的列，再送出第 1 頁的列，現在只送出第 1 頁的。
 - **每頁筆數選單無法用鍵盤選擇**：現在可用上下鍵、Home、End 移動，Enter 或空白鍵選取，Esc 或 Tab 關閉。按鈕的名稱包含「每頁筆數」文字，先前只有數字。外觀與既有的 class 不變，新增 `.vdt-rows-option--active` 標示目前移到的選項。

@@ -1,42 +1,41 @@
 <!-- components/table/TableHeader.vue -->
 <template>
-	<thead v-if="headers.length && !hideHeader" class="vdt-thead" :class="{ 'vdt-thead--sticky': fixedHeader }">
+	<thead v-if="columns.length && !hideHeader" class="vdt-thead" :class="{ 'vdt-thead--sticky': fixedHeader }">
 		<tr class="vdt-thead-tr" :class="[{ 'vdt-thead-tr--border-cell': borderCell }]">
 			<TableHeaderCell
-				v-for="(header, index) in headers"
+				v-for="(column, index) in columns"
 				:key="index"
-				:header="header"
+				:column="column"
 				:index="index"
-				:column-style="getColumnStyle(header.value)"
+				:column-style="getColumnStyle(column.header.value)"
 				:last-left-fixed-column="lastLeftFixedColumn"
 				:first-right-fixed-column="firstRightFixedColumn"
 				:header-item-class-name="headerItemClassName"
-				:are-all-visible-rows-disabled="areAllVisibleRowsDisabled"
+				:has-selectable-row="hasSelectableRow"
+				:table-slots="tableSlots"
 				:multiple-select-status="multipleSelectStatus"
 				:select-all-label="selectAllLabel"
 				:multi-sort="multiSort"
 				:is-multi-sorting="isMultiSorting"
 				:get-multi-sort-number="getMultiSortNumber"
 				@header-click="handleHeaderClick"
-				@toggle-select-all="toggleSelectAll">
-				<template v-for="(_, name) in $slots" #[name]="slotData">
-					<slot :name="name" v-bind="slotData"></slot>
-				</template>
-			</TableHeaderCell>
+				@toggle-select-all="toggleSelectAll" />
 		</tr>
 	</thead>
 </template>
 
 <script setup lang="ts">
-import { type PropType } from 'vue'
+import { type PropType, type Slots } from 'vue'
 
-import type { HeaderForRender, MultipleSelectStatus } from '../../types/internal'
+import type { RenderColumn, MultipleSelectStatus } from '../../types/internal'
 import type { Header } from '../../types/public'
 import TableHeaderCell from './TableHeaderCell.vue'
 
 defineProps({
-	headers: {
-		type: Array as PropType<HeaderForRender[]>,
+	/** 使用端傳給 DataTable 的 slot */
+	tableSlots: { type: Object as PropType<Slots>, required: true },
+	columns: {
+		type: Array as PropType<RenderColumn[]>,
 		required: true,
 	},
 	hideHeader: Boolean,
@@ -49,7 +48,7 @@ defineProps({
 		type: [String, Function] as PropType<string | ((header: Header, columnNumber: number) => string)>,
 		default: '',
 	},
-	areAllVisibleRowsDisabled: Boolean,
+	hasSelectableRow: Boolean,
 	multipleSelectStatus: String as PropType<MultipleSelectStatus>,
 	selectAllLabel: String,
 	multiSort: Boolean,
@@ -68,12 +67,12 @@ defineProps({
 })
 
 const emit = defineEmits<{
-	(e: 'headerClick', header: HeaderForRender): void
+	(e: 'headerClick', column: RenderColumn): void
 	(e: 'toggleSelectAll', checked: boolean): void
 }>()
 
-const handleHeaderClick = (header: HeaderForRender) => {
-	emit('headerClick', header)
+const handleHeaderClick = (column: RenderColumn) => {
+	emit('headerClick', column)
 }
 
 const toggleSelectAll = (checked: boolean) => {

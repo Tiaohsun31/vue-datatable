@@ -1,43 +1,11 @@
 import type { Item } from '../types/public'
 
-// UI 注入的暫時欄位，不應參與識別或回傳給使用者
-const UI_FIELDS = ['checkbox', 'index'] as const
-
-/** 回傳移除 checkbox / index 欄位後的複本，只供內容比對用；要交回使用端的列用 getSourceItem */
-export function omitUiFields(item: Item): Item {
-	const clean: Item = { ...item }
-	for (const field of UI_FIELDS) delete clean[field]
-	return clean
-}
-
-// 渲染複本 → 使用端傳入的列。複本帶有 index / checkbox 暫時欄位，且可能蓋掉使用者的同名欄位
-const sourceItems = new WeakMap<Item, Item>()
-
-/** 建立加上暫時欄位的渲染複本，並記下它的原始列 */
-export function createRenderItem(item: Item, renderItem: Item): Item {
-	sourceItems.set(renderItem, getSourceItem(item))
-	return renderItem
-}
-
-/** 渲染複本對應的原始列；要把列交回使用端時用它，不要直接交出複本 */
-export function getSourceItem(item: Item): Item {
-	return sourceItems.get(item) ?? item
-}
-
-// 內容型 key 的快取（以物件參考為鍵）；內容 key 不受 itemKey 影響，可安全快取
-const contentKeyCache = new WeakMap<Item, string>()
-
+/** 依內容組成的 key。不快取：使用端可能就地修改列，快取會停在舊內容 */
 function contentKey(item: Item): string {
-	let key = contentKeyCache.get(item)
-	if (key === undefined) {
-		const clean = omitUiFields(item)
-		key = Object.keys(clean)
-			.sort()
-			.map((k) => `${k}:${String(clean[k])}`)
-			.join('|')
-		contentKeyCache.set(item, key)
-	}
-	return key
+	return Object.keys(item)
+		.sort()
+		.map((k) => `${k}:${String(item[k])}`)
+		.join('|')
 }
 
 /**

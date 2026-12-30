@@ -96,11 +96,24 @@ Customize a specific column's cell content.
 </template>
 ```
 
+Since 4.0 the slot props are the row object from `items` itself, with every field as you set it (also `class`, `style`, `key` or
+`ref`) and none added. Passing the whole row on with `v-bind="item"` still lets Vue treat `class` and `style` specially: pass it
+as one prop (`:row="item"`) if your rows have such fields.
+
+### `item-index`
+
+The row-number column (`show-index`). The slot receives a copy of the row plus `index`, the row number across pages; it replaces
+an `index` field of your own, which the other slots still receive.
+
+```vue
+<template #item-index="{ index }">No. {{ index }}</template>
+```
+
 ## Selection Slots
 
 ### `selection-checkbox`
 
-Customize the selection checkbox. The slot exposes `isSelected` (whether this row is currently selected), `isDisabled`, and `toggleSelectItem`.
+Customize the selection checkbox. The slot exposes `isSelected` (whether this row is currently selected, also for a disabled row), `isDisabled`, and `toggleSelectItem`.
 
 ```vue
 <template #selection-checkbox="{ item, index, isSelected, isDisabled, toggleSelectItem }">

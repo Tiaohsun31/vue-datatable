@@ -10,19 +10,19 @@
 				'vdt-thead-th--fixed-right': header.value === firstRightFixedColumn,
 			},
 			header.sortable && {
-				'vdt-thead-th--sorted': header.sortType && ['desc', 'asc'].includes(header.sortType),
+				'vdt-thead-th--sorted': column.sortType !== 'none',
 			},
-			typeof headerItemClassName === 'string' ? headerItemClassName : headerItemClassName(header as Header, index + 1),
+			typeof headerItemClassName === 'string' ? headerItemClassName : headerItemClassName(header, index + 1),
 		]"
 		:aria-sort="ariaSort"
 		:tabindex="header.sortable ? 0 : undefined"
-		@click.stop="handleHeaderClick(header)"
-		@keydown.enter.self.prevent="handleHeaderClick(header)"
-		@keydown.space.self.prevent="handleHeaderClick(header)">
+		@click.stop="handleHeaderClick"
+		@keydown.enter.self.prevent="handleHeaderClick"
+		@keydown.space.self.prevent="handleHeaderClick">
 		<!-- Checkbox Header -->
 		<MultipleSelectCheckBox
-			v-if="header.text === 'checkbox'"
-			:disabled="areAllVisibleRowsDisabled"
+			v-if="column.kind === 'checkbox'"
+			:disabled="!hasSelectableRow"
 			:status="multipleSelectStatus"
 			:label="selectAllLabel"
 			@change="$emit('toggleSelectAll', $event)" />
@@ -30,12 +30,12 @@
 		<!-- Regular Header Content -->
 		<div v-else class="vdt-thead-th__content">
 			<!-- Header Slots -->
-			<slot :name="getHeaderSlotName(header)" v-bind="{ header, index, sortable: !!header.sortable, sortType: header.sortType || 'none' }">
+			<SlotOutlet :slots="tableSlots" :candidates="slotCandidates">
 				<span>{{ header.text }}</span>
-			</slot>
+			</SlotOutlet>
 
 			<!-- Sort Icon -->
-			<HeaderSortIcon v-if="header.sortable" :sort-type="header.sortType || 'none'" />
+			<HeaderSortIcon v-if="header.sortable" :sort-type="column.sortType" />
 
 			<!-- Multi Sort Number -->
 			<span v-if="multiSort && isMultiSorting(header.value)" class="vdt-sort-badge">
@@ -46,16 +46,19 @@
 </template>
 
 <script setup lang="ts">
-import { type PropType, computed, useSlots } from 'vue'
+import { type PropType, computed, type Slots } from 'vue'
 
-import type { HeaderForRender, MultipleSelectStatus } from '../../types/internal'
+import type { RenderColumn, MultipleSelectStatus } from '../../types/internal'
 import type { Header } from '../../types/public'
 import { HeaderSortIcon } from '../icons'
 import MultipleSelectCheckBox from '../selections/MultipleSelectCheckBox.vue'
+import SlotOutlet from '../SlotOutlet'
 
 const props = defineProps({
-	header: {
-		type: Object as PropType<HeaderForRender>,
+	/** 使用端傳給 DataTable 的 slot */
+	tableSlots: { type: Object as PropType<Slots>, required: true },
+	column: {
+		type: Object as PropType<RenderColumn>,
 		required: true,
 	},
 	index: {
@@ -70,7 +73,7 @@ const props = defineProps({
 		type: [String, Function] as PropType<string | ((header: Header, columnNumber: number) => string)>,
 		default: '',
 	},
-	areAllVisibleRowsDisabled: Boolean,
+	hasSelectableRow: Boolean,
 	multipleSelectStatus: {
 		type: String as PropType<MultipleSelectStatus>,
 		default: 'noneSelected',
@@ -88,29 +91,26 @@ const props = defineProps({
 })
 
 const emit = defineEmits<{
-	(e: 'headerClick', header: HeaderForRender): void
+	(e: 'headerClick', column: RenderColumn): void
 	(e: 'toggleSelectAll', checked: boolean): void
 }>()
 
-const slots = useSlots()
+const header = computed(() => props.column.header)
 
 // 無障礙：可排序欄位回報 aria-sort
 const ariaSort = computed<'ascending' | 'descending' | 'none' | undefined>(() => {
-	if (!props.header.sortable) return undefined
-	if (props.header.sortType === 'asc') return 'ascending'
-	if (props.header.sortType === 'desc') return 'descending'
-	return 'none'
+	if (!header.value.sortable) return undefined
+	return ({ asc: 'ascending', desc: 'descending', none: 'none' } as const)[props.column.sortType]
 })
 
-const getHeaderSlotName = (header: Header) => {
-	const slotNames = [`header-${header.value}`, `header-${header.value.toLowerCase()}`, 'header']
+// 只用第一個有提供的 slot；它沒有輸出內容時顯示表頭文字
+const slotCandidates = computed(() => {
+	const { value, sortable } = header.value
+	const name = [`header-${value}`, `header-${value.toLowerCase()}`, 'header'].find((name) => props.tableSlots[name])
+	return name ? [{ name, data: { header: header.value, index: props.index, sortable: !!sortable, sortType: props.column.sortType } }] : []
+})
 
-	return slotNames.find((name) => slots[name]) || 'header'
-}
-
-const handleHeaderClick = (header: HeaderForRender) => {
-	if (header.sortable && header.sortType) {
-		emit('headerClick', header)
-	}
+const handleHeaderClick = () => {
+	if (header.value.sortable) emit('headerClick', props.column)
 }
 </script>

@@ -1,17 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { getItemKey, getRowRenderKey, omitUiFields } from '@/utils/itemKey'
-
-describe('omitUiFields', () => {
-	it('removes checkbox/index without mutating the input', () => {
-		const item = { id: 1, checkbox: true, index: 3, name: 'x' }
-		const clean = omitUiFields(item)
-		expect(clean).toEqual({ id: 1, name: 'x' })
-		// 原物件不被改動
-		expect(item.checkbox).toBe(true)
-		expect(item.index).toBe(3)
-	})
-})
+import { getItemKey, getRowRenderKey } from '@/utils/itemKey'
 
 describe('getItemKey', () => {
 	it('uses the itemKey field when provided', () => {
@@ -22,10 +11,16 @@ describe('getItemKey', () => {
 		expect(getItemKey({ key: 'k1', name: 'a' })).toBe('k1')
 	})
 
-	it('content fallback ignores checkbox/index', () => {
-		const a = { name: 'Alice', age: 20 }
-		const b = { name: 'Alice', age: 20, checkbox: true, index: 1 }
-		expect(getItemKey(a)).toBe(getItemKey(b))
+	it('content fallback includes every field of the row, in any order', () => {
+		expect(getItemKey({ name: 'Alice', age: 20 })).toBe(getItemKey({ age: 20, name: 'Alice' }))
+		expect(getItemKey({ name: 'Alice', index: 1 })).not.toBe(getItemKey({ name: 'Alice', index: 2 }))
+	})
+
+	it('content fallback reads the current values after an in-place edit', () => {
+		const item = { name: 'a' }
+		getItemKey(item)
+		item.name = 'b'
+		expect(getItemKey(item)).toBe(getItemKey({ name: 'b' }))
 	})
 
 	it('different content yields different keys', () => {

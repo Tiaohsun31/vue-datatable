@@ -1,9 +1,8 @@
 import { type Ref, computed, type ComputedRef } from 'vue'
 
-import type { ClientSortOptions, DataTableEmitFn } from '../types/internal'
-import type { BodyRowDisabledFunction, Item, FilterOption, NumberFilterOption } from '../types/public'
+import type { ClientSortOptions } from '../types/internal'
+import type { Item, FilterOption, NumberFilterOption } from '../types/public'
 import { isNumeric, isArrayFilterOption, isNumberFilterOption, isCustomFilterOption } from '../utils/filter'
-import { getItemKey, getSourceItem } from '../utils/itemKey'
 import { getItemValue } from '../utils/itemValue'
 
 export interface UseTotalItemsOptions {
@@ -11,35 +10,15 @@ export interface UseTotalItemsOptions {
 	filterOptions: Ref<FilterOption[] | null>
 	isServerSideMode: ComputedRef<boolean>
 	items: Ref<Item[]>
-	itemsSelected: Ref<Item[] | null>
 	searchField: Ref<string | string[]>
 	searchValue: Ref<string>
 	searchType: Ref<'contains' | 'regex'>
 	serverItemsLength: Ref<number>
 	multiSort: Ref<boolean>
-	itemKey: Ref<string | undefined>
-	/** 傳 ref：父層替換 disabledRows 函式時需即時生效 */
-	disabledRows: Ref<BodyRowDisabledFunction | undefined>
-	emits: DataTableEmitFn
 }
 
 export default function useTotalItems(options: UseTotalItemsOptions) {
-	const {
-		clientSortOptions,
-		filterOptions,
-		isServerSideMode,
-		items,
-		itemsSelected,
-		searchField,
-		searchValue,
-		searchType,
-		serverItemsLength,
-		multiSort,
-		itemKey,
-		disabledRows,
-		emits,
-	} = options
-	const isDisabled = (item: Item): boolean => disabledRows.value?.(item) ?? false
+	const { clientSortOptions, filterOptions, isServerSideMode, items, searchField, searchValue, searchType, serverItemsLength, multiSort } = options
 	// 搜索邏輯
 	// 以內容比較欄位：使用端在模板寫 :search-field="['name']" 時，每次重繪都會傳入新陣列
 	const searchFieldKey = computed((): string => JSON.stringify(searchField.value))
@@ -163,51 +142,5 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 
 	const totalItemsLength = computed((): number => (isServerSideMode.value ? serverItemsLength.value : totalItems.value.length))
 
-	const selectItemsComputed = computed({
-		get: () => itemsSelected.value ?? [],
-		set: (value) => {
-			emits('update:itemsSelected', value)
-		},
-	})
-
-	// 已選取項目的 key 集合，取代 JSON.stringify 比對
-	const selectedKeys = computed((): Set<string> => {
-		const set = new Set<string>()
-		for (const item of selectItemsComputed.value) set.add(getItemKey(item, itemKey.value))
-		return set
-	})
-
-	const getSelectableItems = (list: Item[]): Item[] => list.filter((item) => !isDisabled(item))
-
-	const toggleSelectAll = (isChecked: boolean): void => {
-		// 全部都被禁用時不動作
-		if (totalItems.value.every((item) => isDisabled(item))) return
-		selectItemsComputed.value = isChecked ? getSelectableItems(totalItems.value) : []
-	}
-
-	const toggleSelectItem = (item: Item): void => {
-		if (isDisabled(item)) return
-
-		const key = getItemKey(item, itemKey.value)
-		// 交出原始列的複本：不帶暫時欄位，修改選取結果也不會動到使用端的 items。
-		// key 要用傳入的 item 算：原始列的內容 key 有快取，原地修改後會過期
-		const selectedItem = { ...getSourceItem(item) }
-
-		if (selectedKeys.value.has(key)) {
-			selectItemsComputed.value = selectItemsComputed.value.filter((selected) => getItemKey(selected, itemKey.value) !== key)
-			emits('deselectRow', selectedItem)
-		} else {
-			selectItemsComputed.value = [selectedItem, ...selectItemsComputed.value]
-			emits('selectRow', selectedItem)
-		}
-	}
-
-	return {
-		searchFieldKey,
-		totalItems,
-		selectItemsComputed,
-		totalItemsLength,
-		toggleSelectAll,
-		toggleSelectItem,
-	}
+	return { searchFieldKey, totalItems, totalItemsLength }
 }

@@ -57,6 +57,20 @@
 		</DataTable>
 	</section>
 
+	<!-- slot 收到使用端原本的列（列有 class、style、index、checkbox 欄位）；內容依賴外部狀態，沒有輸出時顯示預設內容 -->
+	<section data-testid="slots">
+		<label>後綴 <input v-model="slotState.suffix" type="text" /></label>
+		<label><input v-model="slotState.on" type="checkbox" /> 自訂內容</label>
+		<DataTable
+			:headers="slotHeaders" :items="ownFieldRows" item-key="id" show-index hide-footer v-model:items-selected="slotSelected">
+			<template #header-name="{ header }"><b v-if="slotState.on">{{ header.text }}{{ slotState.suffix }}</b></template>
+			<template #item-index="{ index, name }"><b v-if="slotState.on">{{ index }}/{{ name }}</b></template>
+			<template #item-name="row"><b v-if="slotState.on">{{ row.name }} {{ row.style }} {{ row.index }} {{ row.checkbox }}{{ slotState.suffix }}</b></template>
+			<template #expand-button="{ expanded, toggle }"><button v-if="slotState.on" type="button" @click.stop="toggle">{{ expanded ? '收合' : '展開' }}</button></template>
+			<template #expand="row"><p>{{ row.class.join('+') }}{{ slotState.suffix }}</p></template>
+		</DataTable>
+	</section>
+
 	<!-- 固定欄 + sticky header：兩個方向都會捲動 -->
 	<section data-testid="scroll" style="display: flex; flex-direction: column; width: 500px; height: 320px">
 		<DataTable
@@ -132,7 +146,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, shallowRef } from 'vue'
 
 import DataTable, { type Header, type Item } from '../src/index'
 
@@ -153,6 +167,25 @@ const loadingHeaders: Header[] = [
 	{ text: '', value: 'actions', fixed: 'right', width: 90 },
 ]
 const items: Item[] = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `user-${i + 1}`, city: `city-${i + 1}`, email: `user-${i + 1}@example.com` }))
+
+interface OwnFieldRow {
+	id: number
+	name: string
+	class: string[]
+	style: string
+	index: string
+	checkbox: string
+}
+const slotHeaders: Header[] = [
+	{ text: 'Name', value: 'name' },
+	{ text: 'Style', value: 'style' },
+]
+// 凍結：表格改寫任何欄位都會拋錯
+const ownFieldRows: OwnFieldRow[] = ['a', 'b'].map((name, i) =>
+	Object.freeze({ id: i + 1, name, class: ['x', 'y'], style: 'modern', index: `own-${i + 1}`, checkbox: 'mine' }),
+)
+const slotState = reactive({ suffix: '', on: true })
+const slotSelected = shallowRef<OwnFieldRow[]>([])
 
 const loading = reactive({ on: false, fixedHeader: true, empty: false, log: [] as string[] })
 

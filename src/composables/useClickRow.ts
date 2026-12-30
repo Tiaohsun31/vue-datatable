@@ -3,13 +3,13 @@ import { type Ref, type ComputedRef } from 'vue'
 
 import type { ClickEventType, DataTableEmitFn } from '../types/internal'
 import type { Item } from '../types/public'
-import { getSourceItem } from '../utils/itemKey'
 
 export interface UseClickRowOptions {
 	clickEventType: Ref<ClickEventType>
 	isMultipleSelectable: ComputedRef<boolean>
 	showIndex: Ref<boolean>
 	isItemDisabled: (item: Item) => boolean
+	isRowSelected: (item: Item) => boolean
 	clickRowToExpand: Ref<boolean>
 	clickRowToSelect: Ref<boolean>
 	toggleRowExpanded: (item: Item, indexInPage: number, event: Event) => void
@@ -23,6 +23,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 		isMultipleSelectable,
 		showIndex,
 		isItemDisabled,
+		isRowSelected,
 		clickRowToExpand,
 		clickRowToSelect,
 		toggleRowExpanded,
@@ -31,9 +32,9 @@ export default function useClickRow(options: UseClickRowOptions) {
 	} = options
 
 	const prepareRowEventData = (item: Item, index: number) => {
-		const rowData = { ...getSourceItem(item) }
+		const rowData = { ...item }
 
-		if (isMultipleSelectable.value) rowData.isSelected = item.checkbox
+		if (isMultipleSelectable.value) rowData.isSelected = isRowSelected(item)
 		if (showIndex.value) rowData.indexInCurrentPage = index + 1
 
 		return rowData

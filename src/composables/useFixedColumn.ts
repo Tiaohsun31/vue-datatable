@@ -7,7 +7,7 @@
  */
 import { type Ref, computed } from 'vue'
 
-import type { HeaderForRender } from '../types/internal'
+import type { Header } from '../types/public'
 import { getFixedSide } from '../utils/fixedSide'
 
 type FixedColumnsInfo = {
@@ -19,7 +19,7 @@ type FixedColumnsInfo = {
 }
 
 export interface UseFixedColumnOptions {
-	headersForRender: Ref<HeaderForRender[]>
+	headersForRender: Ref<Header[]>
 	/** 各欄的實際寬度，順序同 headersForRender；尚未量測或未溢出時為空陣列 */
 	columnWidths: Ref<number[]>
 }
@@ -27,12 +27,12 @@ export interface UseFixedColumnOptions {
 export default function useFixedColumn(options: UseFixedColumnOptions) {
 	const { headersForRender, columnWidths } = options
 	// 篩選出設置了 fixed 的列
-	const fixedHeaders = computed((): HeaderForRender[] => headersForRender.value.filter((header) => header.fixed))
+	const fixedHeaders = computed((): Header[] => headersForRender.value.filter((header) => header.fixed))
 
 	// 分別篩選左側和右側固定列
-	const leftFixedHeaders = computed((): HeaderForRender[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'left'))
+	const leftFixedHeaders = computed((): Header[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'left'))
 
-	const rightFixedHeaders = computed((): HeaderForRender[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'right'))
+	const rightFixedHeaders = computed((): Header[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'right'))
 
 	// 返回最後一個左側固定列和第一個右側固定列的值，用於添加陰影效果
 	const lastLeftFixedColumn = computed((): string => {
