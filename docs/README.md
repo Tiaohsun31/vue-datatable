@@ -14,6 +14,7 @@
 | [api/theme.md](api/theme.md) | 主題、深淺模式、CSS 變數 |
 | [api/i18n.md](api/i18n.md) | 語系 |
 | [api/itemKey.md](api/itemKey.md) | 列識別 |
+| [api/migration-v4.md](api/migration-v4.md) | 從 3.3 升級到 4.0 的對照表（英文）：移除的名稱、替代寫法、行為變更，以及 3.3 就能先改的項目。改動 v4 的移除項目時，與 CHANGELOG、`src/utils/removedApi.ts` 一起改 |
 | [ROADMAP.md](ROADMAP.md) | 還沒排程的增強與功能構想、v4 候選（README 有連結；不隨 npm 出貨） |
 
 `api/` 底下的檔案改名或搬動，等同改變使用者文件的網址，README 與 `api/reference.md` 的連結要一起改。

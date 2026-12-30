@@ -19,11 +19,13 @@ export type ThemeMode = 'light' | 'dark' | 'auto'
 export function resolvePrimaryColor(input?: TailwindColor | string): string {
 	if (!input) return tailwindBaseColors.indigo
 	if (isTailwindColorName(input)) return tailwindBaseColors[input]
-	// 既非內建色名、也非合法 CSS 顏色 → 會被瀏覽器忽略而靜默失效，dev 模式提醒。
-	if (import.meta.env.DEV && typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', input)) {
-		console.warn(`[vue-datatable] theme="${input}" 既非內建色名也非合法 CSS 顏色，` + `將被瀏覽器忽略。請改傳 hex / rgb / oklch 或內建色名。`)
-	}
 	return input
+}
+
+/** 是內建色名或合法的 CSS 顏色；其他值會讓主色失效，不會退回預設色。無法判斷時（SSR）視為合法 */
+export function isValidTheme(input: string): boolean {
+	if (isTailwindColorName(input) || typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return true
+	return CSS.supports('color', input)
 }
 
 export function useTheme(theme: Ref<TailwindColor | string | undefined>, mode: Ref<ThemeMode | undefined>) {

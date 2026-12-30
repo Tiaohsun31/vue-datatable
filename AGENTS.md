@@ -110,7 +110,7 @@ docs/               分類與索引見 docs/README.md
 - **衍生色必須宣告在 `.vdt-table-wrapper`，不能放 `:root`**：`var()` 在 `:root` 就代換完成，子層只繼承結果，per-instance 的 inline 主色驅動不了衍生色（3.0.2 修過的 bug）。
 - 三層 token：`--tia-*`（`@tiaohsun/vue-*` 家族共用基元，姊妹套件如 vue-datepicker 共用）→ `--vdt-*` / `--color-vdt-*`（本元件，引用 `--tia-*` 並帶字面 fallback，單獨安裝也能運作）。新增尺寸／顏色時沿用這個模式，**不要寫死顏色**。
 - 深淺模式：`mode` prop 寫 `data-vdt-mode`；也認頁面全域 `.dark` 與家族屬性 `[data-tia-mode]`；未指定時是淺色，`'auto'` 才跟隨 `prefers-color-scheme`（純 CSS，不用 JS）。slot 裡的表格沒有指定時沿用外層表格的 `mode`（以 provide 傳遞，`Teleport` 出去的也適用）。**新增中性語義色時，`light`/`dark` 原始值、預設套用、`.dark`/`[data-vdt-mode="dark"]`、`[data-vdt-mode="light"]`、`@media (prefers-color-scheme: dark)` 五處都要補。** `--vdt-dark-weight`（捲軸用，淺色 0%、深色 100%）也在這幾處設定；需要「深色時不同」的樣式沿用它，不要另外列出深色的選擇器，否則巢狀表格與外層深淺不同時會套錯。
-- `resolvePrimaryColor` 的 dev 警告有 `import.meta.env.DEV` 與 `CSS.supports` 守衛，保持 SSR 安全。
+- `theme` 是否合法由 `isValidTheme` 判斷，沒有 `CSS.supports` 時（SSR）視為合法；提示由 `useConfigurationIssues` 輸出。給使用端看的開發警告**不要用 `import.meta.env.DEV`**：建置本套件時就會被移除。
 
 ### 列識別（`utils/itemKey.ts`）
 

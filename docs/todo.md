@@ -16,13 +16,6 @@
 - 建議：影響範圍小，先不處理；有人回報再評估。
 - 暫時繞過：每一欄都設定 `width`，或在 `body` slot 的第一列儲存格自行設定 `min-width`。
 
-## `theme` 傳錯顏色的開發警告沒有隨套件出貨
-
-- 發現：2026-12-29，3.4 grilling session
-- 問題：警告以 `import.meta.env.DEV` 判斷，建置時就被換成 `false` 移除（`dist/index.js` 找不到這段文字），使用端傳錯色名時看不到任何提示。只有本 repo 的 playground 與測試看得到。
-- 位置：`src/composables/useTheme.ts` 的 `resolvePrimaryColor`。
-- 建議：已定案於 v4 併入 `getConfigurationIssues()` 的提示，讓使用端看得到（[plans/v4-api.md](plans/v4-api.md) 的 [D22]，含判斷開發環境的寫法）。
-
 ## `clickEventType` 是 `double` 時，雙擊展開鈕仍會觸發 `clickRow`
 
 - 發現：2026-12-30，v4 S9

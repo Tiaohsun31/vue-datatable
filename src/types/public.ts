@@ -169,6 +169,42 @@ export interface DataTableInstance {
 
 	/** Whether the table is wider than its container. */
 	readonly hasHorizontalOverflow: boolean
+
+	/**
+	 * Mistakes in how this table is set up, `[]` when there are none. Checked on every call, also in production. During
+	 * development each one is also logged once per table with `console.warn`.
+	 */
+	readonly getConfigurationIssues: () => ConfigurationIssue[]
+}
+
+/** Codes returned by `getConfigurationIssues()`. */
+export type ConfigurationIssueCode =
+	/** A prop, event or slot that v4 removed is still used. */
+	| 'api.removed'
+	/** A header has `fixedPosition` but no `fixed`. */
+	| 'fixedPosition.withoutFixed'
+	/** Rows on the current page have the same key. */
+	| 'itemKey.duplicate'
+	/** Rows on the current page have no `itemKey` value (and no `key`). */
+	| 'itemKey.missing'
+	/** `expandedKeys` is bound without `itemKey`, and rows on the current page have no `key`. */
+	| 'expandedKeys.withoutItemKey'
+	/** `searchValue` or `filterOptions` is used in server-side mode, which ignores them. */
+	| 'serverMode.clientOnlyOption'
+	/** Server-side mode with the built-in footer, but without `serverItemsLength`. */
+	| 'serverItemsLength.missing'
+	/** An option has no effect without another prop or slot, e.g. `clickRowToExpand` without the `expand` slot. */
+	| 'option.missingRequirement'
+	/** `locale` is not in `locales`. */
+	| 'locale.unavailable'
+	/** `theme` is neither a built-in color name nor a CSS color. */
+	| 'theme.invalid'
+
+/** A mistake reported by `getConfigurationIssues()`. */
+export interface ConfigurationIssue {
+	code: ConfigurationIssueCode
+	/** What is wrong and how to fix it, in English. For developers: the wording may change, so check `code` instead. */
+	message: string
 }
 
 // 組件Props類型

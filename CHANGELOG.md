@@ -4,6 +4,8 @@
 
 ### Breaking Changes
 
+升級時請照[遷移對照表](docs/api/migration-v4.md)（英文）逐項搜尋，裡面標示哪些在 3.3 就能先改。本節說明每項變更的原因與細節。
+
 移除的名稱不會保留別名。**模板裡寫了不存在的 prop 或事件時，`vue-tsc` 預設不會報錯**（使用端開啟 `strictTemplates` 才會），請以下列名稱搜尋；移除的 slot、型別與實例成員會報錯。
 
 **移除的 props**：
@@ -138,7 +140,7 @@
 - 使用 `multiSort` 而 `sortBy`、`sortType` 沒有都給陣列時，現在會套用排序：
   - `:sort-by="['age']"` 沒給 `sortType` 時，先前完全不排序，現在以升冪排序。單一方向套用到每一欄，陣列中缺少的方向當成升冪。
   - `sort-by="age"`（字串）時，先前點其他欄會取代它，現在會追加成多欄排序。
-- `rowsPerPage` 是 `null`、0、負數或 `NaN` 時當成沒傳，使用全域預設值或 25；先前顯示空白或少幾列。`Infinity` 仍可顯示全部列。使用者操作或實例方法給的無效筆數會被忽略。
+- `rowsPerPage` 是 `null`、0、負數或 `NaN` 時當成沒傳，使用全域預設值或 25；先前顯示空白或少幾列。`Infinity` 仍可顯示全部列。client 模式下，使用者操作或實例方法給的無效筆數會被忽略。
 - `currentPage` 小於 1、`NaN` 或不是整數時顯示第 1 頁，先前顯示空白或從一頁的中間開始。
 - `rowsPerPage` 的全域預設值或沒有綁定的 prop 在掛載後改變時，筆數選單不再多出新的數字；筆數本身原本就不會變。
 - 以實例方法改每頁筆數後立刻換頁時，會保留指定的頁碼，先前會回到第 1 頁。
@@ -148,9 +150,15 @@
 - `Header.fixed` 新增 `'left'`、`'right'`：把 `header.fixed` 指定給 `boolean` 變數。
 - `LocaleName` 新增 `en-US`、`ja-JP`、`ko-KR`：以 `Record<LocaleName, …>` 列出每個語系。
 - `mode` 新增 `'auto'`：把 `DataTableProps['mode']` 指定給只有 `'light' | 'dark'` 的變數。
+- `StringFilterOption` 的 `criteria` 新增 `number`、`boolean`：把它指定給 `string` 變數。
 
 ### Features
 
+- **設定錯誤會提示**：開發時以 `console.warn` 顯示，同一個表格的同一個問題只出現一次；正式環境不檢查也不顯示。包含用了 v4 移除的 prop、事件與 slot、`itemKey` 重複或不存在、server 模式沒有 `serverItemsLength`、缺少搭配的設定（例如 `clickRowToSelect` 沒有 `itemsSelected`），以及不存在的 `locale`、`theme`，共 10 種代碼。
+  - 實例方法 `getConfigurationIssues()` 回傳 `{ code, message }` 的陣列，正式環境也能呼叫。新增型別 `ConfigurationIssue`、`ConfigurationIssueCode`。
+  - **測試遇到 console 警告就失敗的專案，升級後可能變紅**，請依訊息修正。
+  - 先前 `theme` 傳錯顏色的警告沒有隨套件出貨，使用端看不到，現在一併包含。
+  - 完整清單見 [reference.md](docs/api/reference.md#configuration-issues)。
 - **欄位可以自訂排序**：`Header` 新增 `sort`，收到兩整列，用來依語言排序中文、依等級排序，或排序由多個欄位組成的欄位，例如 `sort: (a, b) => collator.compare(a.name, b.name)`。只寫升冪，降冪由表格反轉；只適用於 client 模式。
   - `Header` 可以標註列型別 `Header<User>[]`，既有的 `Header[]` 不用改。
   - 完整規則見 [reference.md](docs/api/reference.md#sorting)。

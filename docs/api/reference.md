@@ -1,8 +1,9 @@
 # `@tiaohsun/vue-datatable` API reference
 
-Complete, self-contained reference for `<DataTable>` (v3.3). It ships inside the npm package at
+Complete, self-contained reference for `<DataTable>` (v4.0). It ships inside the npm package at
 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`, so it can be read without network access.
 Everything here is also in the type declarations (`dist/types/public.d.ts`, `dist/types/slot.d.ts`).
+Upgrading from 3.3? See [Migrating from 3.3 to 4.0](./migration-v4.md).
 
 - [When to use it](#when-to-use-it)
 - [Setup](#setup)
@@ -13,6 +14,7 @@ Everything here is also in the type declarations (`dist/types/public.d.ts`, `dis
 - [Events](#events)
 - [Slots](#slots)
 - [Instance (template ref)](#instance-template-ref)
+- [Configuration issues](#configuration-issues)
 - [Exports](#exports)
 - [Styling](#styling)
 - [Pitfalls](#pitfalls)
@@ -319,6 +321,9 @@ Also in server-side mode:
 - Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
 - After the user clears a sort (without `multiSort`), `sortBy` and `sortType` are both `undefined` (`null` before 4.0). The keys are still there, but `JSON.stringify` leaves them out: if your API needs an explicit value, send `sortBy ?? null`.
 - `Header.sort` is ignored: the order of the rows is up to your API.
+- **Without `serverItemsLength` the built-in footer cannot change pages.** If your API returns no total, replace the footer
+  (`footer-content`, or both `footer-desktop` and `footer-mobile`) and call `updatePage(currentPaginationNumber + 1)`: while the
+  total is 0, `nextPage()` and `prevPage()` do nothing, `isLastPage` is always `true` and `maxPaginationNumber` is 0.
 
 ### Wide tables: pinned columns, sticky header, fill the page height
 
@@ -589,7 +594,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `serverOptions` | `ServerOptions \| null` | `null` | An object enables server-side mode. Use `v-model:server-options`. See [Server-side paging and sorting](#server-side-paging-and-sorting) for what it emits. |
-| `serverItemsLength` | `number` | `0` | Total rows on the server. |
+| `serverItemsLength` | `number` | `0` | Total rows on the server. Needed by the built-in footer. |
 | `loading` | `boolean` | `false` | Loading overlay; the user cannot change the page while `true`. The overlay covers the visible rows, pinned columns included; a sticky header stays usable. It blocks the mouse only: focus is left where it is, so **buttons and inputs in the rows still work with the keyboard**. Add `:disabled="loading"` to a button that must not run twice. In client-side mode, changing the bound `currentPage`, the rows per page, the search or the filters still works. |
 
 `ServerOptions = { page: number /* 1-based */; rowsPerPage: number; sortBy?: string | string[]; sortType?: 'asc' | 'desc' | SortType[] }`
@@ -796,8 +801,40 @@ The members have the same names as the footer slot props. **The state is read-on
 | `rowsItems`, `rowsPerPage` | `number[]`, `number` — `Infinity` while every row is shown ([`hideFooter`](#hide-the-footer)) |
 | `updateRowsPerPage(n)` | change rows per page (values that are not above 0 are ignored in client-side mode) |
 | `hasHorizontalOverflow` | `boolean` |
+| `getConfigurationIssues()` | `ConfigurationIssue[]` — mistakes in how the table is set up, see [Configuration issues](#configuration-issues) |
 
 When `currentPage` or `rowsPerPage` is bound, these methods emit the event and wait for your value, like the footer does.
+
+## Configuration issues
+
+Since 4.0, the table reports setups that have no effect or work wrongly. In development each one is logged once per table with
+`console.warn`, prefixed with `[vue-datatable]` and its code. In production nothing is checked or logged on its own, but
+`getConfigurationIssues()` still works. It checks the current state on every call and returns `[]` when nothing is wrong:
+
+```ts
+table.value?.getConfigurationIssues()
+// [{ code: 'itemKey.missing', message: '10 of 10 rows on this page have no "uid" value (itemKey), so …' }]
+```
+
+`message` is English text for developers and may change; check `code` instead.
+
+| `code` | Reported when | Fix |
+| --- | --- | --- |
+| `api.removed` | A prop, event or slot that 4.0 removed is used. One issue per name | The message names the replacement; see [the migration guide](./migration-v4.md) |
+| `fixedPosition.withoutFixed` | A header has `fixedPosition` but no `fixed` | `fixed: 'left'` or `fixed: 'right'` |
+| `itemKey.duplicate` | Rows on the current page have the same key (`itemKey`, or their `key` field) | Use a unique field |
+| `itemKey.missing` | `itemKey` is set, but rows on the current page have neither that field nor a `key` | Check the field name; nested paths are not supported |
+| `expandedKeys.withoutItemKey` | `expandedKeys` is bound without `itemKey`, and rows on the current page have no `key` | Set `itemKey` |
+| `serverMode.clientOnlyOption` | `searchValue` or `filterOptions` has a value in server-side mode | Send it to your API |
+| `serverItemsLength.missing` | `serverItemsLength` is not passed in server-side mode, and the built-in footer is shown | Pass the total row count |
+| `option.missingRequirement` | `clickRowToSelect` without `itemsSelected`; `clickRowToExpand`, `expandedKeys` or `rowExpandable` without the `expand` slot; `currentPage` bound with `hideFooter` but without `rowsPerPage` | Add what is missing |
+| `locale.unavailable` | `locale` is not in `locales` | Use a built-in locale, or remove `locale` and pass `localeOverrides`, or add yours to `locales` |
+| `theme.invalid` | `theme` is neither a built-in color name nor a color this browser supports | See [`theme`](./theme.md) |
+
+- A prop counts as passed when it is `null` or `undefined`, so `:items-selected="canSelect ? selected : null"` is not reported.
+- Rows are not checked while `loading`, and only those of the current page are checked.
+- An `expand` slot that only appears later through `v-if` can be reported once before it appears.
+- App-wide `locale` and `theme` are checked by every table. Other names in `defaults` are not.
 
 ## Exports
 
@@ -819,7 +856,7 @@ accepts [`{ defaults }`](#app-wide-defaults).
 | `createFilter.array(field, [a, b])` | value is one of |
 | `createFilter.custom(field, (value, criteria) => boolean, criteria)` | your predicate |
 
-Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `DataTableInstance`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
+Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `DataTableInstance`, `ConfigurationIssue`, `ConfigurationIssueCode`, `DataTableSlots<T>`, `DataTableEmits<T>`, `Item`,
 `Header<T>`, `ServerOptions`, `SortType`, `FilterOption` (+ `NumberFilterOption`,
 `StringFilterOption`, `ArrayFilterOption`, `CustomFilterOption`),
 `ClickRowArgument<T>`, `PaginationInfo`, `DataTableLocale`, `LocaleName`,
@@ -863,7 +900,8 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 9. **Compare rows by id, not with `===` or `includes`.** Rows are your own objects, but a reload creates new ones and
    `clickRow` gives a copy.
 10. **Unknown props and events are not reported in templates** by `vue-tsc` unless your app turns on `strictTemplates`.
-    A prop that does not exist ends up as an HTML attribute on the root element. Check names against this page.
+    A prop that does not exist ends up as an HTML attribute on the root element. Check names against this page. Names removed in 4.0 are
+    [logged in development](#configuration-issues).
 11. **Import the stylesheet** (`@tiaohsun/vue-datatable/style.css`) once; without it the table is unstyled.
 12. **`hideFooter` shows every row** (client-side mode, since 4.0). If you page with your own controls, pass
     `rowsPerPage` to this table; an app-wide default does not count. See [Hide the footer](#hide-the-footer).

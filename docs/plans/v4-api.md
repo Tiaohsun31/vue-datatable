@@ -1,6 +1,6 @@
 # 公開 API 收攏（3.3 全域預設值與 v4）
 
-> **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；S4～S9 已驗證；其餘已定案並完成 grilling，由 S10 實作）
+> **狀態：進行中**（[D1] 已隨 3.3.0 發布，[D3] 與 [D13] 的第一部分已隨 3.3.1 發布；S4～S9 已驗證；S10 待驗證）
 > 適用範圍：props、事件、slot、實例成員與公開型別。內部結構不在此檔。
 > grilling：3.3 全域預設值略過（2026-12-29，屬 opt-in，且對齊姊妹套件已定案的設計）；S4、S5（原訂 3.4）已進行（2026-12-29），結果以「grilling 補充」寫在各項決定；其餘 v4 項目已進行（2026-12-30），同樣以「grilling 補充」寫在各項決定。
 > 歷程：2026-12-29 完成盤點，[D1] 定案；同日第 2 組（分頁與狀態）[D2]～[D7]、第 3～5 組（外觀、文字、特殊欄位）[D8]～[D13]、第 6 組（事件、slot、實例、型別）[D14]～[D19] 定案；追加語系 [D20]；3.4 完成 grilling，新增 [D21]；追加 [D22]、[D23]；取消 3.4，全部併入 v4（[D24]）。2026-12-30 追加 [D25]～[D28]，其餘項目完成 grilling。
@@ -379,6 +379,31 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
   - 回傳 `{ code, message }` 的陣列，訊息用英文，正式環境也能呼叫。console 警告在同一個表格的同一個問題只出現一次。
   - 判斷開發環境用 `try { process.env.NODE_ENV !== 'production' } catch`。實測：建置本套件時會保留，使用端正式打包後不顯示，沒有 `process` 時不出錯。實作時另外確認使用端的 Vite 開發伺服器看得到。
   - 已知限制：`expand` slot 以 `v-if` 之後才出現時，第 7 種可能誤報一次，當下分不出是忘了寫還是還沒出現。
+- **S10 補充（2026-12-30，使用者核准）**：
+  - **`code` 分成 10 個**，格式是「對象.問題」，與 vue-datepicker 相同：
+
+    | # | `code` |
+    | --- | --- |
+    | 1 | `api.removed` |
+    | 2 | `fixedPosition.withoutFixed` |
+    | 3 | `itemKey.duplicate`、`itemKey.missing` |
+    | 4 | `expandedKeys.withoutItemKey` |
+    | 5 | `serverMode.clientOnlyOption` |
+    | 6 | `serverItemsLength.missing` |
+    | 7 | `option.missingRequirement` |
+    | 8 | `locale.unavailable`、`theme.invalid` |
+
+    理由：修法不同的分開，程式才分辨得出來；發布後不好改名。型別是 `ConfigurationIssue`、`ConfigurationIssueCode`，內容維持 `{ code, message }`，不加 vue-datepicker 的其他欄位。
+  - **全域預設值寫了已移除的 prop 不提示**。理由：3.3 只開放 12 個設定，都沒有被移除；其他名稱本來就沒有作用，不是升級造成的，型別檢查也會擋。
+  - **第 3 種檢查表格實際使用的 key**：列有 `key` 欄位可以代替時不提示；沒設 `itemKey` 但 `key` 重複時提示。理由：前者選取仍正確，後者勾一列會一起勾選兩列（實測）。
+  - **第 6 種在使用端自己做頁尾時不提示**：用了 `footer-content`，或同時自訂 `footer-desktop` 與 `footer-mobile`。理由：後端可能只提供上一頁與下一頁，沒有總筆數。這時頁尾 slot 的 `nextPage()`、`prevPage()` 沒有作用，要用 `updatePage(頁碼)`（實測），只寫進文件，不改行為。
+  - **正式環境不自動檢查**，只有呼叫 `getConfigurationIssues()` 時才檢查。理由：不增加正式環境的負擔。
+  - **已移除的 prop、事件、slot 每個各一筆，一次全部列出**，訊息附替代寫法，與遷移對照表、CHANGELOG 一致。理由：使用端可以一次改完。
+  - **檢查時機**：呼叫方法時當場檢查；警告在瀏覽器掛載後與更新後輸出，SSR 期間不輸出。
+  - **換頁後遇到別的重複 key，算同一個問題**，不再警告；兩個不同的已移除 prop 各警告一次。
+  - **`loading` 期間不檢查列的 key**。理由：可能是暫時的占位列。
+  - **`rowExpandable` 回傳 `false` 的列沒有 key 時，第 4 種不提示**。理由：本來就不能展開。
+  - **移除的 prop 值是 `undefined` 也提示**。理由：這個 prop 已經不存在。
 
 ### [D23] 遷移文件與範例網站（2026-12-29 追加）
 
@@ -639,7 +664,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | S7 | 資料與選取：[D6]、[D14]；表頭文字剛好是 `checkbox` 時變成全選勾選框的缺陷 | 同上 | 已驗證 | [2026-12-30-v4-api-s7.md](../verifications/2026-12-30-v4-api-s7.md) |
 | S8 | 排序與分頁：[D4]、[D5]、[D7]、[D26]、[D27]、[D28]，以及 [D19] 的清除排序 | 同上 | 已驗證 | [2026-12-30-v4-api-s8.md](../verifications/2026-12-30-v4-api-s8.md) |
 | S9 | 展開：[D13] 的 v4 部分（含移除 `expandTransition`）、[D25] | 同上，另加 SSR 渲染測試 | 已驗證 | [2026-12-30-v4-api-s9.md](../verifications/2026-12-30-v4-api-s9.md) |
-| S10 | [D22] 設定錯誤提示、[D21] 遷移對照表 | 同 S6，另加打包後在使用端開發與正式環境的檢查 | 未開始 | — |
+| S10 | [D22] 設定錯誤提示、[D21] 遷移對照表 | 同 S6，另加打包後在使用端開發與正式環境的檢查 | 待驗證 | [2026-12-30-v4-api-s10.md](../verifications/2026-12-30-v4-api-s10.md) |
 | 收尾 | [D23] 與原套件的對照頁、打包後探針；發布 `4.0.0-beta`，CMS 試用後發布正式版。[發布手冊](../guides/release.md)還沒有 beta 的步驟，發布前補上 | — | 未開始 | — |
 
 S6～S10 都會改到 `DataTable.vue`，依序進行，每個 session 由規劃 session 複驗通過後才開始下一個（使用者核准，2026-12-30）：

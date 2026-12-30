@@ -3,18 +3,18 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 /** 沒有 Tailwind 與 CSS reset 的情境頁，見 playground/Bare.vue */
 const BARE = '/playground/bare.html'
 
-/** 頁面上的未捕捉例外、console.error 與 Vue 警告一律視為測試失敗。所有 e2e 都從本檔匯入 test。 */
+/** 頁面上的未捕捉例外、console.error、Vue 警告與本套件的設定錯誤提示一律視為測試失敗。所有 e2e 都從本檔匯入 test。 */
 export const test = base.extend<{ failOnPageErrors: void }>({
 	failOnPageErrors: [
 		async ({ page }, use) => {
 			const problems: string[] = []
 			page.on('pageerror', (error) => problems.push(`未捕捉的例外：${error.message}`))
 			page.on('console', (message) => {
-				if (message.type() === 'error' || message.text().includes('[Vue warn]'))
+				if (message.type() === 'error' || /\[Vue warn\]|\[vue-datatable\]/.test(message.text()))
 					problems.push(`${message.text()}（${message.location().url}）`)
 			})
 			await use()
-			expect(problems, '頁面出現錯誤或 Vue 警告').toEqual([])
+			expect(problems, '頁面出現錯誤或警告').toEqual([])
 		},
 		{ auto: true },
 	],

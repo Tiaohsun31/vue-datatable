@@ -34,6 +34,8 @@ export type {
 	// 核心類型
 	DataTableProps,
 	DataTableInstance,
+	ConfigurationIssue,
+	ConfigurationIssueCode,
 	DataTableDefaults,
 	DataTablePluginOptions,
 

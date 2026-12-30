@@ -164,6 +164,7 @@ import TableExpandRow from '../components/table/TableExpandRow.vue'
 import TableFooter from '../components/table/TableFooter.vue'
 import TableHeader from '../components/table/TableHeader.vue'
 import useClickRow from '../composables/useClickRow'
+import useConfigurationIssues from '../composables/useConfigurationIssues'
 import useDefaults from '../composables/useDefaults'
 import useExpandableRow from '../composables/useExpandableRow'
 import useFixedColumn from '../composables/useFixedColumn'
@@ -625,6 +626,17 @@ watch(
 watch(stablePageItems, (rows) => rows && emits('updatePageItems', [...rows]), { deep: true })
 watch(stableTotalItems, (rows) => rows && emits('updateTotalItems', [...rows]), { deep: true })
 
+const { getConfigurationIssues } = useConfigurationIssues({
+	props: props as unknown as DataTableProps,
+	slots,
+	isBound,
+	locale: settings.locale,
+	theme: settings.theme,
+	isServerSideMode,
+	pageItems,
+	rowsPerPage: rowsPerPageRef,
+})
+
 // 名稱與頁尾 slot 的參數相同；狀態都是唯讀的，使用端直接指定不會生效（[D18]）
 defineExpose({
 	currentPageFirstIndex,
@@ -641,5 +653,6 @@ defineExpose({
 	rowsPerPage: rowsPerPageRef,
 	updateRowsPerPage,
 	hasHorizontalOverflow,
+	getConfigurationIssues,
 })
 </script>

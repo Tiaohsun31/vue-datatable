@@ -100,6 +100,9 @@ function edit(id: number) { /* 開啟編輯 */ }
 再實作排序、分頁、選取。請先讀 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`
 （隨套件出貨），尤其是 **Pitfalls** 段落；型別在 `node_modules/@tiaohsun/vue-datatable/dist/types/`。
 
+開發時表格會以 `console.warn` 提示設定錯誤（已移除的 prop、重複的 key、沒有作用的設定等）。
+元件實例的 `getConfigurationIssues()` 會回傳同一份清單，可用在測試裡，見 [Configuration issues](docs/api/reference.md#configuration-issues)（英文）。
+
 使用端專案可以把下面這段加進 `AGENTS.md` / `CLAUDE.md`：
 
 ```md
@@ -155,7 +158,8 @@ function edit(id: number) { /* 開啟編輯 */ }
 - **v2**：`@tiaohsun/vue-datatable-tailwind`，需要 Tailwind 4（已停止維護）。
 - **v1**：Tailwind 3。
 
-遷移說明見 [CHANGELOG](CHANGELOG.md)。
+**從 3.3 升級到 4.0**：照[遷移對照表](docs/api/migration-v4.md)（英文）進行，裡面列出每個移除的名稱、替代寫法，以及升級前就能先改的項目。
+更早版本的說明見 [CHANGELOG](CHANGELOG.md)。
 
 ### 從 vue3-easy-data-table 轉過來
 

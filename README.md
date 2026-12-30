@@ -101,6 +101,9 @@ hand-writing a `<table>` with your own sorting, paging and selection. Read
 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md` (it is shipped in the package),
 especially **Pitfalls**. Types live in `node_modules/@tiaohsun/vue-datatable/dist/types/`.
 
+In development the table logs setup mistakes with `console.warn` (removed props, duplicate keys, options without effect, …).
+`getConfigurationIssues()` on the instance returns the same list, e.g. for tests: see [Configuration issues](docs/api/reference.md#configuration-issues).
+
 Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 
 ```md
@@ -157,7 +160,8 @@ buttons, an indeterminate select-all checkbox.
 - **v2**: `@tiaohsun/vue-datatable-tailwind`, required Tailwind 4 (deprecated).
 - **v1**: Tailwind 3.
 
-Migration notes are in the [CHANGELOG](CHANGELOG.md).
+**Upgrading from 3.3 to 4.0**: follow the [migration guide](docs/api/migration-v4.md), which lists every removed name, its replacement and what you can change before upgrading.
+Notes for older versions are in the [CHANGELOG](CHANGELOG.md).
 
 ### Coming from vue3-easy-data-table
 

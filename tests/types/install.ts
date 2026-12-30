@@ -6,6 +6,8 @@ import DataTable, {
 	install,
 	locales,
 	type BodyRowDisabledFunction,
+	type ConfigurationIssue,
+	type ConfigurationIssueCode,
 	type DataTableDefaults,
 	type DataTableEmits,
 	type DataTableInstance,
@@ -54,6 +56,17 @@ export const typedSort: Header<{ price: number; count: number }> = { text: '', v
 export const untypedSort: Header = { text: '', value: 'total', sort: (a, b) => a.price - b.price }
 // @ts-expect-error 列沒有這個欄位
 export const wrongSort: Header<{ price: number }> = { text: '', value: 'total', sort: (a, b) => a.cost - b.price }
+
+// 設定錯誤提示：代碼是固定的聯集，寫錯時報錯
+export const getProblems = (table: DataTableInstance, component: InstanceType<typeof DataTable>): string[] => {
+	const issues: ConfigurationIssue[] = [...table.getConfigurationIssues(), ...component.getConfigurationIssues()]
+	const ignored: ConfigurationIssueCode = 'itemKey.missing'
+	// @ts-expect-error 沒有這個代碼
+	const wrong = issues.filter(({ code }) => code === 'itemKey.wrong')
+	// @ts-expect-error 只有 code 與 message
+	const severity = issues.map((issue) => issue.severity)
+	return [...issues.filter(({ code }) => code !== ignored).map(({ message }) => message), ...wrong.map(String), ...severity]
+}
 
 export const goToFirstPage = (table: DataTableInstance) => table.updatePage(1)
 

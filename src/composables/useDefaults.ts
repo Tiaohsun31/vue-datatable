@@ -82,6 +82,7 @@ export default function useDefaults(props: DataTableDefaults) {
 	return {
 		theme: setting('theme'),
 		mode,
+		locale,
 		alternating: setting('alternating'),
 		noHover: setting('noHover'),
 		borderRow: setting('borderRow'),
