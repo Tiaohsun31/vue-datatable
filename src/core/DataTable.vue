@@ -1,5 +1,5 @@
 <template>
-	<div ref="tableWrapper" class="vdt-table-wrapper" :style="themeStyle" v-bind="themeAttrs">
+	<div class="vdt-table-wrapper" :style="themeStyle" v-bind="themeAttrs">
 		<!-- Horizontal Scroll Hint -->
 		<div v-if="isScrollHintVisible" :id="scrollHintId" class="vdt-scroll-hint">
 			<slot name="scroll-hint" v-bind="{ hasHorizontalOverflow }">
@@ -18,9 +18,9 @@
 				'vdt-table-container--loading': loading,
 			}"
 			v-bind="scrollRegionAttrs">
-			<table ref="tableElement" :id="tableNodeId" class="vdt-table" :style="tableMinWidthStyle">
+			<table ref="tableElement" :id="tableNodeId || undefined" class="vdt-table" :style="tableMinWidthStyle">
 				<colgroup>
-					<col v-for="(header, index) in headersForRender" :key="index" :style="getColStyle(header)" />
+					<col v-for="{ key, header } in columns" :key="key" :style="getColStyle(header)" />
 				</colgroup>
 				<!-- Custom Headers Slot -->
 				<slot v-if="ifHasHeadersSlot" name="customize-headers"></slot>
@@ -33,11 +33,10 @@
 						hideHeader,
 						fixedHeader: settings.fixedHeader.value,
 						borderCell: settings.borderCell.value,
-						lastLeftFixedColumn,
-						firstRightFixedColumn,
+						fixedColumns,
 						headerItemClassName,
 						hasSelectableRow,
-						tableSlots: getTableSlots(),
+						tableSlots,
 						multipleSelectStatus,
 						selectAllLabel: messages.selectAllLabel,
 						expandColumnLabel: messages.expandRowLabel,
@@ -69,7 +68,7 @@
 							:columns="columns"
 							:row-number="currentPageFirstIndex + index"
 							:is-selected="isRowSelected(item)"
-							:table-slots="getTableSlots()"
+							:table-slots="tableSlots"
 							:alternating="settings.alternating.value"
 							:no-hover="settings.noHover.value"
 							:border-cell="settings.borderCell.value"
@@ -102,7 +101,7 @@
 							:row-identity="getRowIdentity(item)"
 							:collapse-count="collapseCount"
 							:body-expand-row-className="bodyExpandRowClassName">
-							<SlotOutlet :slots="getTableSlots()" :candidates="[{ name: 'expand', data: item }]" />
+							<SlotOutlet :slots="tableSlots" :candidates="[{ name: 'expand', data: item }]" />
 						</TableExpandRow>
 					</template>
 					<!-- Body Append Slot -->
@@ -157,7 +156,7 @@
 </template>
 
 <script setup lang="ts" generic="T extends Item = Item">
-import { useSlots, useId, computed, onBeforeUpdate, toRef, toRefs, ref, watch, provide, type Ref } from 'vue'
+import { useSlots, useId, computed, getCurrentInstance, onBeforeUpdate, toRef, toRefs, ref, watch, type Ref } from 'vue'
 
 import Loading from '../components/loadings/Loading.vue'
 import SlotOutlet from '../components/SlotOutlet'
@@ -182,7 +181,6 @@ import useServerOptions from '../composables/useServerOptions'
 import useStableRows from '../composables/useStableRows'
 import { useTheme } from '../composables/useTheme'
 import useTotalItems from '../composables/useTotalItems'
-import { dataTableKey } from '../keys'
 import type { RenderColumn, DataTableEmits, DataTableEmitFn } from '../types/internal'
 import type { Header, Item, DataTableProps, BodyRowDisabledFunction, FilterOption } from '../types/public'
 import type { DataTableSlotFunctions, FooterSlotProps } from '../types/slot'
@@ -289,14 +287,21 @@ const slots = useSlots()
 // slots 不是響應式的，computed 直接讀會停在第一次的結果；使用端可能用 v-if 讓 slot 之後才出現
 const getSlotNames = () => Object.keys(slots).filter((name) => slots[name])
 const slotNames = ref(getSlotNames())
+// 交給表頭與表身直接呼叫，不以 <slot> 轉發：Vue 會改寫或複製使用端的列（見 SlotOutlet）。
+// 使用端重繪時換成新物件，子元件才會跟著更新 slot 內容與就地修改的列；
+// 元件自己重繪（例如捲動時切換陰影）時沿用，否則每一列都會跟著重繪
+let tableSlots = { ...slots }
+const instance = getCurrentInstance()!
+let renderedVNode = instance.vnode
 onBeforeUpdate(() => {
 	const names = getSlotNames()
 	if (names.join() !== slotNames.value.join()) slotNames.value = names
+	// 使用端重繪時，Vue 會換成新的 vnode
+	if (instance.vnode === renderedVNode) return
+	renderedVNode = instance.vnode
+	tableSlots = { ...slots }
 })
 const hasSlot = (name: string) => slotNames.value.includes(name)
-// 交給表頭與表身直接呼叫，不以 <slot> 轉發：Vue 會改寫或複製使用端的列（見 SlotOutlet）。
-// 每次重繪都給新物件，子元件才會跟著更新 slot 內容
-const getTableSlots = () => ({ ...slots })
 const ifHasExpandSlot = computed(() => hasSlot('expand'))
 const ifHasBodySlot = computed(() => hasSlot('body'))
 const ifHasHeadersSlot = computed(() => hasSlot('customize-headers'))
@@ -307,10 +312,8 @@ const footerSlotNames = computed(() =>
 )
 
 // global dataTable $ref
-const tableWrapper = ref<HTMLDivElement | null>(null)
 const tableContainer = ref<HTMLDivElement | null>(null)
 const tableElement = ref<HTMLTableElement | null>(null)
-provide(dataTableKey, tableWrapper)
 
 const typedEmits = defineEmits<DataTableEmits<T>>()
 defineSlots<DataTableSlotFunctions<T>>()
@@ -507,10 +510,7 @@ const { hasHorizontalOverflow, showLeftShadow, showRightShadow, columnWidths } =
 
 const { overlayStyle } = useLoadingOverlay({ containerRef: tableContainer, tableRef: tableElement, loading })
 
-const { fixedHeaders, lastLeftFixedColumn, firstRightFixedColumn, fixedColumnsInfos } = useFixedColumn({
-	headersForRender,
-	columnWidths,
-})
+const { fixedColumns } = useFixedColumn({ columns, columnWidths })
 
 // useId（Vue 3.5+）：同一 app 內唯一，且 SSR 與 hydration 產生相同 id
 const scrollHintId = `vdt-scroll-hint-${useId()}`
@@ -522,7 +522,7 @@ const scrollRegionAttrs = computed(() => ({
 	...(isScrollHintVisible.value ? { 'aria-describedby': scrollHintId } : {}),
 }))
 
-const getColumnWidth = (header: Header): number | null => header.width ?? (fixedHeaders.value.length ? 100 : null)
+const getColumnWidth = (header: Header): number | null => header.width ?? (fixedColumns.value.size ? 100 : null)
 
 const getColStyle = (header: Header): string | undefined => {
 	const width = getColumnWidth(header)
@@ -532,10 +532,9 @@ const getColStyle = (header: Header): string | undefined => {
 const hasBuiltInHeader = computed(() => !props.hideHeader && !ifHasHeadersSlot.value)
 
 // WebKit 忽略 <col> 的 min-width，要由儲存格撐開。有內建表頭時只設在表頭，避免每一格都帶 inline style
-const getMinWidthStyle = (column: string, type: 'td' | 'th'): string => {
+const getMinWidthStyle = ({ header }: RenderColumn, type: 'td' | 'th'): string => {
 	if (type === 'td' && hasBuiltInHeader.value) return ''
-	const header = headersForRender.value.find(({ value }) => value === column)
-	const width = header && getColumnWidth(header)
+	const width = getColumnWidth(header)
 	return width ? `--vdt-column-min-width: ${width}px;` : ''
 }
 
@@ -546,38 +545,20 @@ const tableMinWidthStyle = computed(() => {
 	return width ? `--vdt-table-min-width: ${width}px` : undefined
 })
 
-const getFixedStyle = (column: string, type: 'td' | 'th'): string => {
-	const columnInfo = fixedColumnsInfos.value.find((info) => info.value === column)
-	if (!columnInfo) return ''
-	return `position: sticky; ${columnInfo.position}: ${columnInfo.distance}px; z-index: ${type === 'th' ? 3 : 1};`
+const getFixedStyle = ({ key }: RenderColumn, type: 'td' | 'th'): string => {
+	const fixed = fixedColumns.value.get(key)
+	if (!fixed) return ''
+	return `position: sticky; ${fixed.position}: ${fixed.distance}px; z-index: ${type === 'th' ? 3 : 1};`
 }
 
-const getColumnStyle = (column: string, type: 'td' | 'th' = 'th'): string | undefined =>
+const getColumnStyle = (column: RenderColumn, type: 'td' | 'th'): string | undefined =>
 	getMinWidthStyle(column, type) + getFixedStyle(column, type) || undefined
 
-// 處理固定列樣式
-const getFixedColumnClasses = computed(() => {
-	return (column: string) => {
-		if (!fixedHeaders.value.length) return []
-
-		const classes: string[] = []
-
-		// 添加基本類
-		const columnInfo = fixedColumnsInfos.value.find((info) => info.value === column)
-		if (columnInfo) {
-			classes.push('fixed-column')
-
-			// 添加陰影類
-			if (column === lastLeftFixedColumn.value) {
-				classes.push('fixed-left-shadow')
-			} else if (column === firstRightFixedColumn.value) {
-				classes.push('fixed-right-shadow')
-			}
-		}
-
-		return classes
-	}
-})
+const getFixedColumnClasses = ({ key }: RenderColumn): string[] => {
+	const fixed = fixedColumns.value.get(key)
+	if (!fixed) return []
+	return ['fixed-column', ...(fixed.isEdge ? [`fixed-${fixed.position}-shadow`] : [])]
+}
 
 const handleHeaderClick = ({ header, sortType }: RenderColumn) => updateSortField(header.value, sortType)
 

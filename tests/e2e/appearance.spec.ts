@@ -199,3 +199,15 @@ test('高對比模式看得出已勾選、目前頁碼與焦點', async ({ page,
 	await select.focus()
 	await expect(select).toHaveCSS('outline-style', 'solid')
 })
+
+test('載入圖示可以用單一 class 覆寫，預設樣式不變', async ({ page }) => {
+	const spinner = page.getByTestId('loading-auto').locator('.vdt-loading')
+	const ring = spinner.locator('.vdt-loading__ring').first()
+	await expect(spinner).toHaveCSS('width', '60px')
+	await expect(ring).toHaveCSS('width', '48px')
+	expect(await ring.evaluate((el) => el.getAnimations().length)).toBe(1)
+
+	await page.addStyleTag({ content: '.vdt-loading { width: 20px } .vdt-loading__ring { border-top-color: rgb(1, 2, 3) }' })
+	await expect(spinner).toHaveCSS('width', '20px')
+	await expect(ring).toHaveCSS('border-top-color', 'rgb(1, 2, 3)')
+})

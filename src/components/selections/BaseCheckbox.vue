@@ -14,21 +14,16 @@
 			@input.stop
 			@change.stop />
 		<div class="vdt-checkbox__box" :class="{ 'vdt-checkbox__box--checked': isChecked || isPartial }">
-			<!-- Checkmark for checked state -->
-			<svg v-show="isChecked && !isPartial" class="vdt-checkbox__icon" fill="none" viewBox="1 1 24 24" stroke="currentColor" stroke-width="3">
-				<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-			</svg>
-
-			<!-- Minus sign for partial state -->
-			<svg v-show="isPartial" class="vdt-checkbox__icon" fill="none" viewBox="1 1 24 24" stroke="currentColor">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 12H4" />
-			</svg>
+			<IconCheck v-show="isChecked && !isPartial" class="vdt-checkbox__icon" viewBox="1 1 24 24" stroke-width="3" />
+			<IconMinus v-show="isPartial" class="vdt-checkbox__icon" viewBox="1 1 24 24" />
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, useId, useTemplateRef } from 'vue'
+
+import { IconCheck, IconMinus } from '../icons'
 
 const props = withDefaults(
 	defineProps<{

@@ -21,14 +21,7 @@
 
 				<!-- Dropdown Icon -->
 				<span class="vdt-rows-select__caret">
-					<svg
-						:class="{ 'vdt-rows-caret-up': showList }"
-						xmlns="http://www.w3.org/2000/svg"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-					</svg>
+					<IconCaretDown :class="{ 'vdt-rows-caret-up': showList }" />
 				</span>
 			</button>
 
@@ -38,7 +31,7 @@
 					v-if="showList"
 					ref="list"
 					class="vdt-rows-menu"
-					:class="{ 'vdt-rows-menu--top': showInsideOfTable }"
+					:class="{ 'vdt-rows-menu--top': opensUpward }"
 					tabindex="-1"
 					role="listbox"
 					:aria-labelledby="messageId"
@@ -59,9 +52,7 @@
 
 						<!-- Selected Indicator -->
 						<span v-if="item === modelValue" class="vdt-rows-option__check">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-							</svg>
+							<IconCheck />
 						</span>
 					</li>
 				</ul>
@@ -71,9 +62,9 @@
 </template>
 
 <script setup lang="ts">
-import { inject, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 
-import { dataTableKey } from '../../keys'
+import { IconCaretDown, IconCheck } from '../icons'
 
 const props = defineProps({
 	modelValue: {
@@ -103,24 +94,30 @@ const wrap = useTemplateRef('wrap')
 const button = useTemplateRef('button')
 const list = useTemplateRef('list')
 
+/** 選單與按鈕的間距加上陰影的邊線（px） */
+const MENU_GAP = 6
+
 // State
 const showList = ref(false)
-const showInsideOfTable = ref(false)
+const opensUpward = ref(false)
 /** 以鍵盤移到的選項；按下 Enter 或空白鍵才會選取 */
 const activeIndex = ref(-1)
 
-// Inject data table ref from parent
-const dataTable = inject(dataTableKey)
+/** 下方放不下選單，而且上方的空間較多 */
+const shouldOpenUpward = () => {
+	if (!button.value || !list.value) return false
+	const { top, bottom } = button.value.getBoundingClientRect()
+	const below = window.innerHeight - bottom
+	return below < list.value.offsetHeight + MENU_GAP && top > below
+}
 
 const openList = async () => {
 	if (showList.value) return
-	if (dataTable?.value) {
-		const { bottom } = dataTable.value.getBoundingClientRect()
-		showInsideOfTable.value = window.innerHeight - bottom <= 100
-	}
+	opensUpward.value = false
 	activeIndex.value = props.rowsItems.indexOf(props.modelValue)
 	showList.value = true
 	await nextTick()
+	opensUpward.value = shouldOpenUpward()
 	list.value?.focus({ preventScroll: true })
 	scrollToActive()
 }

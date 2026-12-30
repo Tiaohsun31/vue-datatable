@@ -1,15 +1,13 @@
-<!-- components/table/TableHeader.vue -->
 <template>
 	<thead v-if="columns.length && !hideHeader" class="vdt-thead" :class="{ 'vdt-thead--sticky': fixedHeader }">
 		<tr class="vdt-thead-tr" :class="[{ 'vdt-thead-tr--border-cell': borderCell }]">
 			<TableHeaderCell
 				v-for="(column, index) in columns"
-				:key="index"
+				:key="column.key"
 				:column="column"
 				:index="index"
-				:column-style="getColumnStyle(column.header.value)"
-				:last-left-fixed-column="lastLeftFixedColumn"
-				:first-right-fixed-column="firstRightFixedColumn"
+				:column-style="getColumnStyle(column, 'th')"
+				:fixed-column="fixedColumns.get(column.key)"
 				:header-item-class-name="headerItemClassName"
 				:has-selectable-row="hasSelectableRow"
 				:table-slots="tableSlots"
@@ -28,6 +26,7 @@
 <script setup lang="ts">
 import { type PropType, type Slots } from 'vue'
 
+import type { FixedColumn } from '../../composables/useFixedColumn'
 import type { RenderColumn, MultipleSelectStatus } from '../../types/internal'
 import type { Header } from '../../types/public'
 import TableHeaderCell from './TableHeaderCell.vue'
@@ -42,9 +41,7 @@ defineProps({
 	hideHeader: Boolean,
 	fixedHeader: Boolean,
 	borderCell: Boolean,
-	lastLeftFixedColumn: String,
-	firstRightFixedColumn: String,
-
+	fixedColumns: { type: Map as PropType<Map<string, FixedColumn>>, required: true },
 	headerItemClassName: {
 		type: [String, Function] as PropType<string | ((header: Header, columnNumber: number) => string)>,
 		default: '',
@@ -63,7 +60,7 @@ defineProps({
 		required: true,
 	},
 	getColumnStyle: {
-		type: Function as PropType<(column: string, type?: 'td' | 'th') => string | undefined>,
+		type: Function as PropType<(column: RenderColumn, type: 'td' | 'th') => string | undefined>,
 		required: true,
 	},
 })

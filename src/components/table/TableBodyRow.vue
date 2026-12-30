@@ -1,4 +1,3 @@
-<!-- components/table/BodyRow.vue -->
 <template>
 	<tr
 		class="vdt-tbody-tr"
@@ -14,7 +13,7 @@
 		@click="handleRowClick"
 		@dblclick="handleRowDoubleClick"
 		@contextmenu="handleContextMenu">
-		<template v-for="(column, columnIndex) in columns" :key="columnIndex">
+		<template v-for="(column, columnIndex) in columns" :key="column.key">
 			<TableBodyCell
 				:column="column"
 				:item="item"
@@ -64,8 +63,8 @@ const props = defineProps<{
 	isDisabled?: boolean
 	expandLabel?: string
 	selectLabel?: string
-	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
-	getFixedColumnClasses?: (column: string) => string[] | undefined
+	getColumnStyle: (column: RenderColumn, type: 'td' | 'th') => string | undefined
+	getFixedColumnClasses: (column: RenderColumn) => string[]
 	bodyItemClassName?: string | ((column: string, index: number) => string)
 }>()
 

@@ -1,4 +1,3 @@
-<!-- components/table/TableHeaderCell.vue -->
 <template>
 	<th
 		:style="columnStyle"
@@ -6,8 +5,8 @@
 		:class="[
 			{
 				'vdt-thead-th--sortable': header.sortable,
-				'vdt-thead-th--fixed-left': header.value === lastLeftFixedColumn,
-				'vdt-thead-th--fixed-right': header.value === firstRightFixedColumn,
+				'vdt-thead-th--fixed-left': fixedColumn?.isEdge && fixedColumn.position === 'left',
+				'vdt-thead-th--fixed-right': fixedColumn?.isEdge && fixedColumn.position === 'right',
 			},
 			header.sortable && {
 				'vdt-thead-th--sorted': column.sortType !== 'none',
@@ -16,7 +15,7 @@
 		]"
 		:aria-sort="ariaSort"
 		:tabindex="header.sortable ? 0 : undefined"
-		@click.stop="handleHeaderClick"
+		@click="handleHeaderClick"
 		@keydown.enter.self.prevent="handleHeaderClick"
 		@keydown.space.self.prevent="handleHeaderClick">
 		<!-- Checkbox Header -->
@@ -50,6 +49,7 @@
 <script setup lang="ts">
 import { type PropType, computed, type Slots } from 'vue'
 
+import type { FixedColumn } from '../../composables/useFixedColumn'
 import type { RenderColumn, MultipleSelectStatus } from '../../types/internal'
 import type { Header } from '../../types/public'
 import { HeaderSortIcon } from '../icons'
@@ -68,9 +68,7 @@ const props = defineProps({
 		required: true,
 	},
 	columnStyle: String,
-	// lastFixedColumn: String,
-	lastLeftFixedColumn: String,
-	firstRightFixedColumn: String,
+	fixedColumn: Object as PropType<FixedColumn>,
 	headerItemClassName: {
 		type: [String, Function] as PropType<string | ((header: Header, columnNumber: number) => string)>,
 		default: '',

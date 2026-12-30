@@ -233,3 +233,45 @@ describe('DataTable server-side mode', () => {
 		)
 	})
 })
+
+// 例如刪除資料後總頁數變少，使用端還沒改 page
+describe('DataTable server-side mode: the page is beyond the last page', () => {
+	const mountBeyond = (props: Record<string, unknown> = {}) =>
+		mountServer({ serverOptions: { page: 12, rowsPerPage: 10 }, rowsItems: [10], serverItemsLength: 80, items: page(1, 2), ...props })
+	const pages = (w: ReturnType<typeof mountServer>) => w.findAll('.vdt-pagination-buttons > div').map((item) => item.text() || '…')
+	const arrows = (w: ReturnType<typeof mountServer>) => w.get('.vdt-footer-desktop').findAll('.vdt-pagination-arrow')
+
+	it('lists only pages that exist, none of them current', async () => {
+		const w = mountBeyond()
+		expect(pages(w)).toEqual(['1', '2', '3', '…', '6', '7', '8'])
+		expect(w.find('[aria-current="page"]').exists()).toBe(false)
+		await w.findAll('.vdt-pagination-item--button').at(-1)!.trigger('click')
+		expect(lastServerOptions(w)).toMatchObject({ page: 8 })
+	})
+
+	it('has no next page; previous goes to the last page', async () => {
+		const w = mountBeyond()
+		expect(arrows(w).map((arrow) => arrow.attributes('disabled') !== undefined)).toEqual([false, true])
+		;(w.vm as unknown as Exposed).nextPage()
+		expect(w.emitted('update:serverOptions')).toBeUndefined()
+		await arrows(w)[0].trigger('click')
+		expect(lastServerOptions(w)).toMatchObject({ page: 8 })
+	})
+
+	it('shows 0–0 when there are no rows, not a range that runs backwards', () => {
+		expect(mountBeyond({ items: [] }).get('.vdt-pagination-info').text()).toBe('0–0 of 80')
+		// 頁碼有效、資料還在載入時照舊顯示範圍
+		expect(
+			mountBeyond({ items: [], serverOptions: { page: 2, rowsPerPage: 10 } })
+				.get('.vdt-pagination-info')
+				.text(),
+		).toBe('11–20 of 80')
+	})
+
+	it('still pages normally on the last page and one before it', () => {
+		const w = mountBeyond({ serverOptions: { page: 8, rowsPerPage: 10 } })
+		expect(arrows(w).map((arrow) => arrow.attributes('disabled') !== undefined)).toEqual([false, true])
+		;(w.vm as unknown as Exposed & { prevPage: () => void }).prevPage()
+		expect(lastServerOptions(w)).toMatchObject({ page: 7 })
+	})
+})

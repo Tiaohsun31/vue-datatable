@@ -1,4 +1,3 @@
-<!-- components/table/TableBodyCell.vue -->
 <template>
 	<td
 		:id="isRowName ? rowNameId : undefined"
@@ -61,8 +60,8 @@ const props = defineProps<{
 	isRowName?: boolean
 	isExpanded?: boolean
 	bodyItemClassName?: string | ((column: string, index: number) => string)
-	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
-	getFixedColumnClasses?: (column: string) => string[] | undefined
+	getColumnStyle: (column: RenderColumn, type: 'td' | 'th') => string | undefined
+	getFixedColumnClasses: (column: RenderColumn) => string[]
 }>()
 
 const emit = defineEmits<{
@@ -80,14 +79,9 @@ const cellClassName = computed(() => {
 })
 
 /** 欄寬與固定位置 */
-const cellStyle = computed(() => props.getColumnStyle?.(props.column.header.value, 'td'))
+const cellStyle = computed(() => props.getColumnStyle(props.column, 'td'))
 
-const fixedColumnClasses = computed(() => {
-	if (props.getFixedColumnClasses) {
-		return props.getFixedColumnClasses(props.column.header.value) || []
-	}
-	return []
-})
+const fixedColumnClasses = computed(() => props.getFixedColumnClasses(props.column))
 
 // 不用 computed：使用端的列不是響應式時，就地修改後要跟著重繪更新
 const getContent = () => (props.column.kind === 'index' ? props.rowNumber : generateColumnContent(props.column.header.value, props.item))

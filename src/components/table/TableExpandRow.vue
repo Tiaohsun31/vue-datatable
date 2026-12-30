@@ -1,4 +1,3 @@
-<!-- components/table/ExpandRow.vue -->
 <template>
 	<!-- 收合時也保留外框：第一次展開的動畫要從收合的樣式開始 -->
 	<tr

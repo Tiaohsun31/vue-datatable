@@ -117,4 +117,31 @@ test.describe('每頁筆數選單', () => {
 		await expect(rows).toHaveCount(10)
 		await expect(menu).toHaveCount(0)
 	})
+
+	// 選單有 2 個選項，高度約 2 × optionHeight + 8
+	for (const [name, space, optionHeight, isAbove] of [
+		['放不下時往上開', 120, 60, true],
+		['放得下時往下開', 90, 30, false],
+	] as const) {
+		test(`選單不超出視窗：${name}`, async ({ page }) => {
+			const { button, menu } = selector(page)
+			await page.addStyleTag({ content: `.vdt-rows-option { height: ${optionHeight}px }` })
+			// 讓按鈕下方剛好剩 space，下面沒有其他內容可以捲動
+			await page.getByTestId('basic').evaluate((el) => {
+				for (const other of el.parentElement!.children) if (other !== el) (other as HTMLElement).style.display = 'none'
+				el.style.cssText = 'position: fixed; left: 0; right: 0'
+			})
+			await button.evaluate((el, value) => {
+				const section = el.closest<HTMLElement>('[data-testid]')!
+				section.style.top = `${window.innerHeight - value - (el.getBoundingClientRect().bottom - section.getBoundingClientRect().top)}px`
+			}, space)
+			await button.click()
+			await expect(menu).toBeVisible()
+			await expect(menu).toHaveCSS('opacity', '1')
+			const [box, trigger] = [(await menu.boundingBox())!, (await button.boundingBox())!]
+			expect(box.y < trigger.y).toBe(isAbove)
+			expect(box.y).toBeGreaterThanOrEqual(0)
+			expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+		})
+	}
 })

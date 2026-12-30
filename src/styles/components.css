@@ -36,9 +36,9 @@
 		color: var(--color-vdt-content);
 	}
 
-	/* 收合的內容只是高度為 0，還要隱藏才不會被鍵盤聚焦。收合動畫結束後才隱藏；展開時立即可聚焦。
-	   展開時不寫 visible，否則外層收合時，內層已展開的巢狀表格仍可聚焦 */
-	:where(.vdt-expand-row__grid:not(.vdt-expand-row__grid--open) > .vdt-expand-row__inner) {
+	/* 收合的列只是高度為 0，還要隱藏才不會被鍵盤聚焦，也不會被螢幕報讀器當成空白的列（--bordered 只在展開時有）。
+	   收合動畫結束後才隱藏；展開時立即可聚焦。展開時不寫 visible，否則外層收合時，內層已展開的巢狀表格仍可聚焦 */
+	:where(.vdt-expand-row:not(.vdt-expand-row--bordered)) {
 		visibility: hidden;
 		transition: visibility 0s var(--vdt-expand-duration);
 	}
@@ -203,6 +203,52 @@
 	display: flex;
 	align-items: inherit;
 	justify-content: inherit;
+}
+
+/* 載入圖示：四個錯開時間的圓弧 */
+.vdt-loading {
+	display: inline-flex;
+	position: relative;
+	width: 60px;
+	height: 60px;
+}
+
+.vdt-loading__ring {
+	box-sizing: border-box;
+	position: absolute;
+	width: 80%;
+	height: 80%;
+	margin: 8px;
+	border: 8px solid transparent;
+	border-radius: 9999px;
+	border-top-color: var(--color-vdt-primary);
+	animation: vdt-loading-ring 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+.vdt-loading__ring--0 {
+	animation-delay: -0.45s;
+}
+
+.vdt-loading__ring--150 {
+	animation-delay: -0.3s;
+}
+
+.vdt-loading__ring--300 {
+	animation-delay: -0.15s;
+}
+
+.vdt-loading__ring--450 {
+	animation-delay: 0s;
+}
+
+@keyframes vdt-loading-ring {
+	0% {
+		transform: rotate(0deg);
+	}
+
+	100% {
+		transform: rotate(360deg);
+	}
 }
 
 .vdt-empty {
@@ -872,8 +918,8 @@
 		scroll-behavior: auto;
 	}
 
+	.vdt-expand-row,
 	.vdt-expand-row__grid,
-	.vdt-expand-row__inner,
 	.vdt-expand-btn .vdt-icon,
 	.vdt-rows-select__caret svg,
 	.vdt-fade-enter-active,

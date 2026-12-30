@@ -4,6 +4,8 @@ import type { SortType, Header, Item, ServerOptions, ClickRowArgument } from './
 
 /** 一欄的渲染資訊。header 是使用端原本的物件；勾選、序號、展開鈕欄由元件建立，以 kind 分辨 */
 export interface RenderColumn {
+	/** 不重複的識別。Header.value 可能重複，也可能和勾選、序號、展開鈕欄同名 */
+	key: string
 	header: Header
 	kind: 'data' | 'checkbox' | 'index' | 'expand'
 	sortType: SortType | 'none'
@@ -73,9 +75,6 @@ export type DataTableEmits<T extends Item = Item> = {
 	/** Whether the table is wider than its container changed. There is no matching prop: listen with `@update:has-horizontal-overflow`. */
 	'update:hasHorizontalOverflow': [value: boolean]
 }
-
-// 事件名稱（由 payload 映射衍生，避免漂移）
-export type EmitsEventName = keyof DataTableEmits
 
 // composable 接收的 emit 函式型別
 export type DataTableEmitFn = <K extends keyof DataTableEmits>(event: K, ...args: DataTableEmits[K]) => void

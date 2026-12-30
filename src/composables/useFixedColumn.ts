@@ -1,80 +1,45 @@
-// src/composables/useFixedColumn.ts
-/**
-    管理固定列的狀態
-    計算固定列的位置
-    處理固定列的寬度
-
- */
 import { type Ref, computed } from 'vue'
 
-import type { Header } from '../types/public'
+import type { RenderColumn } from '../types/internal'
 import { getFixedSide } from '../utils/fixedSide'
 
-type FixedColumnsInfo = {
-	value: string
-	fixed: boolean
+export interface FixedColumn {
 	position: 'left' | 'right'
+	/** 與該側邊緣的距離（px） */
 	distance: number
-	width: number
+	/** 最靠近一般欄位的固定欄，陰影畫在這一欄 */
+	isEdge: boolean
 }
 
 export interface UseFixedColumnOptions {
-	headersForRender: Ref<Header[]>
-	/** 各欄的實際寬度，順序同 headersForRender；尚未量測或未溢出時為空陣列 */
+	columns: Ref<RenderColumn[]>
+	/** 各欄的實際寬度，順序同 columns；尚未量測或未溢出時為空陣列 */
 	columnWidths: Ref<number[]>
 }
 
-export default function useFixedColumn(options: UseFixedColumnOptions) {
-	const { headersForRender, columnWidths } = options
-	// 篩選出設置了 fixed 的列
-	const fixedHeaders = computed((): Header[] => headersForRender.value.filter((header) => header.fixed))
-
-	// 分別篩選左側和右側固定列
-	const leftFixedHeaders = computed((): Header[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'left'))
-
-	const rightFixedHeaders = computed((): Header[] => fixedHeaders.value.filter((header) => getFixedSide(header) === 'right'))
-
-	// 返回最後一個左側固定列和第一個右側固定列的值，用於添加陰影效果
-	const lastLeftFixedColumn = computed((): string => {
-		if (!leftFixedHeaders.value.length) return ''
-		return leftFixedHeaders.value[leftFixedHeaders.value.length - 1].value
-	})
-
-	const firstRightFixedColumn = computed((): string => {
-		if (!rightFixedHeaders.value.length) return ''
-		return rightFixedHeaders.value[0].value
-	})
-
-	// 固定位置 = 同側、較靠外的固定欄寬度總和。優先用實際寬度：內距或較長的內容會讓欄位比宣告的寬
-	const fixedColumnsInfos = computed((): FixedColumnsInfo[] => {
-		const isMeasured = columnWidths.value.length === headersForRender.value.length
-		const columns = headersForRender.value.map((header, index) => ({
-			header,
+/** 固定欄的位置，以 RenderColumn.key 查詢。陰影是否顯示由 useHorizontalScroll 依捲動狀態決定 */
+export default function useFixedColumn({ columns, columnWidths }: UseFixedColumnOptions) {
+	// 距離 = 同側、較靠外的固定欄寬度總和。優先用實際寬度：內距或較長的內容會讓欄位比宣告的寬
+	const fixedColumns = computed((): Map<string, FixedColumn> => {
+		const isMeasured = columnWidths.value.length === columns.value.length
+		const measured = columns.value.map(({ key, header }, index) => ({
+			key,
+			side: getFixedSide(header),
 			width: (isMeasured && columnWidths.value[index]) || (header.width ?? 100),
 		}))
-		const accumulate = (position: 'left' | 'right', side: typeof columns): FixedColumnsInfo[] => {
+		const result = new Map<string, FixedColumn>()
+		for (const position of ['left', 'right'] as const) {
+			const side = measured.filter((column) => column.side === position)
+			// 由外往內累加
+			if (position === 'right') side.reverse()
 			let distance = 0
-			return side.map(({ header, width }) => {
-				const info: FixedColumnsInfo = { value: header.value, fixed: true, position, width, distance }
+			side.forEach(({ key, width }, index) => {
+				result.set(key, { position, distance, isEdge: index === side.length - 1 })
 				distance += width
-				return info
 			})
 		}
-		const left = columns.filter(({ header }) => leftFixedHeaders.value.includes(header))
-		const right = columns.filter(({ header }) => rightFixedHeaders.value.includes(header)).reverse()
-		return [...accumulate('left', left), ...accumulate('right', right)]
+		return result
 	})
 
-	// 陰影旗標（左右分開計算）由 useHorizontalScroll 依容器捲動狀態提供
-
-	return {
-		fixedHeaders,
-
-		leftFixedHeaders,
-		rightFixedHeaders,
-		lastLeftFixedColumn,
-		firstRightFixedColumn,
-
-		fixedColumnsInfos,
-	}
+	return { fixedColumns }
 }

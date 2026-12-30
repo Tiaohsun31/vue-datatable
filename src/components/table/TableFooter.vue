@@ -1,4 +1,3 @@
-<!-- TableFooter.vue - 優化的響應式設計 -->
 <template>
 	<div class="vdt-footer" :class="{ 'vdt-footer--shadow': showShadow }">
 		<!-- Mobile View -->

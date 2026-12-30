@@ -264,4 +264,5 @@ app-wide default is `'auto'` or `'dark'`.
 | With `clickEventType="double"`, a double click fires `clickRow` only if a click there would: not on the checkbox or expand button, nor on an element with `@click.stop`. It used to fire on all of them. `@dblclick.stop` on such elements can be deleted | Handle `@dblclick` on the element yourself | — |
 | `updatePageItems` and `updateTotalItems` fire only when the rows or their order change, not after selecting a row or passing a new array with the same rows. Editing a reactive row still fires them | For rows in a `shallowRef`, replace the edited row with a new object | Yes |
 | `updateTotalItems` fires only in client-side mode | `updatePageItems` | Yes |
+| A click on a column header now bubbles to your page, as a click on a row does, so menus that close on an outside click work. An element around the table with its own `@click` receives it too | In that handler, ignore clicks inside `.vdt-thead` | — |
 | The rows passed to `updatePageItems` are your own objects. Writing a new value to them on every event never ends | Do not edit rows in these two events | Yes |

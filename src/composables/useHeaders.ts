@@ -54,16 +54,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 		onSortStored,
 		emits,
 	} = options
-	// 固定列相關計算
-	const computeFixedColumns = computed(() => {
-		if (!headers.value.length) return { hasFixedColumns: false, fixedHeaders: [], unFixedHeaders: [] }
-
-		return {
-			hasFixedColumns: headers.value.some((header) => header.fixed),
-			fixedHeaders: headers.value.filter((header) => header.fixed),
-			unFixedHeaders: headers.value.filter((header) => !header.fixed),
-		}
-	})
+	const hasFixedColumns = computed(() => headers.value.some((header) => header.fixed))
 
 	const { clientSortOptions, updateClientSort, sortHostChangeCount, forgetSortRequest } = useClientSort({
 		isBound,
@@ -81,15 +72,17 @@ export default function useHeaders(options: UseHeadersOptions) {
 
 	// 勾選、序號、展開鈕欄
 	const specialColumns = computed((): RenderColumn[] => {
-		const { hasFixedColumns } = computeFixedColumns.value
-		const create = (kind: RenderColumn['kind'], text: string, width: number, fixed = hasFixedColumns): RenderColumn => ({
+		const create = (kind: RenderColumn['kind'], text: string, width: number, fixed = hasFixedColumns.value): RenderColumn => ({
+			key: kind,
 			header: { text, value: kind, fixed, fixedPosition: 'left', width },
 			kind,
 			sortType: 'none',
 			hasExpandButton: kind === 'expand',
 		})
 		return [
-			...(isMultipleSelectable.value ? [create('checkbox', 'checkbox', CONTROL_COLUMN_WIDTH, fixedCheckbox.value || hasFixedColumns)] : []),
+			...(isMultipleSelectable.value
+				? [create('checkbox', 'checkbox', CONTROL_COLUMN_WIDTH, fixedCheckbox.value || hasFixedColumns.value)]
+				: []),
 			...(showIndex.value ? [create('index', showIndexSymbol.value, indexColumnWidth.value)] : []),
 			...(ifHasExpandSlot.value && !expandColumn.value ? [create('expand', '', CONTROL_COLUMN_WIDTH)] : []),
 		]
@@ -97,7 +90,15 @@ export default function useHeaders(options: UseHeadersOptions) {
 
 	// 依畫面順序：特殊欄、固定在左側、一般、固定在右側
 	const columns = computed((): RenderColumn[] => {
+		const counts = new Map<string, number>()
+		// 同名的欄位再加上第幾個，增減其他欄位時才不會變
+		const getKey = ({ value }: Header) => {
+			const count = (counts.get(value) ?? 0) + 1
+			counts.set(value, count)
+			return `data-${count}-${value}`
+		}
 		const dataColumns = headers.value.map((header) => ({
+			key: getKey(header),
 			header,
 			kind: 'data' as const,
 			sortType: (header.sortable && determineHeaderSortState(header.value)) || ('none' as const),

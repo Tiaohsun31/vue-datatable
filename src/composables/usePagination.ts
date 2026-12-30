@@ -56,7 +56,8 @@ export default function usePagination(options: UsePaginationOptions) {
 		return maxPaginationNumber.value > 0 ? Math.min(requested, maxPaginationNumber.value) : requested
 	})
 
-	const isLastPage = computed((): boolean => maxPaginationNumber.value === 0 || validPage.value === maxPaginationNumber.value)
+	// 總頁數是 0，或 server 模式的頁碼超出總頁數（例如刪除資料後）時也算最後一頁
+	const isLastPage = computed((): boolean => validPage.value >= maxPaginationNumber.value)
 	const isFirstPage = computed((): boolean => validPage.value === 1)
 
 	// 綁定時跟著 prop。用 sync：同一次更新的其他 watch 執行前就要是新值
@@ -143,7 +144,8 @@ export default function usePagination(options: UsePaginationOptions) {
 	const prevPage = () => {
 		if (totalItemsLength.value === 0) return
 		if (isFirstPage.value) return
-		updatePage(validPage.value - 1)
+		// 頁碼超出總頁數時回到最後一頁
+		updatePage(Math.min(validPage.value - 1, maxPaginationNumber.value))
 	}
 
 	/** loading 只擋使用者換頁；使用端改 prop、搜尋或改筆數不經過這裡 */

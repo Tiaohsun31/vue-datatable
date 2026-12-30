@@ -116,3 +116,15 @@ test('換頁後出現的展開列直接顯示，不播動畫', async ({ page }) 
 	await expect(section.getByText('user-4 的內容')).toBeVisible()
 	expect(await section.locator('.vdt-expand-row__grid--open').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(10)
 })
+
+test('螢幕報讀器不會讀到收合的展開列，展開後可以', async ({ page }) => {
+	await openBare(page)
+	const basic = page.getByTestId('basic')
+	const rows = basic.getByRole('row')
+	// 表頭 1 列、資料 5 列
+	await expect(rows).toHaveCount(6)
+	await basic.locator('.vdt-expand-btn').first().click()
+	await expect(rows).toHaveCount(7)
+	await basic.locator('.vdt-expand-btn').first().click()
+	await expect(rows).toHaveCount(6)
+})

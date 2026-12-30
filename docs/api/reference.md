@@ -338,6 +338,8 @@ Also in server-side mode:
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
 - With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `undefined`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
 - Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
+- The table never changes `serverOptions.page` on its own. When it is beyond the last page (for example, after deleting rows), the footer
+  lists only the pages that exist, `isLastPage` is `true` and `prevPage()` goes to the last page. Set a valid `page` yourself after deleting.
 - After the user clears a sort (without `multiSort`), `sortBy` and `sortType` are both `undefined` (`null` before 4.0). The keys are still there, but `JSON.stringify` leaves them out: if your API needs an explicit value, send `sortBy ?? null`.
 - `Header.sort` is ignored: the order of the rows is up to your API.
 - **Without `serverItemsLength` the built-in footer cannot change pages.** If your API returns no total, replace the footer
@@ -887,7 +889,7 @@ Types: `DataTableProps<T>`, `DataTableDefaults`, `DataTablePluginOptions`, `Data
 - Every part has a stable `.vdt-*` class you can override in plain CSS without `!important`:
   `.vdt-table-wrapper` (root) › `.vdt-table-container` (scroll box) › `.vdt-table` › `.vdt-thead`,
   `.vdt-thead-th`, `.vdt-tbody`, `.vdt-tbody-tr`, `.vdt-tbody-td`, `.vdt-expand-row`; `.vdt-empty`,
-  `.vdt-loading-overlay`, `.vdt-footer`, `.vdt-pagination-*`, `.vdt-rows-*`, `.vdt-checkbox`.
+  `.vdt-loading-overlay` › `.vdt-loading` (spinner), `.vdt-footer`, `.vdt-pagination-*`, `.vdt-rows-*`, `.vdt-checkbox`.
 - Colors: set one `--color-vdt-primary` on `:root` (hover / subtle / ring states derive from it). Load
   your CSS after the package's `style.css`, or its `:root` default wins. The `theme` prop overrides it. Neutral
   colors have a light and a dark value: `--color-vdt-light-surface` / `--color-vdt-dark-surface`, and the same for `content`,
