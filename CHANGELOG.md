@@ -1,6 +1,6 @@
 # Changelog
 
-## [4.0.0] - 未發布
+## [4.0.0] - 未發布（目前 beta：4.0.0-beta.1，2026-12-30）
 
 ### Breaking Changes
 
