@@ -166,15 +166,10 @@ Notes for older versions are in the [CHANGELOG](CHANGELOG.md).
 ### Coming from vue3-easy-data-table
 
 This package started as a fork of [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)
-and keeps most of its prop and slot names, but differs in places:
-
-- Import `@tiaohsun/vue-datatable/style.css`; styling uses `theme` / `mode`, `.vdt-*` classes and CSS variables instead of the original SCSS and color props.
-- Most class props were removed: put a `class` on `<DataTable>` and use the `.vdt-*` classes in CSS (e.g. `tableClassName` → `.my-table .vdt-table`). `headerTextDirection` / `bodyTextDirection` were removed too: see [Align columns](docs/api/reference.md#align-columns) (default alignment is left).
-- The text props (`emptyMessage`, `rowsPerPageMessage`, `rowsOfPageSeparatorMessage`) moved into `localeOverrides`; `checkboxColumnWidth`, `expandColumnWidth`, `fixedIndex`, `fixedExpand` and the `updateSort` event were removed (use `v-model:sort-by` / `v-model:sort-type`).
-- Also removed: the `selectAll` event (use `update:itemsSelected`) and `preventContextMenuRow` (call `event.preventDefault()` in `@contextmenu-row`). Instance members were renamed: `clientItemsLength` → `totalItemsLength`, `rowsPerPageOptions` → `rowsItems`, `rowsPerPageActiveOption` → `rowsPerPage`, `updateRowsPerPageActiveOption` → `updateRowsPerPage`.
-- Search is a case-insensitive substring match by default (`search-type="regex"` for regular expressions).
-- Added: `itemKey`, typed rows, `expandColumn`, `expandedKeys`, `rowExpandable`, `clickRowToSelect`, `disabledRows`, `selection-checkbox` slot, `createFilter`, `locale` / `localeOverrides`, horizontal-overflow props.
-- The mobile footer shows previous / next only.
+and keeps `headers`, `items` and most names. Styling (CSS variables and class props), some slot props and several defaults differ,
+and not every difference shows up as an error. The
+[migration guide](docs/api/migration-from-vue3-easy-data-table.md) lists every name to search for, its replacement, and what
+to check first.
 
 ## Acknowledgements
 

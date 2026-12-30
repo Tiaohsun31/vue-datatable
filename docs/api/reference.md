@@ -4,6 +4,7 @@ Complete, self-contained reference for `<DataTable>` (v4.0). It ships inside the
 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`, so it can be read without network access.
 Everything here is also in the type declarations (`dist/types/public.d.ts`, `dist/types/slot.d.ts`).
 Upgrading from 3.3? See [Migrating from 3.3 to 4.0](./migration-v4.md).
+Coming from vue3-easy-data-table? See [Migrating from vue3-easy-data-table](./migration-from-vue3-easy-data-table.md).
 
 - [When to use it](#when-to-use-it)
 - [Setup](#setup)

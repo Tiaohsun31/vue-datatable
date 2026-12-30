@@ -31,3 +31,35 @@
 - 位置：`src/composables/usePagination.ts` 的 `maxPaginationNumber`，由 `src/components/table/TableFooter.vue` 顯示。
 - 建議：顯示成 `1 / 1` 或隱藏頁數。`maxPaginationNumber` 也經實例與頁尾 slot 公開，改成 1 會影響以 0 判斷沒有資料的使用端，先決定只改畫面還是改值。
 - 暫時繞過：沒有資料時隱藏頁尾，或用 `footer-mobile` slot 自訂。
+
+## 搜尋所有欄位時，空值會被當成文字 `null`、`undefined`
+
+- 發現：2026-12-30，v4 收尾（與原套件並排實測）
+- 問題：沒有設定 `searchField` 時，搜尋 `null`（或 `nu`、`l` 等片段）會找到欄位值是 `null` 的列；`undefined` 也一樣。設定 `searchField` 後沒有這個問題。3.3.1 相同，原套件 vue3-easy-data-table 不會。
+- 位置：`src/composables/useTotalItems.ts` 的 `getSearchTarget`，`Object.values(item).map(String)`。
+- 建議：空值轉成空字串再合併，並補測試。
+- 暫時繞過：設定 `searchField`。
+
+## 沒有輸出內容的 slot 會顯示預設內容，文件沒有寫
+
+- 發現：2026-12-30，v4 收尾（與原套件並排實測）
+- 問題：`item-{value}` 裡只有 `v-if` 且條件不成立時，儲存格顯示原始值，不是空白；`header-{value}` 會顯示欄位名稱。這是 Vue `<slot>` 的一般行為，3.3.1 相同，原套件則留白。使用端不容易發現。
+- 位置：`src/components/SlotOutlet.ts`；`docs/api/slot.md`、`docs/api/reference.md` 的 slot 章節。對照頁已寫。
+- 建議：先決定 `item-{value}` 有提供但沒有內容時要不要留白。維持現狀的話，在兩份文件補上說明。
+- 暫時繞過：把 `v-if` 放進一個元素裡，例如 `<span><Badge v-if="…" /></span>`。
+
+## 使用端元素的 class 是 `checkbox` 或 `expand-button` 時，點擊不觸發 `clickRow`，文件沒有寫
+
+- 發現：2026-12-30，v4 收尾（與原套件並排實測）
+- 問題：`handleRowClick` 略過這兩個 class 內的點擊，也不會點列選取或展開；`clickEventType` 是 `double` 時，雙擊仍會觸發 `clickRow`。這是刻意保留的做法，但名稱很常見，`docs/api/reference.md` 也沒有提到。3.3.1 相同，原套件沒有這個限制。
+- 位置：`src/composables/useClickRow.ts` 的 `handleRowClick`。
+- 建議：先決定還要不要保留。要的話寫進 `reference.md`；不要的話屬於行為變更，寫進 CHANGELOG。
+- 暫時繞過：改用其他 class 名稱。
+
+## jsDelivr 上的 UMD 檔無法在瀏覽器直接載入
+
+- 發現：2026-12-30，v4 收尾（以 3.3.1 在 Chrome 實測）
+- 問題：`dist/index.umd.cjs` 在 jsDelivr 的類型是 `application/node`，瀏覽器會拒絕執行；unpkg 正常。ESM 的 `dist/index.js` 不受影響。
+- 位置：`vite.config.ts` 的 `fileName`、`package.json` 的 `main` 與 `exports`。
+- 建議：先決定要不要支援不使用打包工具的用法。要的話，另外輸出一份 `.js` 結尾的 UMD 檔；`package.json` 是 `"type": "module"`，不能直接改副檔名，否則 `require` 會失敗。
+- 暫時繞過：改用 unpkg，或以 import map 載入 `dist/index.js`。

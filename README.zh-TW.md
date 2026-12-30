@@ -163,16 +163,9 @@ function edit(id: number) { /* 開啟編輯 */ }
 
 ### 從 vue3-easy-data-table 轉過來
 
-本套件 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)，大部分
-prop 與 slot 名稱沿用，差異如下：
-
-- 要 import `@tiaohsun/vue-datatable/style.css`；樣式改用 `theme` / `mode`、`.vdt-*` class 與 CSS 變數，取代原本的 SCSS 與顏色 props。
-- 移除大部分的 class prop：在 `<DataTable>` 寫 `class`，再用 CSS 的 `.vdt-*` 覆寫（例如 `tableClassName` → `.my-table .vdt-table`）。`headerTextDirection` / `bodyTextDirection` 也已移除，見[欄位對齊](docs/api/reference.md#align-columns)（預設靠左）。
-- 文字 prop（`emptyMessage`、`rowsPerPageMessage`、`rowsOfPageSeparatorMessage`）改放進 `localeOverrides`；移除 `checkboxColumnWidth`、`expandColumnWidth`、`fixedIndex`、`fixedExpand` 與 `updateSort` 事件（改用 `v-model:sort-by`／`v-model:sort-type`）。
-- 另外移除 `selectAll` 事件（改用 `update:itemsSelected`）與 `preventContextMenuRow`（在 `@contextmenu-row` 呼叫 `event.preventDefault()`）。實例成員改名：`clientItemsLength` → `totalItemsLength`、`rowsPerPageOptions` → `rowsItems`、`rowsPerPageActiveOption` → `rowsPerPage`、`updateRowsPerPageActiveOption` → `updateRowsPerPage`。
-- 搜尋預設為不分大小寫的子字串比對（要用正規表達式請設 `search-type="regex"`）。
-- 新增：`itemKey`、列型別推導、`expandColumn`、`expandedKeys`、`rowExpandable`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、水平溢出相關 props。
-- 手機版頁尾只有上一頁／下一頁。
+本套件 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)，`headers`、`items`
+與大部分名稱沿用。樣式（CSS 變數與 class prop）、部分 slot 參數與幾個預設值不同，而且不是每一項差異都會報錯。
+[遷移對照表](docs/api/migration-from-vue3-easy-data-table.md)（英文）列出要搜尋的名稱、替代寫法，以及要先檢查的項目。
 
 ## 致謝
 
