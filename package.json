@@ -1,7 +1,7 @@
 {
   "name": "@tiaohsun/vue-datatable",
   "author": "tiaohsun",
-  "version": "4.0.0-beta.2",
+  "version": "4.0.0-beta.3",
   "description": "Self-contained Vue 3 data table with typed rows: sorting, pagination, search, filters, selection, expandable rows, fixed columns, server-side mode, dark mode and i18n. No Tailwind required.",
   "license": "MIT",
   "type": "module",
