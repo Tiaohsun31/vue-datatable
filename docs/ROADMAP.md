@@ -10,7 +10,7 @@
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
 > 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **公開 API 的變更已全部完成**，設定錯誤的提示 [D22] 與遷移對照表 [D21] 待複驗，剩下與原套件的對照頁 [D23]（見 [plans/v4-api.md](plans/v4-api.md)）。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
+- **公開 API 的變更已全部完成**，剩下與原套件的對照頁 [D23]（見 [plans/v4-api.md](plans/v4-api.md)）。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
 
 ## 候選　—　4.1 之後再評估
 

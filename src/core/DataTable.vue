@@ -635,6 +635,7 @@ const { getConfigurationIssues } = useConfigurationIssues({
 	isServerSideMode,
 	pageItems,
 	rowsPerPage: rowsPerPageRef,
+	totalItemsLength,
 })
 
 // 名稱與頁尾 slot 的參數相同；狀態都是唯讀的，使用端直接指定不會生效（[D18]）

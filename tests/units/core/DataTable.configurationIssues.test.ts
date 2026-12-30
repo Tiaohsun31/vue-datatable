@@ -17,6 +17,8 @@ type Slots = Record<string, () => unknown>
 
 const headers = [{ text: 'Name', value: 'name' }]
 const rows = (...ids: unknown[]): Item[] => ids.map((id, i) => ({ id, name: `row ${i}` }))
+/** 超過 25 筆：不分頁才會是問題 */
+const manyRows = rows(...Array.from({ length: 26 }, (_, i) => i))
 const expand = { expand: () => 'details' }
 const server = { serverOptions: { page: 1, rowsPerPage: 25 } }
 
@@ -44,7 +46,7 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-// 瀏覽器才有 CSS.supports，jsdom 沒有
+// 固定結果，不受 jsdom 支援的顏色影響
 const stubSupports = () => vi.stubGlobal('CSS', { supports: (_: string, value: string) => /^(#|rgb|oklch|var|red$)/.test(value) })
 
 describe('each mistake is reported, logged once, and gone when fixed', () => {
@@ -113,8 +115,8 @@ describe('each mistake is reported, logged once, and gone when fixed', () => {
 			'own pagination without rowsPerPage',
 			'option.missingRequirement',
 			'"currentPage"',
-			{ hideFooter: true, currentPage: 1, 'onUpdate:currentPage': handler },
-			{ hideFooter: true, currentPage: 1, 'onUpdate:currentPage': handler, rowsPerPage: 1 },
+			{ items: manyRows, hideFooter: true, currentPage: 1, 'onUpdate:currentPage': handler },
+			{ items: manyRows, hideFooter: true, currentPage: 1, 'onUpdate:currentPage': handler, rowsPerPage: 1 },
 		],
 		['an unknown locale', 'locale.unavailable', '"fr"', { locale: 'fr' }, { locale: 'zh-TW' }],
 		['an unknown theme', 'theme.invalid', '"brand"', { theme: 'brand' }, { theme: '#42b883' }],
@@ -218,10 +220,18 @@ describe('correct setups are not reported', () => {
 			{ itemKey: undefined, items: [{ key: 1 }, { group: true }], ...bound('expandedKeys', []), rowExpandable: (row: Item) => row.children },
 			expand,
 		],
-		['own pagination', { hideFooter: true, ...bound('currentPage', 1), rowsPerPage: 1 }],
-		['currentPage that is not bound', { hideFooter: true, currentPage: 1 }],
-		['currentPage bound with a footer', bound('currentPage', 1)],
-		['currentPage bound in server mode', { serverOptions: { page: 1, rowsPerPage: Infinity }, hideFooter: true, ...bound('currentPage', 1) }],
+		['own pagination', { items: manyRows, hideFooter: true, ...bound('currentPage', 1), rowsPerPage: 1 }],
+		['a footer hidden because 25 rows fit on one page', { items: manyRows.slice(1), hideFooter: true, ...bound('currentPage', 1) }],
+		[
+			'a footer hidden because the search leaves few rows',
+			{ items: manyRows, searchValue: 'row 25', hideFooter: true, ...bound('currentPage', 1) },
+		],
+		['currentPage that is not bound', { items: manyRows, hideFooter: true, currentPage: 1 }],
+		['currentPage bound with a footer', { items: manyRows, ...bound('currentPage', 1) }],
+		[
+			'currentPage bound in server mode',
+			{ serverOptions: { page: 1, rowsPerPage: Infinity }, serverItemsLength: 60, hideFooter: true, ...bound('currentPage', 1) },
+		],
 		['color name', { theme: 'violet' }],
 		['CSS color', { theme: 'rgb(1, 2, 3)' }],
 		['no locale', { locale: undefined }],
@@ -263,7 +273,7 @@ describe('correct setups are not reported', () => {
 				setup() {
 					onMounted(() => table.value!.updateRowsPerPage(1))
 					return () =>
-						h(DataTable as never, { ref: table, headers, items: rows(1, 2), itemKey: 'id', hideFooter: true, ...bound('currentPage', 1) })
+						h(DataTable as never, { ref: table, headers, items: manyRows, itemKey: 'id', hideFooter: true, ...bound('currentPage', 1) })
 				},
 			}),
 		)
@@ -306,7 +316,7 @@ describe('details', () => {
 
 	// [D4]：全域預設值的筆數不算
 	it('does not count an app-wide rowsPerPage for own pagination', () => {
-		const w = mountTable({ hideFooter: true, currentPage: 1, 'onUpdate:currentPage': () => {} }, {}, { rowsPerPage: 10 })
+		const w = mountTable({ items: manyRows, hideFooter: true, currentPage: 1, 'onUpdate:currentPage': () => {} }, {}, { rowsPerPage: 10 })
 		expect(codes(w)).toEqual(['option.missingRequirement'])
 	})
 

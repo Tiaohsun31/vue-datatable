@@ -827,7 +827,7 @@ table.value?.getConfigurationIssues()
 | `expandedKeys.withoutItemKey` | `expandedKeys` is bound without `itemKey`, and rows on the current page have no `key` | Set `itemKey` |
 | `serverMode.clientOnlyOption` | `searchValue` or `filterOptions` has a value in server-side mode | Send it to your API |
 | `serverItemsLength.missing` | `serverItemsLength` is not passed in server-side mode, and the built-in footer is shown | Pass the total row count |
-| `option.missingRequirement` | `clickRowToSelect` without `itemsSelected`; `clickRowToExpand`, `expandedKeys` or `rowExpandable` without the `expand` slot; `currentPage` bound with `hideFooter` but without `rowsPerPage` | Add what is missing |
+| `option.missingRequirement` | `clickRowToSelect` without `itemsSelected`; `clickRowToExpand`, `expandedKeys` or `rowExpandable` without the `expand` slot; `currentPage` bound with `hideFooter` but without `rowsPerPage`, once there are more than 25 rows | Add what is missing |
 | `locale.unavailable` | `locale` is not in `locales` | Use a built-in locale, or remove `locale` and pass `localeOverrides`, or add yours to `locales` |
 | `theme.invalid` | `theme` is neither a built-in color name nor a color this browser supports | See [`theme`](./theme.md) |
 

@@ -51,16 +51,18 @@ src/
     SlotOutlet.ts   呼叫使用端的 slot，把列原樣交出去
   composables/      useHeaders / useTotalItems / usePageItems / usePagination / useRows / useServerOptions /
                     useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults /
-                    useClientSort / useIsBound / useLoadingOverlay / useSelection / useStableRows
+                    useClientSort / useIsBound / useLoadingOverlay / useSelection / useStableRows /
+                    useConfigurationIssues（設定錯誤提示）
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
-                    compareValues.ts（預設排序的比較規則）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）
+                    compareValues.ts（預設排序的比較規則）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）、
+                    removedApi.ts（v4 移除的名稱與替代寫法）
   i18n/             index.ts（en / en-US / zh-TW / zh-CN / ja-JP / ko-KR 語系包）
   types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
 tests/units/        vitest 單元測試（jsdom），目錄對應 src/（core、composables、utils）；不進 build、不隨 npm 發布
 tests/types/        使用端型別測試（@vue-expect-error），只由 pnpm type-check 檢查，不執行
-tests/e2e/          Playwright 測試，只測 jsdom 測不到的瀏覽器行為；一律從 fixtures.ts 匯入 test（頁面有錯誤或 Vue 警告即失敗）
+tests/e2e/          Playwright 測試，只測 jsdom 測不到的瀏覽器行為；一律從 fixtures.ts 匯入 test（頁面有錯誤、Vue 警告或本套件的提示即失敗）
 scripts/            建置用腳本：check-dist.mjs 在打包前檢查 dist 是否缺檔、型別檔的 import 能否解析（prepack）；
                     strip-css-import.mjs 處理 CSS 的型別宣告（build:types）；不隨 npm 發布
 playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布。
@@ -76,7 +78,7 @@ docs/               分類與索引見 docs/README.md
 - default export `DataTable`（附 `DataTable.install`）、具名 `install`（`app.component('DataTable', …)`，並接受 `{ defaults }` 全域預設值）。
 - `DataTable` 是**泛型元件**（3.2.0，`generic="T extends Item = Item"`），列型別由 `items` 推導。預設匯出的型別 = 泛型簽章 ∩ `ComponentOptions` ∩ `abstract new () => …`：後兩者是相容層，讓 `app.component(...)` 與 `InstanceType<typeof DataTable>` 照舊可用。**不要改成一般 `new` 建構子或 `DefineComponent`**：vue-tsc 會改走建構子路徑，模板裡的 `T` 推導就消失（理由見 `src/index.ts` 註解）。
 - 具名匯出：`createFilter`、`locales`。
-- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`FooterSlotProps<T>`（6 個頁尾 slot 共用）、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header<T>`、`ServerOptions`、`SortType`、`FilterOption` 家族、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`。
+- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`ConfigurationIssue`、`ConfigurationIssueCode`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`FooterSlotProps<T>`（6 個頁尾 slot 共用）、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header<T>`、`ServerOptions`、`SortType`、`FilterOption` 家族、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`。
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
 - `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更；新增 `--vdt-*` 變數時一併寫進 `docs/api/`。
 
@@ -102,6 +104,13 @@ docs/               分類與索引見 docs/README.md
 - `app.use(DataTable, { defaults })`，優先序：元件的 prop ＞ 全域 ＞ 內建；只有 `mode` 在全域之前先看外層表格。設計見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D1]、[D9]。
 - 可設定的 prop 是**明確清單**（`DataTableDefaults`），新增 prop 不自動開放；資料、選取、server 相關的不開放。
 - 清單內的 prop：內建預設值寫在 `useDefaults`；`DataTable.vue` 的 `withDefaults` 必須是 `undefined`（布林不寫會變成 `false`，全域設定就失效）；一律讀 `settings.<prop>.value`，**不要讀 `props`**。
+
+### 設定錯誤提示（`composables/useConfigurationIssues.ts`，4.0）
+
+- 實例方法 `getConfigurationIssues()`，開發時另以 `console.warn` 顯示。設計見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D22]。
+- **只在確定寫錯時提示**，誤報會讓使用端的測試變紅。新增或調整時，先列出容易誤報的正常寫法並寫成測試；種類由使用者決定。
+- `code` 是公開 API，不改名；`message` 可以改。
+- 移除 prop、事件或 slot 時，`utils/removedApi.ts`、遷移對照表與 CHANGELOG 三處一起改。
 
 ### 主題與顏色 token（`styles/theme.css`、`composables/useTheme.ts`）
 
@@ -185,7 +194,7 @@ docs/               分類與索引見 docs/README.md
   | `tests/types/` | 使用端的型別推導：正確寫法必須通過，寫錯的以 `@vue-expect-error`／`@ts-expect-error` 標記 |
   | `tests/e2e/` | jsdom 測不到的版面、CSS、真實點擊順序與觸控（Playwright）。`test`、`expect` 從 `./fixtures` 匯入；手機尺寸的放 `mobile.spec.ts`；情境頁是 `playground/Bare.vue` |
 
-- e2e 遇到未捕捉的例外、`console.error` 或 Vue 警告就會失敗。修正原因，不要過濾訊息。
+- e2e 遇到未捕捉的例外、`console.error`、Vue 警告或本套件的設定錯誤提示（`[vue-datatable]`）就會失敗。修正原因，不要過濾訊息。
 - 已確認但還沒修的缺陷，測試照正確的預期行為寫，以 `test.fail`（vitest 為 `it.fails`）標記並註明 `docs/todo.md`，不要用 `skip`。修好後測試會變紅，提醒移除標記。
 - CI（`.github/workflows/ci.yml`）在 push 到 `main` 與 PR 時執行格式、lint、單元測試、build、打包檢查，以及三種瀏覽器與手機尺寸的 e2e。CI 的 `PNPM_VERSION` 要與本機開發使用的 pnpm 版本一致。
 
