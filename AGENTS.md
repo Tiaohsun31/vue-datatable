@@ -32,7 +32,7 @@
 
 - `vue`（`^3.5.0`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
 - **出貨 CSS 不可引用使用者 Tailwind theme 的變數**（`--spacing`、`--text-*`、`--color-*` 等）：只能用字面值或本套件的 `--vdt-*` / `--color-vdt-*` / `--tia-*` token。否則使用者沒裝 Tailwind 時樣式靜默失效。
-- 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存唯一例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover）與 `.group`（表頭 hover 顯示排序圖示），都由本套件 CSS 自行定義，不依賴使用者的 Tailwind。
+- 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存唯一例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover）與 `.group`（滑過或以鍵盤移到表頭時，未排序的圖示變深），都由本套件 CSS 自行定義，不依賴使用者的 Tailwind。
 - Icons 是 `src/components/icons/` 內自繪 SVG 元件，**不混用第三方 icon set**。
 
 ## 目錄結構
@@ -53,7 +53,7 @@ src/
                     useExpandableRow / useFixedColumn / useHorizontalScroll / useClickRow / useTheme / useDefaults /
                     useClientSort / useIsBound / useLoadingOverlay / useSelection / useStableRows
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
-                    fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）
+                    compareValues.ts（預設排序的比較規則）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）
   i18n/             index.ts（en / en-US / zh-TW / zh-CN / ja-JP / ko-KR 語系包）
   types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
@@ -76,7 +76,7 @@ docs/               分類與索引見 docs/README.md
 - default export `DataTable`（附 `DataTable.install`）、具名 `install`（`app.component('DataTable', …)`，並接受 `{ defaults }` 全域預設值）。
 - `DataTable` 是**泛型元件**（3.2.0，`generic="T extends Item = Item"`），列型別由 `items` 推導。預設匯出的型別 = 泛型簽章 ∩ `ComponentOptions` ∩ `abstract new () => …`：後兩者是相容層，讓 `app.component(...)` 與 `InstanceType<typeof DataTable>` 照舊可用。**不要改成一般 `new` 建構子或 `DefineComponent`**：vue-tsc 會改走建構子路徑，模板裡的 `T` 推導就消失（理由見 `src/index.ts` 註解）。
 - 具名匯出：`createFilter`、`locales`。
-- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`FooterSlotProps<T>`（6 個頁尾 slot 共用）、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header`、`ServerOptions`、`SortType`、`FilterOption` 家族、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`、`ServerOptionsComputed`。
+- 型別：`DataTableProps<T>`、`DataTableDefaults`、`DataTablePluginOptions`、`DataTableInstance`、`DataTableSlots<T>`、`DataTableSlotFunctions<T>`、`DataTableEmits<T>`、`FooterSlotProps<T>`（6 個頁尾 slot 共用）、`TailwindColor`、`DataTableLocale`、`LocaleName`、`Item`、`Header<T>`、`ServerOptions`、`SortType`、`FilterOption` 家族、各種 `*ClassNameFunction` / `BodyRowDisabledFunction<T>`、`PaginationInfo`、`ClickRowArgument<T>`。
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
 - `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更。
 
@@ -88,6 +88,7 @@ docs/               分類與索引見 docs/README.md
 - 公開型別的 JSDoc 用**英文**，prop 寫 `@default`；文件與型別要和**執行時行為**一致（3.2.0 修過 `pagination-info`、`body` slot「文件寫的欄位執行時沒有」的問題）。寫文件時對照原始碼核實，不要照舊文件抄。
 - **props 介面裡帶 `T` 的函式型別要直接寫函式字面型別**（`(item: T) => boolean`），不要用泛型別名（`BodyRowDisabledFunction<T>`）：SFC 編譯器解析不到時執行期型別變成 `null`，函式預設值（如 `() => false`）會被當成工廠呼叫，prop 變成 `false`。3.2.0 開發中踩過：jsdom 測試有傳 prop 所以沒抓到，playground 實機才發現。改 props 型別後依 [docs/guides/verification.md](docs/guides/verification.md) 第 3b 節檢查執行期型別。
 - 列型別 `T` 要一路串到 slot props 與事件 payload；內部 composable 仍以 `Item` 運作，只在 `DataTable.vue` 邊界轉型（`slotPageItems`、`emits`、`disabledRows`）。
+- `Header.sort` 必須維持方法形式 `sort?(a: T, b: T): number`，`headers` 必須是 `Header<NoInfer<T>>[]`：改成函式屬性時 `Header<User>[]` 不能傳給參數是 `Header[]` 的函式；少了 `NoInfer`，列型別會被 `headers` 的標註帶偏。見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D26]。
 - slot 型別：`DataTableSlots<T>` 是「名稱 → props」對照（公開、可用來標註）；`defineSlots` 要用 `DataTableSlotFunctions<T>`（函式簽章），否則使用端模板的 slot props 會是 `any`。
 
 ## 核心設計要點

@@ -94,6 +94,8 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 
 - 理由：實測可以讓事件的型別由 prop 推導，但公開元件要多兩個泛型參數，`sortBy`、`sortType` 的執行期型別檢查會消失，內部也要多處轉型；`ref<string>` 搭配 `multiSort` 時，型別說是字串，實際送出的卻是陣列。只有開啟 `strictTemplates` 的使用端受影響，而且改 `ref` 的型別就能解決。
 
+**S8 補充（2026-12-30，使用者核准）**：只綁 `sortBy`、沒有綁 `sortType` 時，使用端擋下排序、使用者換頁後，使用端再設成同一欄，方向仍是使用者先前點的，不是 `sortType` 的值。維持現狀，因為分不出「較晚才存回」與「使用端自己改」；同時綁定 `sortType` 就能決定方向。
+
 ### [D3] server 模式的筆數選單自動補上目前的筆數（2026-12-29，3.3.1）
 
 - `serverOptions.rowsPerPage` 不在 `rowsItems` 內時自動加入，與 client 模式一致。
@@ -624,7 +626,7 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 | S5 | 不移除既有寫法的項目：[D9] 的 `'auto'`、[D11]、[D12] 的文件說明、[D19] 的 `header` slot `sortType`、[D20]；[todo.md](../todo.md) 的三個缺陷（每頁筆數選單無法用鍵盤選擇、勾選框沒有名稱、載入中的遮罩蓋不住固定欄）；`reference.md` 的兩個範例：欄位對齊（`headerItemClassName` 加 `bodyItemClassName`，含多表格共用函式、slot 內容為 flex 時的寫法）、以過濾 `headers` 隱藏欄位 | 測試、型別測試、五個 e2e 專案、文件、CHANGELOG | 已驗證 | [2026-12-29-v4-api-s5.md](../verifications/2026-12-29-v4-api-s5.md) |
 | S6 | 移除與改名：[D8]、[D9]（未指定改為淺色、巢狀表格）、[D10]、[D12]、[D15]、[D16]、[D17]、[D18]，以及 [D19] 除清除排序與 `Header.sort` 以外的型別 | 測試、型別測試、五個 e2e 專案、文件（reference、`docs/api/`、README 中英、CHANGELOG） | 已驗證 | [2026-12-30-v4-api-s6.md](../verifications/2026-12-30-v4-api-s6.md) |
 | S7 | 資料與選取：[D6]、[D14]；表頭文字剛好是 `checkbox` 時變成全選勾選框的缺陷 | 同上 | 已驗證 | [2026-12-30-v4-api-s7.md](../verifications/2026-12-30-v4-api-s7.md) |
-| S8 | 排序與分頁：[D4]、[D5]、[D7]、[D26]、[D27]、[D28]，以及 [D19] 的清除排序 | 同上 | 待驗證 | [2026-12-30-v4-api-s8.md](../verifications/2026-12-30-v4-api-s8.md) |
+| S8 | 排序與分頁：[D4]、[D5]、[D7]、[D26]、[D27]、[D28]，以及 [D19] 的清除排序 | 同上 | 已驗證 | [2026-12-30-v4-api-s8.md](../verifications/2026-12-30-v4-api-s8.md) |
 | S9 | 展開：[D13] 的 v4 部分（含移除 `expandTransition`）、[D25] | 同上，另加 SSR 渲染測試 | 未開始 | — |
 | S10 | [D22] 設定錯誤提示、[D21] 遷移對照表 | 同 S6，另加打包後在使用端開發與正式環境的檢查 | 未開始 | — |
 | 收尾 | [D23] 與原套件的對照頁、打包後探針；發布 `4.0.0-beta`，CMS 試用後發布正式版。[發布手冊](../guides/release.md)還沒有 beta 的步驟，發布前補上 | — | 未開始 | — |

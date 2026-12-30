@@ -10,16 +10,13 @@
 > 多數是從 vue3-easy-data-table 繼承、不讀文件就猜不到的慣例，3.2.0 已先用文件（`docs/api/reference.md` 的 Pitfalls）與型別說明。
 > 2026-12-16 的使用端實驗**不支持 v4 大改**（見 [decisions/project-direction.md](decisions/project-direction.md)〈實驗結果〉）：以下逐項評估，2026-12-29 起在 [plans/v4-api.md](plans/v4-api.md) 分組裁決。
 
-- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：`hideFooter` 顯示全部列 [D4]、排序後回第 1 頁 [D5]、`mustSort` 預設改為 `false` [D7]、第一次展開才渲染內容並移除 `expandTransition` [D13]、清除排序改送 `undefined` [D19]。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
+- **公開 API 已定案，待實作**（見 [plans/v4-api.md](plans/v4-api.md)）：第一次展開才渲染內容並移除 `expandTransition` [D13]。已在 `feature/v4` 完成的項目見 [CHANGELOG](../CHANGELOG.md) 的 4.0.0。
 
 ## v4 新增功能　—　設計已定案，待實作
 
 > 依據見 [decisions/package-scope.md](decisions/package-scope.md)。設計見 [plans/v4-api.md](plans/v4-api.md)。
 
 - **展開控制**（[D25]）：`v-model:expanded-keys` 從外部展開或收合、預設展開；`rowExpandable` 指定哪些列可展開。非破壞性，工作量 M。
-- **欄位自訂排序**（[D26]）：`Header.sort` 比較函式，也用來處理中文排序。只影響 client 模式。非破壞性，工作量 S。
-- **排序圖示常駐**（[D28]）：未排序時一直顯示淡色的上下雙箭頭，不新增 prop。會改變預設外觀，工作量 S。
-- **預設排序的空值排最後**（[D27]）：目前空值會夾在數字中間。會改變排序結果，工作量 S。
 
 ## 候選　—　4.1 之後再評估
 
