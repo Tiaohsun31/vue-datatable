@@ -23,11 +23,20 @@ export function getItemKey(item: Item, itemKey?: string): string {
 }
 
 /**
- * 表身 v-for 用的 vnode key。
- * 有明確識別時用它，讓排序／篩選後列元件跟著資料移動；
- * 否則退回列索引。不用內容 key：內容相同的兩列會產生重複的 vnode key。
+ * 表身 v-for 用的 vnode key，順序與傳入的列相同。
+ * 有明確識別時用它，讓排序／篩選後列元件跟著資料移動；否則用列索引。
+ * 不用內容 key：內容相同的兩列會得到相同的 key。
+ * 識別重複時，第二列起加上編號：Vue 遇到重複的 key 會留下上一頁的列。
  */
-export function getRowRenderKey(item: Item, index: number, itemKey?: string): string | number {
-	const key = getExplicitKey(item, itemKey)
-	return key === undefined ? index : String(key)
+export function getRowRenderKeys(items: Item[], itemKey?: string): (string | number)[] {
+	const counts = new Map<string, number>()
+	return items.map((item, index) => {
+		const explicitKey = getExplicitKey(item, itemKey)
+		if (explicitKey === undefined) return index
+		const key = String(explicitKey)
+		const count = counts.get(key) ?? 0
+		counts.set(key, count + 1)
+		// \0 不會出現在一般的識別值，不會與其他列撞名
+		return count === 0 ? key : `${key}\0${count}`
+	})
 }

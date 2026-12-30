@@ -1,4 +1,3 @@
-// useClickRow.ts
 import { type Ref, type ComputedRef } from 'vue'
 
 import type { ClickEventType, DataTableEmitFn } from '../types/internal'
@@ -85,9 +84,9 @@ export default function useClickRow(options: UseClickRowOptions) {
 
 	const handleRowClick = (event: MouseEvent, item: Item, index: number) => {
 		// 內建 checkbox 與展開鈕已自行阻止冒泡；這裡保留給以這兩個 class 標記自訂元素的使用端
-		if ((event.target as HTMLElement).closest('.checkbox, .expand-button')) {
-			return
-		}
+		// 只看列裡面的：表格外層也可能有這兩個 class
+		const marker = (event.target as HTMLElement).closest('.checkbox, .expand-button')
+		if (marker && (event.currentTarget as HTMLElement).contains(marker)) return
 		stoppedClickRow = null
 
 		// 處理點擊展開

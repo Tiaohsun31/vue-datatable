@@ -7,7 +7,7 @@ expandable rows, pinned columns, sticky header, server-side mode, dark mode and 
 slots and events. Ships its own stylesheet: **no Tailwind or other CSS framework required.**
 
 - **Complete API reference: [docs/api/reference.md](docs/api/reference.md)** (props, events, slots, recipes, pitfalls)
-- Requires Vue 3.5+ (with TypeScript: 5.4+)
+- Requires Vue 3.5.2+ (with TypeScript: 5.4+)
 
 ## Install
 

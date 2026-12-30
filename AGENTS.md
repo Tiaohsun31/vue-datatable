@@ -30,7 +30,7 @@
 
 ## 依賴邊界（鐵律）
 
-- `vue`（`^3.5.0`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
+- `vue`（`^3.5.2`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
 - **出貨 CSS 不可引用使用者 Tailwind theme 的變數**（`--spacing`、`--text-*`、`--color-*` 等）：只能用字面值或本套件的 `--vdt-*` / `--color-vdt-*` / `--tia-*` token。否則使用者沒裝 Tailwind 時樣式靜默失效。
 - 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover），由本套件 CSS 自行定義，不依賴使用者的 Tailwind。表頭的 `group` class 只留給使用端在表頭 slot 裡使用，本套件的 CSS 不可以用 `.group` 選取：頁面的外層也可能有這個 class。
 - Icons 是 `src/components/icons/` 內自繪 SVG 元件，**不混用第三方 icon set**。
@@ -144,6 +144,7 @@ docs/               分類與索引見 docs/README.md
 - 左右陰影分開計算：左 `scrollLeft > 0`、右 `scrollLeft + clientWidth < scrollWidth - 1`（1px 容許誤差）。`.show-shadow` / `.vdt-table-container--shadow` 保留「已離開最左側」的舊語義，別改。
 - `scrollRegionLabel` 只在**真的溢出**時才加 `tabindex="0"` / `role="region"`，避免多一個沒用的 Tab 停留點；方向鍵捲動交給瀏覽器原生，**元件不攔截按鍵**。
 - `hasHorizontalOverflow` 經 `defineExpose` 公開並 emit `update:hasHorizontalOverflow`；沒有對應 prop，文件不要寫成 `v-model`。
+- `useTemplateRef` 的變數不要與模板的 `ref` 同名（`inputRef = useTemplateRef('input')`）：Vue 3.5.18 以前的開發模式會出現唯讀警告，測試用的最新版看不到。
 - 需要穩定 id 時用 Vue 3.5 的 `useId()`（SSR 與 hydration 一致），不要自己產生亂數 id。
 
 ### i18n（`i18n/index.ts`）
@@ -163,7 +164,7 @@ docs/               分類與索引見 docs/README.md
 ## 建置與發布
 
 - 套件管理器用 **pnpm**（`pnpm-lock.yaml`）。
-- `vue` 同時列在 devDependencies（開發與測試跟著最新 3.5.x）與 peerDependencies（`^3.5.0`，對使用端的承諾）；升級 devDependencies 時一併更新。
+- `vue` 同時列在 devDependencies（開發與測試跟著最新 3.5.x）與 peerDependencies（`^3.5.2`，對使用端的承諾）；升級 devDependencies 時一併更新。最低版本由單元測試決定（3.5.0、3.5.1 會重複送出事件），要調整時以該版本執行 `pnpm test:unit --run`。
 - **TypeScript 維持 6.x**：TS 7 原生版不提供 vue-tsc 需要的 JS API。升級前先確認 vue-tsc 支援。
 - scripts：
   - `pnpm dev`：playground（Claude Code 用 `.claude/launch.json` 的 `playground` 預覽）。

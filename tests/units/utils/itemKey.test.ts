@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { getItemKey, getRowRenderKey } from '@/utils/itemKey'
+import { getItemKey, getRowRenderKeys } from '@/utils/itemKey'
 
 describe('getItemKey', () => {
 	it('uses the itemKey field when provided', () => {
@@ -32,17 +32,23 @@ describe('getItemKey', () => {
 	})
 })
 
-describe('getRowRenderKey', () => {
+describe('getRowRenderKeys', () => {
 	it('uses the itemKey field when provided', () => {
-		expect(getRowRenderKey({ id: 7 }, 0, 'id')).toBe('7')
+		expect(getRowRenderKeys([{ id: 7 }, { id: 'a' }], 'id')).toEqual(['7', 'a'])
 	})
 
 	it('treats item.key = 0 as a real key', () => {
-		expect(getRowRenderKey({ key: 0 }, 5)).toBe('0')
+		expect(getRowRenderKeys([{ name: 'a' }, { key: 0 }])).toEqual([0, '0'])
 	})
 
 	it('falls back to the row index when there is no explicit key', () => {
-		// 不用內容 key：內容相同的兩列會產生重複的 vnode key
-		expect(getRowRenderKey({ name: 'a' }, 3)).toBe(3)
+		// 不用內容 key：內容相同的兩列會得到相同的 key
+		expect(getRowRenderKeys([{ name: 'a' }, { name: 'a' }])).toEqual([0, 1])
+	})
+
+	it('are unique when ids repeat, and the first row keeps its own', () => {
+		const keys = getRowRenderKeys([{ id: 1 }, { id: '1' }, { id: 2 }, { id: 1 }], 'id')
+		expect(new Set(keys).size).toBe(4)
+		expect([keys[0], keys[2]]).toEqual(['1', '2'])
 	})
 })

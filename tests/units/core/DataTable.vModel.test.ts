@@ -462,7 +462,7 @@ describe('v-model:rows-per-page', () => {
 			const t = mountHost({ items: rows(40), rowsPerPage }, { bind })
 			await nextTick()
 			expect(t.ids()).toHaveLength(25)
-			expect(t.table().rowsItems).toEqual([25, 2, 5])
+			expect(t.table().rowsItems).toEqual([2, 5, 25])
 			expect(t.log).toEqual([])
 		}
 	})
@@ -485,11 +485,11 @@ describe('v-model:rows-per-page', () => {
 
 	it('keeps the mounted value and the last value of the host in the selector', async () => {
 		const t = mountHost({ rowsPerPage: 3 }, { bind: accept })
-		expect(t.table().rowsItems).toEqual([3, 2, 5])
+		expect(t.table().rowsItems).toEqual([2, 3, 5])
 		await t.set({ rowsPerPage: 4 })
 		t.table().updateRowsPerPage(5)
 		await nextTick()
-		expect(t.table().rowsItems).toEqual([3, 4, 2, 5])
+		expect(t.table().rowsItems).toEqual([2, 3, 4, 5])
 	})
 
 	it('does not list a value that is not applied without a binding', async () => {

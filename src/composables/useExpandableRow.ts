@@ -1,4 +1,3 @@
-// src/composables/useExpandableRow.ts
 import { computed, ref, toRaw, watch, type ComputedRef, type Ref } from 'vue'
 
 import type { DataTableEmitFn } from '../types/internal'

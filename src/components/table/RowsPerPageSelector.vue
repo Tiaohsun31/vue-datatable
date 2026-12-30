@@ -90,9 +90,10 @@ const messageId = `${id}-message`
 const valueId = `${id}-value`
 const optionId = (index: number) => `${id}-option-${index}`
 
-const wrap = useTemplateRef('wrap')
-const button = useTemplateRef('button')
-const list = useTemplateRef('list')
+// 變數不能與模板的 ref 同名：Vue 3.5.18 以前的開發模式會出現唯讀警告
+const wrapRef = useTemplateRef('wrap')
+const buttonRef = useTemplateRef('button')
+const listRef = useTemplateRef('list')
 
 /** 選單與按鈕的間距加上陰影的邊線（px） */
 const MENU_GAP = 6
@@ -105,10 +106,10 @@ const activeIndex = ref(-1)
 
 /** 下方放不下選單，而且上方的空間較多 */
 const shouldOpenUpward = () => {
-	if (!button.value || !list.value) return false
-	const { top, bottom } = button.value.getBoundingClientRect()
+	if (!buttonRef.value || !listRef.value) return false
+	const { top, bottom } = buttonRef.value.getBoundingClientRect()
 	const below = window.innerHeight - bottom
-	return below < list.value.offsetHeight + MENU_GAP && top > below
+	return below < listRef.value.offsetHeight + MENU_GAP && top > below
 }
 
 const openList = async () => {
@@ -118,12 +119,12 @@ const openList = async () => {
 	showList.value = true
 	await nextTick()
 	opensUpward.value = shouldOpenUpward()
-	list.value?.focus({ preventScroll: true })
+	listRef.value?.focus({ preventScroll: true })
 	scrollToActive()
 }
 
 const closeList = () => {
-	button.value?.focus({ preventScroll: true })
+	buttonRef.value?.focus({ preventScroll: true })
 	showList.value = false
 }
 
@@ -135,7 +136,7 @@ const selectRows = (value: number) => {
 /** 選項很多時選單會捲動，移到的選項要看得到 */
 const scrollToActive = () => {
 	// jsdom 沒有 scrollIntoView
-	list.value?.children[activeIndex.value]?.scrollIntoView?.({ block: 'nearest' })
+	listRef.value?.children[activeIndex.value]?.scrollIntoView?.({ block: 'nearest' })
 }
 
 const moveTo = async (index: number) => {
@@ -170,11 +171,11 @@ const selectActive = () => {
 
 // 只認自己的元素：同一頁可能有其他表格的選單
 const handleClickOutside = (event: MouseEvent) => {
-	if (!wrap.value?.contains(event.target as Node | null)) showList.value = false
+	if (!wrapRef.value?.contains(event.target as Node | null)) showList.value = false
 }
 // 焦點離開選單就關閉，包含以 Shift+Tab 回到按鈕
 const handleFocusOut = (event: FocusEvent) => {
-	if (!list.value?.contains(event.relatedTarget as Node | null)) showList.value = false
+	if (!listRef.value?.contains(event.relatedTarget as Node | null)) showList.value = false
 }
 
 // Setup event listeners

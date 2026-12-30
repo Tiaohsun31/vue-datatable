@@ -25,9 +25,19 @@
 - 螢幕報讀器不再讀到收合的展開列與圖示。
 - `.vdt-loading` 等載入圖示的 class 可以直接覆寫。
 - 橫向捲動離開或回到最左側時，不再重繪每一列。
+- **最低 Vue 版本改為 3.5.2**。3.5.18 以前的版本，開發時不再出現 `target is readonly` 警告。這是 4.0 beta 才有的問題。
+- `items`、`headers`、`searchValue`、`serverItemsLength` 是 `null` 時不再拋出錯誤或顯示異常。
+- 同一個 id 在多頁重複出現時，換頁不再留下上一頁的列。
+- **`update:serverOptions` 保留使用端自己加的欄位**，例如 `keyword`；頁碼與筆數一律是有效的數字。
+- server 模式多欄排序，`sortBy` 與 `sortType` 長度不同時，方向不再錯位。
+- 表格放在有 `checkbox` 或 `expand-button` class 的元素裡時，點列照常有作用。
+- 搜尋不再比對到巢狀物件的 `[object Object]`。
+- 自動補進每頁筆數選單的筆數依大小排列，例如 25、30、50、100。
 - 文件：覆寫底色、文字與框線的範例有誤，改用 `--color-vdt-light-*` 與 `--color-vdt-dark-*`，見 [theme.md](docs/api/theme.md#neutral-colors)。篩選、主題、語系與列識別四頁改為英文。亮色主色（例如 `yellow`）的白字看不清楚時，調整方式見 [theme.md](docs/api/theme.md#white-text-on-a-bright-color)。
 
 ### Breaking Changes
+
+**最低 Vue 版本改為 3.5.2**，先前是 3.5.0。Vue 3.5.0、3.5.1 有缺陷，會讓表格重複送出事件，甚至無限重繪。
 
 升級時請照[遷移對照表](docs/api/migration-v4.md)（英文）逐項搜尋，裡面標示哪些在 3.3 就能先改。本節說明每項變更的原因與細節。
 
@@ -261,6 +271,14 @@
 - **載入圖示的樣式無法直接覆寫**：`.vdt-loading`、`.vdt-loading__ring` 現在與其他 class 相同，不需要提高權重。動畫名稱由 `ring` 改為 `vdt-loading-ring`。
 - **橫向捲動離開或回到最左側時，每一列都重繪**：一頁 1000 列、12 欄時約 76ms，現在約 1ms。
 - 沒有設定 `tableNodeId` 時，`<table>` 不再帶有空的 `id`。
+- **`items`、`headers` 或 `searchValue` 是 `null` 時拋出錯誤**：例如 API 還沒回傳，或搜尋框清除後變成 `null`。現在當成沒有資料、沒有搜尋；`searchValue` 是數字時當成文字。`serverItemsLength` 是 `null` 時當成 0。
+- **同一個 id 在多頁重複出現時，換頁後留下上一頁的列**：每頁 4 列的表格可能變成 6 列。現在畫面一律正確，`itemKey.duplicate` 的提示照舊；重複的列仍會一起勾選、一起展開。
+- **`serverOptions` 裡自己加的欄位在換頁、排序後消失**：例如 `keyword`。現在 `update:serverOptions` 原樣送回。
+- **server 模式多欄排序，`sortBy` 與 `sortType` 長度不同時方向錯位**：新加入的方向會記到別的欄位。現在先移除沒有方向的欄位。
+- **server 模式送出無效的頁碼與筆數**：`page` 是 0 時，上一頁會送出 -1；自訂頁尾傳入字串、`NaN` 時也原樣送出。現在與 client 模式一致：無效的頁碼當成第 1 頁，無效的筆數不處理，字串轉成數字。
+- **表格外層有 `checkbox` 或 `expand-button` class 時，點列沒有反應**：現在只看列裡面的元素。
+- **搜尋 `object` 會找到所有含巢狀物件的列**：比對到的是 `[object Object]`。現在略過沒有自訂 `toString` 的物件，陣列與日期照常比對。
+- **自動補進每頁筆數選單的筆數排在最前面**：`:rows-per-page="30"` 時顯示 30、25、50、100。現在 `rowsItems` 由小到大時依序插入，其他順序維持排在最前面。
 
 ## [3.3.1] - 2026-12-29
 

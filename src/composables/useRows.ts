@@ -25,7 +25,12 @@ export interface UseRowsOptions {
 export default function useRows(options: UseRowsOptions) {
 	const { isBound, isServerSideMode, rowsItems, serverOptions, rowsPerPage, hasOwnRowsPerPage, hideFooter, onRequest, onStored, emits } = options
 
-	const hostValue = computed(() => serverOptions.value?.rowsPerPage ?? rowsPerPage.value)
+	/** server 模式使用端給的筆數；無效時當成沒給，與 client 模式一致 */
+	const serverValue = computed(() => {
+		const value = serverOptions.value?.rowsPerPage
+		return isValidRowsPerPage(value) ? value : undefined
+	})
+	const hostValue = computed(() => serverValue.value ?? rowsPerPage.value)
 	const followsHost = () => isServerSideMode.value || isBound('rowsPerPage')
 
 	const currentValue = ref<number>(hostValue.value)
@@ -47,19 +52,20 @@ export default function useRows(options: UseRowsOptions) {
 
 	const rowsItemsComputed = computed((): number[] => {
 		const missing = [...new Set([initialValue, unlistedValue.value])].filter(isUnlisted)
-		return missing.length > 0 ? [...missing, ...rowsItems.value] : rowsItems.value
+		if (!missing.length) return rowsItems.value
+		// 使用端的選項由小到大時依序插入，否則維持它的順序，補上的放最前面
+		const isAscending = rowsItems.value.every((value, index, all) => index === 0 || all[index - 1]! <= value)
+		const options = [...missing, ...rowsItems.value]
+		return isAscending ? options.sort((a, b) => a - b) : options
 	})
 
 	// server 模式由使用端改 serverOptions.rowsPerPage 時跟著更新。記下這次的值，讓呼叫端分辨不是使用者的操作
 	let syncedValue: number | undefined
-	watch(
-		() => serverOptions.value?.rowsPerPage,
-		(value) => {
-			if (value === undefined || value === currentValue.value) return
-			syncedValue = value
-			currentValue.value = value
-		},
-	)
+	watch(serverValue, (value) => {
+		if (value === undefined || value === currentValue.value) return
+		syncedValue = value
+		currentValue.value = value
+	})
 
 	/** server 模式：rowsPerPageRef 這次的改變是否來自使用端（不必再送出事件）。會清除標記，每次改變只能呼叫一次 */
 	const consumeHostSync = (value: number): boolean => {
@@ -99,12 +105,13 @@ export default function useRows(options: UseRowsOptions) {
 	)
 
 	const updateRowsPerPage = (option: number) => {
+		const next = Number(option)
+		if (!isValidRowsPerPage(next)) return
 		if (isServerSideMode.value) {
-			currentValue.value = option
+			currentValue.value = next
 			return
 		}
-		const next = Number(option)
-		if (!isValidRowsPerPage(next) || !sentValue.isChange(next, rowsPerPageRef.value)) return
+		if (!sentValue.isChange(next, rowsPerPageRef.value)) return
 		const isChanged = next !== rowsPerPageRef.value
 		const deferred = isBound('rowsPerPage')
 		if (deferred) {
@@ -119,9 +126,9 @@ export default function useRows(options: UseRowsOptions) {
 	}
 
 	return {
-		rowsItemsComputed, // 計算後的每頁行數選項
-		rowsPerPageRef, // 每頁行數
-		updateRowsPerPage, // 更新每頁行數
+		rowsItemsComputed,
+		rowsPerPageRef,
+		updateRowsPerPage,
 		consumeHostSync,
 		hostChangeCount, // client 模式由使用端改筆數的次數（存回剛送出的值不算）
 		forgetSentRowsPerPage: sentValue.clear,

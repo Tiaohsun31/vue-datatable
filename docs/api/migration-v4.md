@@ -19,6 +19,8 @@ Not on 3.3.1 yet? See [Coming from an older version](#coming-from-an-older-versi
 
 ## Coming from an older version
 
+4.0 needs Vue 3.5.2 or later (3.x allowed 3.5.0 and 3.5.1).
+
 Also read every section of the [CHANGELOG](../../CHANGELOG.md) after your version, up to 3.3.1 (in Chinese; most start with
 what to check before upgrading, 升級前請確認).
 
@@ -233,8 +235,10 @@ app-wide default is `'auto'` or `'dark'`.
 | Change in 4.0 | Keep the old behavior | On 3.3 |
 | --- | --- | --- |
 | **`hideFooter` shows every row** (client-side mode); it used to show the first 25 | `:rows-per-page="25"` on the table. **Required when you hide the footer and page with your own controls**; an app-wide default does not count | Yes |
-| `rowsPerPage` that is `null`, `0`, negative or `NaN` counts as omitted. `Infinity` shows every row. In client-side mode, such numbers passed to `updateRowsPerPage` are ignored | — | — |
-| `currentPage` below 1, `NaN` or not a whole number shows page 1 | — | — |
+| `rowsPerPage` that is `null`, `0`, negative or `NaN` counts as omitted. `Infinity` shows every row. Such numbers passed to `updateRowsPerPage` are ignored | — | — |
+| `currentPage` or `serverOptions.page` below 1, `NaN` or not a whole number shows page 1 | — | — |
+| `update:serverOptions` sends back the fields you added to `serverOptions`, such as `keyword`; it used to drop them | Take only the fields you need from the event | — |
+| A `rowsPerPage` missing from `rowsItems` is added in order (25, **30**, 50) when your list is ascending; it used to be first | — | — |
 | Without rows the footer shows `0–0 of 0`: `currentPageFirstIndex` is 0, in the slots and on the instance too. It used to be 1, or 51 on page 3 | For an offset, use `Math.max(0, currentPageFirstIndex - 1)` | — |
 | Changing `rowsPerPage` after mount (the unbound prop or the app-wide default) no longer adds the number to the selector | List it in `rowsItems` | Yes |
 | Changing the rows per page with an instance method and then the page keeps that page; it used to go back to page 1 | Call `updatePage(1)` last | Yes |

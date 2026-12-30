@@ -38,7 +38,7 @@ Two props switch modes — get these right first:
 ## Setup
 
 ```bash
-pnpm add @tiaohsun/vue-datatable   # peer dependency: vue ^3.5
+pnpm add @tiaohsun/vue-datatable   # peer dependency: vue ^3.5.2
 ```
 
 ```ts
@@ -332,11 +332,16 @@ What the table does in server-side mode (it never fetches; it only changes `serv
 
 Also in server-side mode:
 
+- Fields you add to `serverOptions` yourself, such as `keyword`, are sent back unchanged in every event (since 4.0). Make them optional
+  in your type (`ServerOptions & { keyword?: string }`), or `v-model` reports a type error.
+- An invalid `page` (below 1, `NaN` or not a whole number) counts as page 1, and an invalid `rowsPerPage` (`0`, negative, `NaN` or missing) as
+  the default number of rows. Strings such as `'2'`, for example from the URL, are converted.
 - A `serverOptions.rowsPerPage` missing from `rowsItems` is added to the selector, as in client-side mode, and stays available after the user picks another size (since 3.3.1; list it in `rowsItems` yourself on older versions).
 - `searchValue`, `searchField`, `filterOptions`, `currentPage`, `rowsPerPage`, `sortBy` and `sortType` are ignored, also with `v-model`, and their `update:` events are not emitted: send search and filters to your API, and set the page, size and sort in `serverOptions`.
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does); rows of other pages stay selected when the header checkbox is used (since 4.0).
 - The page number shown in the footer updates when `loading` goes from `true` to `false`. If you change `serverOptions.page` yourself (for example, back to 1 after a search), toggle `loading` around the request.
-- With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `undefined`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time.
+- With `multiSort`, clicking a header always emits `sortBy` / `sortType` as arrays, and a cleared sort is `[]` instead of `undefined`. Paging events pass on the current value unchanged, so start with `sortBy: []`, `sortType: []` if your API needs arrays every time. A column without a direction in
+  `sortType` is not sorted, and is left out of the next sort that is emitted.
 - Changing `serverOptions.rowsPerPage` yourself updates the footer, including the page number, at once and without emitting an event. Set `page` in the same change if the old page may no longer exist.
 - The table never changes `serverOptions.page` on its own. When it is beyond the last page (for example, after deleting rows), the footer
   lists only the pages that exist, `isLastPage` is `true` and `prevPage()` goes to the last page. Set a valid `page` yourself after deleting.
@@ -472,7 +477,7 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `items` | `T[]` | `[]` | Rows. Server-side mode: the current page only. |
+| `items` | `T[]` | `[]` | Rows. Server-side mode: the current page only. `null` shows no rows. With tens of thousands of rows, keep them in a `shallowRef`: mounting, sorting and searching are several times faster than with `ref`. Edits to a row then only show after you replace the array. |
 | `headers` | `Header<T>[]` | `[]` | Columns, in display order; a plain `Header[]` works too. See [`Header`](#header). |
 | `itemKey` | `string` | — | Unique field, e.g. `'id'`. Used for selection, expansion and row rendering. Falls back to `item.key`, then row content. **Recommended.** |
 
@@ -482,7 +487,7 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 | --- | --- | --- | --- |
 | `currentPage` | `number` | `1` | 1-based. `v-model:current-page`, see [below](#controlling-page-and-sort). When the page does not exist (fewer rows), the table goes to the last page; below 1, `NaN` or a fraction means page 1. It keeps the page while `items` is empty. |
 | `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `null`, `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
-| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. |
+| `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added: in order when your list is ascending, otherwise first. |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). The simple footer (viewport < 640px, or table < 560px since 4.0) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | Client-side: shows every row (since 4.0), unless you page yourself: see [Hide the footer](#hide-the-footer). Server-side: `serverOptions` still decides. |
 | `hideRowsPerPage` | `boolean` | `false` | |
@@ -603,9 +608,9 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `searchValue` | `string` | `''` | Rows not matching are hidden; resets to page 1. |
-| `searchField` | `string \| string[]` | `''` | Fields searched; `''` = all top-level fields. Dot paths allowed. |
-| `searchType` | `'contains' \| 'regex'` | `'contains'` | `contains`: case-insensitive substring. `regex`: `searchValue` is a case-insensitive RegExp; an invalid pattern shows all rows. |
+| `searchValue` | `string` | `''` | Rows not matching are hidden; resets to page 1. `null` counts as `''`. |
+| `searchField` | `string \| string[]` | `''` | Fields searched; `''` = all top-level fields. Dot paths allowed. Nested objects are not searched: list the path, e.g. `'address.city'`. |
+| `searchType` | `'contains' \| 'regex'` | `'contains'` | `contains`: case-insensitive substring. `regex`: `searchValue` is a case-insensitive RegExp; an invalid pattern shows all rows. The texts of all searched fields are joined with spaces first, so `^` and `$` match a single field only when `searchField` names just that one. |
 | `filterOptions` | `FilterOption[] \| null` | `null` | All must match; resets to page 1 when the content changes. Build with [`createFilter`](#exports). Define custom comparison functions outside the template: an inline function is new on every render and resets the page. |
 
 Order: search → filter → sort → paginate.
@@ -737,7 +742,7 @@ Listen in templates with kebab-case: `@click-row`, `@update:items-selected`, …
 | `update:itemsSelected` | `(rows: T[])` | Selection changed (`v-model:items-selected`). |
 | `update:expandedKeys` | `(keys: (string \| number)[])` | The user expanded (new key last) or collapsed a row, or requested it when bound. Without a binding also `[]` when rows collapse automatically. Not sent for rows without a key. |
 | `expandRow` | `(index: number, row: T)` | The user expanded a row, after `update:expandedKeys`; also when you refuse that change. Not fired when you change `expandedKeys`. `index` is 0-based across all pages. |
-| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (→ page 1) changed. The payload is a `ServerOptions`. Not emitted on mount. |
+| `update:serverOptions` | `(options: { page, rowsPerPage, sortBy, sortType })` | Server-side mode: page, rows per page (→ page 1) or sort (→ page 1) changed. The payload is a `ServerOptions`, plus any fields you added to it. Not emitted on mount. |
 | `updatePageItems` | `(rows: T[])` | The rows on the current page or their order changed, or a reactive row was edited in place. Not on mount or selection. |
 | `updateTotalItems` | `(rows: T[])` | The same for the rows of all pages after search / filter / sort — **client-side mode only**. |
 | `update:hasHorizontalOverflow` | `(value: boolean)` | Overflow state changed. Read-only: listen, do not `v-model`. |
@@ -788,7 +793,7 @@ All six footer slots receive the same props (since 4.0):
 | --- | --- |
 | `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based; `maxPaginationNumber` is 0 while the total is 0) |
 | `isFirstPage`, `isLastPage` | `boolean` |
-| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based; both 0 when the total is 0 and there are no rows) |
+| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based; both 0 without rows when the total is 0 or, server-side, the page is beyond the last one) |
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `rowsPerPage`, `rowsItems` | `number`, `number[]` — `rowsPerPage` can be `Infinity` |
 | `nextPage()`, `prevPage()`, `updatePage(page)`, `updateRowsPerPage(n)` | actions |
@@ -816,7 +821,7 @@ The members have the same names as the footer slot props. **The state is read-on
 | --- | --- |
 | `currentPaginationNumber`, `maxPaginationNumber` | `number` (1-based; `maxPaginationNumber` is 0 while the total is 0) |
 | `isFirstPage`, `isLastPage` | `boolean` |
-| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based; both 0 when the total is 0 and there are no rows) |
+| `currentPageFirstIndex`, `currentPageLastIndex` | `number` (1-based; both 0 without rows when the total is 0 or, server-side, the page is beyond the last one) |
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation; nothing happens while `loading` |
 | `rowsItems`, `rowsPerPage` | `number[]`, `number` — `Infinity` while every row is shown ([`hideFooter`](#hide-the-footer)) |

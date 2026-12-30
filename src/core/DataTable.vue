@@ -61,7 +61,7 @@
 							headers: headersForRender,
 						}"></slot>
 					<!-- Table Rows -->
-					<template v-for="(item, index) in slotPageItems" :key="getRowRenderKey(item, index, itemKey)">
+					<template v-for="(item, index) in slotPageItems" :key="rowRenderKeys[index]">
 						<TableBodyRow
 							:item="item"
 							:index="index"
@@ -185,7 +185,7 @@ import type { RenderColumn, DataTableEmits, DataTableEmitFn } from '../types/int
 import type { Header, Item, DataTableProps, BodyRowDisabledFunction, FilterOption } from '../types/public'
 import type { DataTableSlotFunctions, FooterSlotProps } from '../types/slot'
 import { isSameFilterOptions, snapshotFilterOptions } from '../utils/filter'
-import { getRowRenderKey } from '../utils/itemKey'
+import { getRowRenderKeys } from '../utils/itemKey'
 
 const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	// 可由全域預設值設定的 prop：內建預設值在 useDefaults，這裡必須是 undefined（布林不寫會變成 false）
@@ -243,15 +243,11 @@ const {
 
 	currentPage,
 	filterOptions,
-	headers,
 	hideFooter,
 	itemsSelected,
 	loading,
-	items,
 	searchField,
-	searchValue,
 	searchType,
-	serverItemsLength,
 	showIndex,
 	sortBy,
 	sortType,
@@ -266,6 +262,12 @@ const {
 	expandColumn,
 	expandedKeys,
 } = toRefs(props)
+
+// API 還沒回傳、搜尋框清除後常是 null，數字輸入框給的是數字。在這裡統一處理，後面都不必再判斷
+const items = computed<Item[]>(() => props.items ?? [])
+const headers = computed(() => (props.headers ?? []) as Header[])
+const serverItemsLength = computed(() => props.serverItemsLength ?? 0)
+const searchValue = computed(() => String(props.searchValue ?? ''))
 
 // 可由 app.use(DataTable, { defaults }) 設定的 prop，一律讀解析後的值，不要直接讀 props
 const settings = useDefaults(props)
@@ -482,6 +484,8 @@ const { currentPageFirstIndex, currentPageLastIndex, pageItems, prevPageEndIndex
 // 對外（slot）以使用者的列型別 T 呈現；執行時就是使用端傳入的同一批物件
 const slotPageItems = computed(() => pageItems.value as unknown as T[])
 
+const rowRenderKeys = computed(() => getRowRenderKeys(pageItems.value, itemKey.value))
+
 // 列或順序改變時才是新的陣列；直接修改響應式的列時，由下方的 watch 以 deep 得知
 const stablePageItems = useStableRows(() => pageItems.value)
 const stableTotalItems = useStableRows(() => (isServerSideMode.value ? null : totalItems.value))
@@ -492,7 +496,7 @@ const { isRowExpandable, isRowExpanded, toggleRowExpanded, collapseAllRows, coll
 	hasExpandSlot: ifHasExpandSlot,
 	isBound,
 	isServerSideMode,
-	items: items as Ref<Item[]>,
+	items,
 	loading,
 	pageRows: stablePageItems,
 	prevPageEndIndex,

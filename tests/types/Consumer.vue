@@ -97,6 +97,7 @@
 
 	<!-- server 模式的 payload 可直接存回，清除排序時是 undefined -->
 	<DataTable :headers="headers" :items="users" v-model:server-options="server" />
+	<DataTable :headers="headers" :items="users" v-model:server-options="serverWithKeyword" />
 	<DataTable :headers="headers" :items="users" :server-options="server" @update:server-options="(options) => (server = options)" />
 
 	<!-- 自訂排序：參數由 items 推導，列型別不受 headers 的標註影響 -->
@@ -205,6 +206,7 @@ const direction = ref<SortType>('asc')
 const fields = ref<string[]>([])
 const directions = ref<SortType[]>([])
 const server = ref<ServerOptions>({ page: 1, rowsPerPage: 25 })
+const serverWithKeyword = ref<ServerOptions & { keyword?: string }>({ page: 1, rowsPerPage: 25, keyword: 'a' })
 const expandedIds = ref<number[]>([])
 const expandedCodes = ref<string[]>([])
 const canExpand = (user: User) => user.id > 1

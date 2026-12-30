@@ -1,4 +1,3 @@
-// slots.ts
 import { type Header, type Item, type PaginationInfo, type SortType } from './public'
 
 /** Slots of `<DataTable>`. `T` is the row type, inferred from `items`. */
@@ -92,9 +91,9 @@ export interface FooterSlotProps<T extends Item = Item> {
 	maxPaginationNumber: number
 	isFirstPage: boolean
 	isLastPage: boolean
-	/** 1-based index of the first row on the page; 0 when the total is 0 and there are no rows. */
+	/** 1-based index of the first row on the page; 0 without rows when the total is 0 or, server-side, the page is beyond the last one. */
 	currentPageFirstIndex: number
-	/** 1-based index of the last row on the page; 0 when the total is 0. */
+	/** 1-based index of the last row on the page; 0 when the total is 0 or, server-side, the page is beyond the last one and has no rows. */
 	currentPageLastIndex: number
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
 	totalItemsLength: number

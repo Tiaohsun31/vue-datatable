@@ -51,7 +51,7 @@ nothing. `vue-tsc` reports them in templates only when your app turns on `strict
 
 | vue3-easy-data-table | `@tiaohsun/vue-datatable` |
 | --- | --- |
-| Vue 3.2+ | Vue 3.5+; with TypeScript, 5.4+ |
+| Vue 3.2+ | Vue 3.5.2+; with TypeScript, 5.4+ |
 | `import Vue3EasyDataTable from 'vue3-easy-data-table'` | `import DataTable from '@tiaohsun/vue-datatable'` |
 | `import 'vue3-easy-data-table/dist/style.css'` | `import '@tiaohsun/vue-datatable/style.css'` |
 | `app.component('EasyDataTable', Vue3EasyDataTable)` | `app.use(DataTable)` registers `<DataTable>`. To keep your templates: `app.component('EasyDataTable', DataTable)` |

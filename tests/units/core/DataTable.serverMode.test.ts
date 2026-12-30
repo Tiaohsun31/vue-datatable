@@ -104,14 +104,14 @@ describe('DataTable server-side mode', () => {
 			const w = mountServer({ rowsItems: undefined })
 			;(w.vm as unknown as Exposed).updateRowsPerPage(100)
 			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 40 } })
-			expect(options(w)).toEqual([20, 40, 25, 50, 100])
+			expect(options(w)).toEqual([20, 25, 40, 50, 100])
 		})
 
 		it('keeps a size set by the host after mount', async () => {
 			const w = mountServer({ rowsItems: undefined })
 			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 30 } })
 			await w.setProps({ serverOptions: { page: 1, rowsPerPage: 50 } })
-			expect(options(w)).toEqual([20, 30, 25, 50, 100])
+			expect(options(w)).toEqual([20, 25, 30, 50, 100])
 		})
 
 		it('follows rowsItems changed by the host, replaced or in place', async () => {

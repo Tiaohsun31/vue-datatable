@@ -1,4 +1,4 @@
-// types/public.ts - 主要供外部使用的類型定義
+// 對外的型別
 import type { ClickEventType } from './internal'
 
 // 色名 union 的單一事實來源在 tailwind4-color.ts（由 tailwindBaseColors 的鍵衍生），此處再匯出。
@@ -80,10 +80,12 @@ export interface Item {
  * server-side mode: it stops sorting / paginating locally and emits
  * `update:serverOptions` instead; fetch the page yourself and pass `items` + `serverItemsLength`.
  * Nothing is emitted on mount (make the first request yourself). Changing rows per page or the sort emits page 1. A `rowsPerPage` missing from `rowsItems` is added to the selector.
+ * Fields you add yourself are sent back unchanged; make them optional in your type (`ServerOptions & { keyword?: string }`).
  */
 export interface ServerOptions {
-	/** 1-based page number. */
+	/** 1-based page number. An invalid one counts as 1. */
 	page: number
+	/** An invalid one (`0`, negative, `NaN`) counts as the default. */
 	rowsPerPage: number
 	/** Sorted field (array when `multiSort`). */
 	sortBy?: string | string[]
@@ -143,9 +145,9 @@ export type BodyRowDisabledFunction<T extends Item = Item> = (item: T) => boolea
  * assigning to the state has no effect, use the methods. The names match the footer slot props.
  */
 export interface DataTableInstance {
-	/** 1-based index of the first row on the current page; 0 when the total is 0 and there are no rows. */
+	/** 1-based index of the first row on the current page; 0 without rows when the total is 0 or, server-side, the page is beyond the last one. */
 	readonly currentPageFirstIndex: number
-	/** 1-based index of the last row on the current page; 0 when the total is 0. */
+	/** 1-based index of the last row on the current page; 0 when the total is 0 or, server-side, the page is beyond the last one and has no rows. */
 	readonly currentPageLastIndex: number
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
 	readonly totalItemsLength: number
@@ -217,7 +219,7 @@ export interface ConfigurationIssue {
  */
 export interface DataTableProps<T extends Item = Item> {
 	// ── Data ────────────────────────────────────────────────
-	/** Rows to display. In server-side mode: only the current page. @default [] */
+	/** Rows to display. In server-side mode: only the current page. For tens of thousands of rows use a `shallowRef`. @default [] */
 	items: T[]
 	/** Column definitions, in display order. @default [] */
 	// NoInfer：列型別只由 items 推導。少了它，headers 是較寬的列型別（例如 Header<{ name: string }>[]）時，
@@ -241,7 +243,7 @@ export interface DataTableProps<T extends Item = Item> {
 	 * @default 25
 	 */
 	rowsPerPage?: number
-	/** Options of the rows-per-page selector. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added. @default [25, 50, 100] */
+	/** Options of the rows-per-page selector. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added, in order if they are ascending. @default [25, 50, 100] */
 	rowsItems?: number[]
 	/**
 	 * Hide the whole footer (pagination, rows-per-page, info). Client-side mode then shows every row, unless this table has
@@ -281,11 +283,11 @@ export interface DataTableProps<T extends Item = Item> {
 	mustSort?: boolean
 
 	// ── Searching / filtering (client-side mode only) ───────
-	/** Keyword; rows not matching are hidden. @default '' */
+	/** Keyword; rows not matching are hidden. `null` counts as `''`. @default '' */
 	searchValue?: string
-	/** Field(s) searched by `searchValue`; `''` searches every field. @default '' */
+	/** Field(s) searched by `searchValue`; `''` searches every top-level field. Nested objects need a dot path. @default '' */
 	searchField?: string | string[]
-	/** `'contains'`: case-insensitive substring. `'regex'`: `searchValue` is a RegExp (invalid patterns show all rows). @default 'contains' */
+	/** `'contains'`: case-insensitive substring. `'regex'`: `searchValue` is a RegExp (invalid patterns show all rows), matched against the searched fields joined with spaces. @default 'contains' */
 	searchType?: 'contains' | 'regex'
 	/**
 	 * Structured filters, all must match. Build them with `createFilter`. Resets to page 1 when the content changes;

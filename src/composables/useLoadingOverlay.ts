@@ -1,4 +1,3 @@
-// src/composables/useLoadingOverlay.ts
 /**
     載入遮罩的尺寸。遮罩在捲動容器內，只用 inset: 0 會跟著內容捲走，所以：
     - 遮罩涵蓋整個表格的寬高，捲到哪裡都蓋得住

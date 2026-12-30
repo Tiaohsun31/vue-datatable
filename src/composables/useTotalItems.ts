@@ -18,6 +18,14 @@ export interface UseTotalItemsOptions {
 	serverItemsLength: Ref<number>
 }
 
+/** 搜尋比對用的文字。沒有自訂 toString 的物件略過，否則搜尋 object 會比對到 [object Object] */
+const toSearchText = (value: unknown): string => {
+	if (Array.isArray(value)) return value.map(toSearchText).join(',')
+	if (typeof value === 'object' && (!value || !value.toString || value.toString === Object.prototype.toString)) return ''
+	// 空值與 getItemValue 一致當成空字串，否則搜尋 undefined 會找到空的欄位
+	return String(value ?? '')
+}
+
 export default function useTotalItems(options: UseTotalItemsOptions) {
 	const { clientSortOptions, filterOptions, headers, isServerSideMode, items, searchField, searchValue, searchType, serverItemsLength } = options
 	// 搜索邏輯
@@ -26,12 +34,9 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 
 	// 不快取結果：使用端就地修改 item 時，快取會讓搜尋比對到舊內容
 	const getSearchTarget = (item: Item): string => {
-		if (Array.isArray(searchField.value)) return searchField.value.map((field) => String(getItemValue(field, item))).join(' ')
-		if (searchField.value) return String(getItemValue(searchField.value, item))
-		// 空值與 getItemValue 一致當成空字串，否則搜尋 null、undefined 會找到空的欄位
-		return Object.values(item)
-			.map((value) => String(value ?? ''))
-			.join(' ')
+		if (Array.isArray(searchField.value)) return searchField.value.map((field) => toSearchText(getItemValue(field, item))).join(' ')
+		if (searchField.value) return toSearchText(getItemValue(searchField.value, item))
+		return Object.values(item).map(toSearchText).join(' ')
 	}
 
 	const itemsSearching = computed((): Item[] => {

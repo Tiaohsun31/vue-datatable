@@ -1,5 +1,4 @@
 /**
- * useTheme.ts
  * 以 Vue 響應式方式把主題綁定到元件根元素：
  *  - 主色：解析後輸出單一 CSS 變數 `--color-vdt-primary`，其餘狀態色由 CSS 的 color-mix() 衍生。
  *  - 深淺模式：輸出 `data-vdt-mode` 屬性，深淺由 theme.css 決定；'auto' 時由 prefers-color-scheme 跟隨系統。

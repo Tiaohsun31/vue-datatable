@@ -78,7 +78,7 @@ export default function useConfigurationIssues(options: UseConfigurationIssuesOp
 	}
 
 	const findHeaderIssues = (): Issue[] => {
-		const columns = props.headers.filter((header) => header.fixedPosition && !('fixed' in header)).map(({ value }) => value)
+		const columns = (props.headers ?? []).filter((header) => header.fixedPosition && !('fixed' in header)).map(({ value }) => value)
 		if (!columns.length) return []
 		const message = `"fixedPosition" has no effect without "fixed" (columns: ${quoteList(columns)}). Use fixed: 'left' or fixed: 'right' instead.`
 		return [{ code: 'fixedPosition.withoutFixed', message }]

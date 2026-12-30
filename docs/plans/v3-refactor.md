@@ -75,7 +75,7 @@
 - 可及性：只在真的溢出時才加 `tabindex="0"` / `role="region"`；方向鍵捲動交給瀏覽器原生，元件不攔截按鍵（Chromium、Firefox 與 macOS 的 WebKit 實測足夠）。
 - 左右固定欄陰影分開計算：左 `scrollLeft > 0`、右 `scrollLeft + clientWidth < scrollWidth - 1`。
 - `.vdt-table-wrapper` 改為直向 flex，以便在固定高度 flex 版面中自行捲動；未限制高度時排版不變。
-- 提示列 id 用 Vue 3.5 的 `useId()`，`vue` peer 因此提升為 `^3.5.0`（模組層計數器在 SSR 與 client 會各自累加）。
+- 提示列 id 用 Vue 3.5 的 `useId()`，`vue` peer 因此提升為 `^3.5.0`（模組層計數器在 SSR 與 client 會各自累加）。**已變更（2026-12-31，v4）**：改為 `^3.5.2`，見 [v4-api.md](v4-api.md) 的 [D33]。
 
 ### [D10] 套件改名為 `@tiaohsun/vue-datatable`
 

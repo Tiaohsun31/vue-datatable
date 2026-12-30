@@ -21,8 +21,11 @@ export interface UsePaginationOptions {
 	emits: DataTableEmitFn
 }
 
-/** 頁碼常來自網址：小於 1、NaN 或不是整數時當成第 1 頁 */
-const toValidPage = (page: number): number => (Number.isInteger(page) && page >= 1 ? page : 1)
+/** 頁碼常來自網址，可能是字串：小於 1、NaN 或不是整數時當成第 1 頁 */
+export const toValidPage = (value: number): number => {
+	const page = Number(value)
+	return Number.isInteger(page) && page >= 1 ? page : 1
+}
 
 export default function usePagination(options: UsePaginationOptions) {
 	const {
@@ -49,7 +52,7 @@ export default function usePagination(options: UsePaginationOptions) {
 	)
 
 	const validPage = computed((): number => {
-		// server 模式的頁碼由使用端決定
+		// server 模式的頁碼由使用端決定，無效的已由 useServerOptions 修正
 		if (isServerSideMode.value) return page.value
 		const requested = toValidPage(page.value)
 		// 沒有資料時保留頁碼：使用端重新整理時常先清空 items 再載入
@@ -89,7 +92,7 @@ export default function usePagination(options: UsePaginationOptions) {
 	/** client 模式換頁；綁定時只送出事件，等使用端更新。回傳是否有改變 */
 	const requestPage = (value: number): boolean => {
 		// 不檢查上限：使用端可能剛換過 items、還沒更新到這裡，由下面的 correctPage 處理
-		const next = toValidPage(Number(value))
+		const next = toValidPage(value)
 		if (!sentPage.isChange(next, page.value)) return false
 		if (isBound('currentPage')) sentPage.record(next)
 		else page.value = next
@@ -151,7 +154,7 @@ export default function usePagination(options: UsePaginationOptions) {
 	/** loading 只擋使用者換頁；使用端改 prop、搜尋或改筆數不經過這裡 */
 	const updatePage = (value: number) => {
 		if (loading.value) return
-		if (isServerSideMode.value) updateServerOptionsPage(value)
+		if (isServerSideMode.value) updateServerOptionsPage(toValidPage(value))
 		else requestUserPage(value)
 	}
 
