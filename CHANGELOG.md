@@ -1,6 +1,12 @@
 # Changelog
 
-## [4.0.0] - 未發布（目前 beta：4.0.0-beta.1，2026-12-30）
+## [4.0.0] - 未發布（目前 beta：4.0.0-beta.2，2026-12-30）
+
+### 與 4.0.0-beta.1 的差異
+
+- 沒有資料時，頁尾顯示 `0–0 of 0`，先前是 `1–0 of 0`；手機版頁尾只顯示頁碼，先前是 `1 / 0`。
+- **頁尾 slot 與元件實例的 `currentPageFirstIndex` 在沒有資料時是 0**。用它減 1 計算位移的，請用 `Math.max(0, currentPageFirstIndex - 1)`。
+- 文件：[遷移對照表](docs/api/migration-v4.md)新增〈Coming from an older version〉，說明從 3.1 或更早版本升級時模板可能出現的型別錯誤；另外新增「仍可使用、但建議檢查」的搜尋。
 
 ### Breaking Changes
 
