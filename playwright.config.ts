@@ -1,3 +1,6 @@
+import { mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import process from 'node:process'
 
 import { defineConfig, devices } from '@playwright/test'
@@ -6,6 +9,15 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 3218
 // 沒有安裝 Playwright 的瀏覽器時，可以用 PW_CHANNEL=chrome 改跑本機的 Chrome
 const channel = process.env.PW_CHANNEL
+
+// macOS：Firefox 啟動時會在 ~/Library/Application Support 建立自己的資料夾，由 coding agent 等 App 執行時可能被系統拒絕，
+// 出現 Could not find profile folder 就結束。改用暫存的家目錄，也不會碰到個人的 Firefox 資料
+const firefoxEnv = () => {
+	if (process.platform !== 'darwin') return undefined
+	const home = join(tmpdir(), 'vue-datatable-e2e-firefox')
+	mkdirSync(home, { recursive: true })
+	return { ...process.env, CFFIXED_USER_HOME: home }
+}
 
 export default defineConfig({
 	testDir: './tests/e2e',
@@ -22,7 +34,7 @@ export default defineConfig({
 	},
 	projects: [
 		{ name: 'chromium', testIgnore: /mobile\.spec/, use: { ...devices['Desktop Chrome'], channel } },
-		{ name: 'firefox', testIgnore: /mobile\.spec/, use: { ...devices['Desktop Firefox'] } },
+		{ name: 'firefox', testIgnore: /mobile\.spec/, use: { ...devices['Desktop Firefox'], launchOptions: { env: firefoxEnv() } } },
 		{ name: 'webkit', testIgnore: /mobile\.spec/, use: { ...devices['Desktop Safari'] } },
 		// 手機尺寸與觸控，只跑專屬的測試
 		{ name: 'mobile-chrome', testMatch: /mobile\.spec/, use: { ...devices['Pixel 7'], channel } },
