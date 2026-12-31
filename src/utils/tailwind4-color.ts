@@ -38,5 +38,5 @@ export const tailwindBaseColors = {
 export type TailwindColor = keyof typeof tailwindBaseColors
 
 export function isTailwindColorName(color: string): color is TailwindColor {
-	return color in tailwindBaseColors
+	return Object.hasOwn(tailwindBaseColors, color)
 }

@@ -136,6 +136,17 @@ test.describe('不影響表格以外的內容，也不受外層影響', () => {
 	})
 })
 
+// v4 才加的屬性：先前使用端在 layer 裡的樣式有效，不能因此失效
+test('頁尾與展開鈕新增的屬性不蓋過使用端在 layer 裡的樣式', async ({ page }) => {
+	const basic = page.getByTestId('basic')
+	const [footer, button] = [basic.locator('.vdt-footer-section'), basic.locator('.vdt-expand-btn').first()]
+	await expect(footer).toHaveCSS('container-type', 'inline-size')
+	await expect(button).toHaveCSS('position', 'relative')
+	await page.addStyleTag({ content: '@layer utilities { .vdt-footer-section { container-type: normal } .vdt-expand-btn { position: static } }' })
+	await expect(footer).toHaveCSS('container-type', 'normal')
+	await expect(button).toHaveCSS('position', 'static')
+})
+
 test('原生輸入框跟著表格的深淺，不跟著頁面', async ({ page }) => {
 	const scheme = (selector: string) =>
 		page

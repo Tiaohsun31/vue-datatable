@@ -3,21 +3,24 @@ import { type Ref, computed } from 'vue'
 import type { DataTableEmitFn } from '../types/events'
 import type { SortType, ServerOptions } from '../types/public'
 import { isValidRowsPerPage, toValidPage } from '../utils/pagination'
+import { getServerSort } from '../utils/serverSort'
 
 export interface UseServerOptionsOptions {
 	serverOptions: Ref<ServerOptions | null>
 	multiSort: Ref<boolean>
+	/** rowsPerPage 無效或沒給時使用的筆數 */
+	fallbackRowsPerPage: number
 	emits: DataTableEmitFn
 }
 
 export default function useServerOptions(options: UseServerOptionsOptions) {
-	const { serverOptions, multiSort, emits } = options
+	const { serverOptions, multiSort, fallbackRowsPerPage, emits } = options
 	const serverOptionsComputed = computed({
 		get: (): ServerOptions | null => {
 			if (serverOptions.value) {
 				const { page, rowsPerPage, sortBy, sortType } = serverOptions.value
-				// 直接取自網址時可能是字串，與數字比較會出錯。無效的筆數維持原樣，由 useRows 改用預設值
-				const size = isValidRowsPerPage(rowsPerPage) ? Number(rowsPerPage) : rowsPerPage
+				// 直接取自網址時可能是字串，與數字比較會出錯。無效的改用預設值，畫面與送出的筆數才會一致
+				const size = isValidRowsPerPage(rowsPerPage) ? Number(rowsPerPage) : fallbackRowsPerPage
 				// 沒有排序時一律送出 undefined：型別不允許 null，但未使用 TypeScript 的使用端可能傳入
 				return { page: toValidPage(page), rowsPerPage: size, sortBy: sortBy ?? undefined, sortType: sortType ?? undefined }
 			}
@@ -56,27 +59,16 @@ export default function useServerOptions(options: UseServerOptionsOptions) {
 		if (!current) return
 
 		if (multiSort.value) {
-			// 初始值可能沒給或是字串，一律轉成陣列。只給一個、空字串、或一個是陣列一個不是，都視為沒有排序，與表頭顯示一致。
-			// 以新陣列更新，避免就地改動 props 物件
-			const hasSort = !!current.sortBy && !!current.sortType && Array.isArray(current.sortBy) === Array.isArray(current.sortType)
-			const directions = hasSort ? [current.sortType!].flat() : []
-			// 兩個陣列長度可能不同：沒有方向的欄位沒有排序（表頭也不顯示），先移除，後面加入的才不會錯位
-			const sortBy = hasSort ? [current.sortBy!].flat().filter((_, index) => directions[index]) : []
-			const sortType = directions.filter(Boolean).slice(0, sortBy.length)
-			const index = sortBy.findIndex((val) => val === newSortBy)
-
-			if (index === -1) {
-				if (newSortType !== null) {
-					sortBy.push(newSortBy)
-					sortType.push(newSortType)
-				}
-			} else if (newSortType === null) {
-				sortBy.splice(index, 1)
-				sortType.splice(index, 1)
+			// 一律送出陣列。從畫面上的排序開始改，沒有方向的欄位不會送出
+			const columns = getServerSort(current, true)
+			const index = columns.findIndex(({ column }) => column === newSortBy)
+			if (newSortType === null) {
+				if (index !== -1) columns.splice(index, 1)
 			} else {
-				sortType[index] = newSortType
+				columns.splice(index === -1 ? columns.length : index, 1, { column: newSortBy, type: newSortType })
 			}
 
+			const [sortBy, sortType] = [columns.map(({ column }) => column), columns.map(({ type }) => type)]
 			serverOptionsComputed.value = { ...current, page: 1, sortBy, sortType }
 		} else {
 			serverOptionsComputed.value = {

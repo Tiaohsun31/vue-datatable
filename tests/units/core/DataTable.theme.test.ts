@@ -118,7 +118,7 @@ describe('TableFooter shadow', () => {
 		selectedItems: [],
 		multipleSelectStatus: 'noneSelected',
 	}
-	const props = { footer, paginationLabels: { navigation: '', previous: '', next: '' } }
+	const props = { footer, paginationLabels: { navigation: '', previous: '', next: '' }, selectPage: () => {} }
 
 	it('uses a class that the shipped CSS defines', () => {
 		const css = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8')

@@ -73,3 +73,24 @@ test('勾選框的名稱說得出是全選還是哪一列', async ({ page }) => 
 	await section.getByRole('checkbox', { name: 'Select row user-2', exact: true }).press('Space')
 	await expect(section.locator('output')).toHaveText('[2]')
 })
+
+// docs/api/reference.md〈Select a single row〉
+test('單選範例：點列與鍵盤都能選，換頁後仍記得', async ({ page }) => {
+	const section = page.getByTestId('single-select')
+	const [picked, rows] = [section.locator('output'), section.locator('.vdt-tbody-tr')]
+	await rows.nth(1).getByText('city-2').click()
+	await expect(picked).toHaveText('2')
+	await expect(section.getByRole('radio', { name: 'Pick user-2' })).toBeChecked()
+	await expect(rows.nth(1)).toHaveCSS('background-color', 'rgb(254, 243, 199)')
+
+	await section.getByRole('radio', { name: 'Pick user-2' }).focus()
+	await page.keyboard.press('ArrowDown')
+	await expect(picked).toHaveText('3')
+	await expect(section.locator('.is-picked')).toHaveCount(1)
+
+	const footer = section.locator('.vdt-footer-desktop')
+	await footer.getByRole('button', { name: '2', exact: true }).click()
+	await expect(section.locator('.is-picked')).toHaveCount(0)
+	await footer.getByRole('button', { name: '1', exact: true }).click()
+	await expect(section.getByRole('radio', { name: 'Pick user-3' })).toBeChecked()
+})

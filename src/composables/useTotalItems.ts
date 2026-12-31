@@ -3,8 +3,9 @@ import { type Ref, computed, type ComputedRef } from 'vue'
 import type { ClientSortOptions } from '../types/internal'
 import type { Header, Item, FilterOption, NumberFilterOption } from '../types/public'
 import { compareValues } from '../utils/compareValues'
-import { isNumeric, isArrayFilterOption, isNumberFilterOption, isCustomFilterOption } from '../utils/filter'
+import { isArrayFilterOption, isNumberFilterOption, isCustomFilterOption, toNumber } from '../utils/filter'
 import { getItemValue } from '../utils/itemValue'
+import { toText } from '../utils/toText'
 
 export interface UseTotalItemsOptions {
 	clientSortOptions: Ref<ClientSortOptions | null>
@@ -18,19 +19,21 @@ export interface UseTotalItemsOptions {
 	serverItemsLength: Ref<number>
 }
 
-/** 搜尋比對用的文字。沒有自訂 toString 的物件略過，否則搜尋 object 會比對到 [object Object] */
+/** 搜尋比對用的文字。沒有自訂 toString 的物件略過，否則搜尋 object 會比對到 [object Object]；無法轉成文字的也略過 */
 const toSearchText = (value: unknown): string => {
 	if (Array.isArray(value)) return value.map(toSearchText).join(',')
 	if (typeof value === 'object' && (!value || !value.toString || value.toString === Object.prototype.toString)) return ''
 	// 空值與 getItemValue 一致當成空字串，否則搜尋 undefined 會找到空的欄位
-	return String(value ?? '')
+	return toText(value ?? '')
 }
 
 export default function useTotalItems(options: UseTotalItemsOptions) {
 	const { clientSortOptions, filterOptions, headers, isServerSideMode, items, searchField, searchValue, searchType, serverItemsLength } = options
 	// 搜索邏輯
-	// 以內容比較欄位：使用端在模板寫 :search-field="['name']" 時，每次重繪都會傳入新陣列
-	const searchFieldKey = computed((): string => JSON.stringify(searchField.value))
+	/** 目前的搜尋；沒有搜尋時是空字串。以內容比較：使用端在模板寫 :search-field="['name']" 時，每次重繪都會傳入新陣列 */
+	const searchKey = computed((): string =>
+		searchValue.value === '' ? '' : JSON.stringify([searchValue.value, searchField.value, searchType.value]),
+	)
 
 	// 不快取結果：使用端就地修改 item 時，快取會讓搜尋比對到舊內容
 	const getSearchTarget = (item: Item): string => {
@@ -59,26 +62,21 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 	})
 
 	// 過濾邏輯
-	const handleNumberComparison = (itemValue: string | number, option: NumberFilterOption): boolean => {
-		const numericValue = isNumeric(itemValue) ? itemValue : parseFloat(String(itemValue))
-
-		if (isNaN(numericValue)) return false
-
-		if (option.comparison === 'between' && Array.isArray(option.criteria)) {
-			const [min, max] = option.criteria
-			return numericValue >= min && numericValue <= max
-		}
-
-		const criteriaValue = option.criteria as number
+	const handleNumberComparison = (itemValue: unknown, option: NumberFilterOption): boolean => {
+		// 不是數字時是 NaN，以下的比較都不成立
+		const value = toNumber(itemValue)
 		switch (option.comparison) {
 			case '>':
-				return numericValue > criteriaValue
+				return value > option.criteria
 			case '>=':
-				return numericValue >= criteriaValue
+				return value >= option.criteria
 			case '<':
-				return numericValue < criteriaValue
+				return value < option.criteria
 			case '<=':
-				return numericValue <= criteriaValue
+				return value <= option.criteria
+			case 'between':
+				// 未使用 TypeScript 的使用端可能只給一個數字
+				return Array.isArray(option.criteria) && value >= option.criteria[0] && value <= option.criteria[1]
 			default:
 				return false
 		}
@@ -137,5 +135,5 @@ export default function useTotalItems(options: UseTotalItemsOptions) {
 
 	const totalItemsLength = computed((): number => (isServerSideMode.value ? serverItemsLength.value : totalItems.value.length))
 
-	return { searchFieldKey, totalItems, totalItemsLength }
+	return { searchKey, totalItems, totalItemsLength }
 }

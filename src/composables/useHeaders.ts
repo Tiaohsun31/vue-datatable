@@ -1,9 +1,10 @@
 import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
 
 import type { DataTableEmitFn } from '../types/events'
-import type { RenderColumn, ClientSortOptions } from '../types/internal'
+import type { RenderColumn, SortedColumn } from '../types/internal'
 import type { Header, ServerOptions, SortType } from '../types/public'
 import { getFixedSide } from '../utils/fixedSide'
+import { getServerSort } from '../utils/serverSort'
 import useClientSort, { type UseClientSortOptions } from './useClientSort'
 import type { IsBound } from './useIsBound'
 
@@ -60,9 +61,12 @@ export default function useHeaders(options: UseHeadersOptions) {
 	} = options
 	const hasFixedColumns = computed(() => headers.value.some((header) => header.fixed))
 
+	const serverSort = computed(() => getServerSort(serverOptionsComputed.value, multiSort.value))
+
 	const { clientSortOptions, updateClientSort, sortHostChangeCount, forgetSortRequest } = useClientSort({
 		isBound,
 		isServerSideMode,
+		serverSort,
 		sortBy,
 		sortType,
 		multiSort,
@@ -71,8 +75,13 @@ export default function useHeaders(options: UseHeadersOptions) {
 		emits,
 	})
 
-	// 處理排序狀態
-	const { determineHeaderSortState } = useSortState(isServerSideMode, serverOptionsComputed, multiSort, clientSortOptions)
+	/** 畫面上的排序，兩種模式用同一種格式 */
+	const sortedColumns = computed((): SortedColumn[] => {
+		if (isServerSideMode.value) return serverSort.value
+		const { sortBy: columns = [], sortDesc = [] } = clientSortOptions.value ?? {}
+		const directions = [sortDesc].flat()
+		return [columns].flat().map((column, index) => ({ column, type: directions[index] ? 'desc' : 'asc' }))
+	})
 
 	// 勾選、序號、展開鈕欄
 	const specialColumns = computed((): RenderColumn[] => {
@@ -82,6 +91,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 			field: kind,
 			kind,
 			sortType: 'none',
+			sortOrder: 0,
 			hasExpandButton: kind === 'expand',
 		})
 		return [
@@ -102,15 +112,20 @@ export default function useHeaders(options: UseHeadersOptions) {
 			counts.set(field, count)
 			return `data-${count}-${field}`
 		}
-		const dataColumns = headers.value.map((header) => ({
-			key: getKey(getField(header)),
-			header,
-			field: getField(header),
-			kind: 'data' as const,
-			sortType: (header.sortable && determineHeaderSortState(getField(header))) || ('none' as const),
-			// expandColumn 的預設值是空字串，不能和 value 是空字串的欄位配對
-			hasExpandButton: ifHasExpandSlot.value && !!expandColumn.value && getField(header) === expandColumn.value,
-		}))
+		const dataColumns = headers.value.map((header): RenderColumn => {
+			const field = getField(header)
+			const sortIndex = sortedColumns.value.findIndex(({ column }) => column === field)
+			return {
+				key: getKey(field),
+				header,
+				field,
+				kind: 'data',
+				sortType: (header.sortable && sortedColumns.value[sortIndex]?.type) || 'none',
+				sortOrder: sortIndex + 1,
+				// expandColumn 的預設值是空字串，不能和 value 是空字串的欄位配對
+				hasExpandButton: ifHasExpandSlot.value && !!expandColumn.value && field === expandColumn.value,
+			}
+		})
 		const onSide = (side: ReturnType<typeof getFixedSide>) => dataColumns.filter(({ header }) => getFixedSide(header) === side)
 		return [...specialColumns.value, ...onSide('left'), ...onSide(undefined), ...onSide('right')]
 	})
@@ -129,69 +144,12 @@ export default function useHeaders(options: UseHeadersOptions) {
 		updateClientSort(newSortBy, newSortType)
 	}
 
-	// 多重排序輔助方法
-	const isMultiSorting = computed(() => (headerText: string): boolean => {
-		const sortByArray = isServerSideMode.value ? serverOptionsComputed.value?.sortBy : clientSortOptions.value?.sortBy
-
-		return Array.isArray(sortByArray) && sortByArray.includes(headerText)
-	})
-
-	const getMultiSortNumber = computed(() => (headerText: string): number | false => {
-		const sortByArray = isServerSideMode.value ? serverOptionsComputed.value?.sortBy : clientSortOptions.value?.sortBy
-
-		return Array.isArray(sortByArray) ? sortByArray.indexOf(headerText) + 1 : false
-	})
-
 	return {
 		clientSortOptions,
 		columns,
 		headersForRender,
 		updateSortField,
-		isMultiSorting,
-		getMultiSortNumber,
 		sortHostChangeCount,
 		forgetSortRequest,
-	}
-}
-
-function useSortState(
-	isServerSideMode: ComputedRef<boolean>,
-	serverOptionsComputed: WritableComputedRef<ServerOptions | null>,
-	multiSort: Ref<boolean>,
-	clientSortOptions: Ref<ClientSortOptions | null>,
-) {
-	const determineHeaderSortState = (headerValue: string): SortType | 'none' => {
-		if (!isServerSideMode.value || !serverOptionsComputed.value) {
-			return getClientSortState(headerValue)
-		}
-		return getServerSortState(headerValue)
-	}
-
-	const getClientSortState = (headerValue: string): SortType | 'none' => {
-		if (!clientSortOptions.value) return 'none'
-
-		const { sortBy: clientSortBy, sortDesc } = clientSortOptions.value
-
-		if (multiSort.value && Array.isArray(clientSortBy) && Array.isArray(sortDesc)) {
-			const index = clientSortBy.indexOf(headerValue)
-			return index !== -1 ? (sortDesc[index] ? 'desc' : 'asc') : 'none'
-		}
-
-		return headerValue === clientSortBy ? (sortDesc ? 'desc' : 'asc') : 'none'
-	}
-
-	const getServerSortState = (headerValue: string): SortType | 'none' => {
-		const { sortBy: serverSortBy, sortType: serverSortType } = serverOptionsComputed.value!
-
-		if (multiSort.value && Array.isArray(serverSortBy) && Array.isArray(serverSortType)) {
-			const index = serverSortBy.indexOf(headerValue)
-			return index !== -1 ? serverSortType[index] : 'none'
-		}
-
-		return headerValue === serverSortBy && serverSortType ? (serverSortType as SortType) : 'none'
-	}
-
-	return {
-		determineHeaderSortState,
 	}
 }

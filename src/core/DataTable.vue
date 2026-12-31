@@ -42,8 +42,6 @@
 						expandColumnLabel: messages.expandRowLabel,
 						multiSort,
 					}"
-					:is-multi-sorting="isMultiSorting"
-					:get-multi-sort-number="getMultiSortNumber"
 					:get-column-style="getColumnStyle"
 					@header-click="handleHeaderClick"
 					@toggle-select-all="toggleSelectAll" />
@@ -53,13 +51,7 @@
 
 				<tbody v-else-if="columns.length" class="vdt-tbody">
 					<!-- Body Prepend Slot -->
-					<slot
-						name="body-prepend"
-						v-bind="{
-							items: slotPageItems,
-							pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage },
-							headers: headersForRender,
-						}"></slot>
+					<slot name="body-prepend" v-bind="bodyExtraSlotProps"></slot>
 					<!-- Table Rows -->
 					<template v-for="(item, index) in slotPageItems" :key="rowRenderKeys[index]">
 						<TableBodyRow
@@ -105,14 +97,7 @@
 						</TableExpandRow>
 					</template>
 					<!-- Body Append Slot -->
-					<slot
-						name="body-append"
-						v-bind="{
-							items: slotPageItems,
-							pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage },
-							headers: headersForRender,
-						}">
-					</slot>
+					<slot name="body-append" v-bind="bodyExtraSlotProps"></slot>
 				</tbody>
 			</table>
 
@@ -145,6 +130,7 @@
 				v-else
 				:footer="footerSlotProps"
 				:pagination-labels="{ navigation: messages.paginationLabel, previous: messages.previousPageLabel, next: messages.nextPageLabel }"
+				:select-page="selectPage"
 				:show-shadow="showLeftShadow">
 				<!-- 傳遞所有 footer 相關的插槽 -->
 				<template v-for="name in footerSlotNames" #[name]="slotData">
@@ -371,31 +357,31 @@ const footerSlotProps = computed<FooterSlotProps<T>>(() => ({
 const { serverOptionsComputed, updateServerOptionsPage, updateServerOptionsSort, updateServerOptionsRowsPerPage } = useServerOptions({
 	serverOptions,
 	multiSort,
+	fallbackRowsPerPage: settings.fallbackRowsPerPage,
 	emits,
 })
 
-const { clientSortOptions, columns, headersForRender, updateSortField, isMultiSorting, getMultiSortNumber, sortHostChangeCount, forgetSortRequest } =
-	useHeaders({
-		showIndexSymbol,
-		fixedCheckbox,
-		headers,
-		ifHasExpandSlot,
-		indexColumnWidth,
-		isBound,
-		isMultipleSelectable,
-		isServerSideMode,
-		mustSort,
-		serverOptionsComputed,
-		showIndex,
-		sortBy,
-		sortType,
-		multiSort,
-		expandColumn,
-		updateServerOptionsSort,
-		onSortRequest: (options) => requestFirstPage(options),
-		onSortStored: () => applyFirstPage(),
-		emits,
-	})
+const { clientSortOptions, columns, headersForRender, updateSortField, sortHostChangeCount, forgetSortRequest } = useHeaders({
+	showIndexSymbol,
+	fixedCheckbox,
+	headers,
+	ifHasExpandSlot,
+	indexColumnWidth,
+	isBound,
+	isMultipleSelectable,
+	isServerSideMode,
+	mustSort,
+	serverOptionsComputed,
+	showIndex,
+	sortBy,
+	sortType,
+	multiSort,
+	expandColumn,
+	updateServerOptionsSort,
+	onSortRequest: (options) => requestFirstPage(options),
+	onSortStored: () => applyFirstPage(),
+	emits,
+})
 
 const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, hostChangeCount, forgetSentRowsPerPage } = useRows({
 	isBound,
@@ -410,7 +396,7 @@ const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, h
 	emits,
 })
 
-const { searchFieldKey, totalItems, totalItemsLength } = useTotalItems({
+const { searchKey, totalItems, totalItemsLength } = useTotalItems({
 	clientSortOptions,
 	filterOptions,
 	headers,
@@ -436,14 +422,8 @@ const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
 	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
 )
 
-// client 模式：使用端改每頁筆數、排序、搜尋或篩選時回到第 1 頁。任一項改變就會產生新的陣列；搜尋中切換欄位會換一批結果，也算在內
-const resetKey = computed(() => [
-	hostChangeCount.value,
-	sortHostChangeCount.value,
-	filterOptionsSnapshot.value,
-	searchValue.value,
-	searchValue.value === '' ? undefined : searchFieldKey.value,
-])
+// client 模式：使用端改每頁筆數、排序、搜尋或篩選時回到第 1 頁。任一項改變就會產生新的陣列；搜尋中切換欄位或比對方式會換一批結果，也算在內
+const resetKey = computed(() => [hostChangeCount.value, sortHostChangeCount.value, filterOptionsSnapshot.value, searchKey.value])
 
 const {
 	currentPaginationNumber,
@@ -453,6 +433,7 @@ const {
 	nextPage,
 	prevPage,
 	updatePage,
+	selectPage,
 	updateCurrentPaginationNumber,
 	requestFirstPage,
 	applyFirstPage,
@@ -485,11 +466,26 @@ const { currentPageFirstIndex, currentPageLastIndex, pageItems, prevPageEndIndex
 // 對外（slot）以使用者的列型別 T 呈現；執行時就是使用端傳入的同一批物件
 const slotPageItems = computed(() => pageItems.value as unknown as T[])
 
+/** body-prepend 與 body-append 共用的參數 */
+const bodyExtraSlotProps = computed(() => ({
+	items: slotPageItems.value,
+	pagination: {
+		isFirstPage: isFirstPage.value,
+		isLastPage: isLastPage.value,
+		currentPaginationNumber: currentPaginationNumber.value,
+		maxPaginationNumber: maxPaginationNumber.value,
+		nextPage,
+		prevPage,
+		updatePage,
+	},
+	headers: headersForRender.value,
+}))
+
 const rowRenderKeys = computed(() => getRowRenderKeys(pageItems.value, itemKey.value))
 
 // 列或順序改變時才是新的陣列；直接修改響應式的列時，由下方的 watch 以 deep 得知
-const stablePageItems = useStableRows(() => pageItems.value)
-const stableTotalItems = useStableRows(() => (isServerSideMode.value ? null : totalItems.value))
+const stablePageItems = useStableRows({ getRows: () => pageItems.value })
+const stableTotalItems = useStableRows({ getRows: () => (isServerSideMode.value ? null : totalItems.value) })
 
 const { isRowExpandable, isRowExpanded, toggleRowExpanded, collapseAllRows, collapseCount, getRowIdentity } = useExpandableRow({
 	expandedKeys,
@@ -604,14 +600,12 @@ watch([rowsPerPageRef, isServerSideMode] as const, ([value, isServer], [, wasSer
 	}
 })
 
-// server 模式的頁碼在 loading 結束時才同步，重新載入的收合由 useExpandableRow 處理
-watch(
-	[() => isServerSideMode.value || currentPaginationNumber.value, clientSortOptions, searchFieldKey, searchValue, filterOptionsSnapshot],
-	() => {
-		collapseAllRows()
-	},
-	{ deep: true },
+// client 模式換頁、排序、搜尋或篩選時收合，任一項改變就會產生新的陣列。
+// server 模式不使用這些設定，重新載入的收合由 useExpandableRow 處理
+const collapseKey = computed(() =>
+	isServerSideMode.value ? null : [currentPaginationNumber.value, clientSortOptions.value, searchKey.value, filterOptionsSnapshot.value],
 )
+watch(collapseKey, collapseAllRows)
 
 // 列或順序改變、或直接修改響應式的列時才通知。交出複本：使用端可能修改收到的陣列
 watch(stablePageItems, (rows) => rows && emits('updatePageItems', [...rows]), { deep: true })

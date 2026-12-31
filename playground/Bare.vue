@@ -185,6 +185,52 @@
 		</DataTable>
 	</section>
 
+	<!-- reference.md 的單選範例：點列與單選鈕共用一個 id -->
+	<section data-testid="single-select">
+		<output>{{ picked ?? '-' }}</output>
+		<DataTable
+			:headers="pickHeaders"
+			:items="items"
+			item-key="id"
+			:rows-per-page="3"
+			:rows-items="[3]"
+			:body-row-class-name="({ id }) => (id === picked ? 'is-picked' : '')"
+			@click-row="({ id }) => (picked = id)">
+			<template #item-pick="{ id, name }"
+				><input v-model="picked" type="radio" name="picked-user" :value="id" :aria-label="`Pick ${name}`"
+			/></template>
+		</DataTable>
+	</section>
+
+	<!-- 只自訂一種、或兩種頁尾版面都自訂：同一時間只能看到一種 -->
+	<section v-for="kind in footerKinds" :key="kind" :data-testid="`footer-${kind}`" style="width: 800px">
+		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5">
+			<template v-if="kind !== 'desktop'" #footer-mobile="{ nextPage }"><button type="button" @click="nextPage">手機頁尾</button></template>
+			<template v-if="kind !== 'mobile'" #footer-desktop="{ nextPage }"><button type="button" @click="nextPage">桌機頁尾</button></template>
+		</DataTable>
+	</section>
+
+	<!-- 只有一欄而且固定：放得下就不能多出捲動範圍 -->
+	<section data-testid="fixed-only" style="width: 500px">
+		<DataTable
+			:headers="[{ text: 'Name', value: 'name', fixed: 'left' }]"
+			:items="items.slice(0, 2)"
+			item-key="id"
+			hide-footer
+			scroll-region-label="只有一欄" />
+	</section>
+
+	<!-- 展開內容裡的表格放得下，外層要捲動：陰影只看自己的表格 -->
+	<section data-testid="fixed-nested" style="width: 500px">
+		<DataTable class="outer" :headers="wideHeaders" :items="items.slice(0, 1)" item-key="id" :expanded-keys="[1]" hide-footer>
+			<template #expand>
+				<div style="width: 450px">
+					<DataTable class="inner" :headers="narrowHeaders" :items="items.slice(0, 1)" item-key="id" hide-footer />
+				</div>
+			</template>
+		</DataTable>
+	</section>
+
 	<!-- 載入遮罩：左右固定欄、兩個方向都會捲動；展開內容裡的表格一直在載入 -->
 	<section data-testid="loading">
 		<label><input v-model="loading.on" type="checkbox" /> loading</label>
@@ -237,11 +283,16 @@ const wideHeaders: Header[] = [
 	{ text: 'City', value: 'city', width: 260 },
 	{ text: 'Id', value: 'id', fixed: true, fixedPosition: 'right', width: 80 },
 ]
+const narrowHeaders: Header[] = [
+	{ text: 'Name', value: 'name', fixed: 'left', width: 110 },
+	{ text: 'City', value: 'city', width: 110 },
+	{ text: 'Id', value: 'id', fixed: 'right', width: 110 },
+]
 const loadingHeaders: Header[] = [
 	{ text: 'Name', value: 'name', fixed: 'left', width: 120, sortable: true },
 	{ text: 'Email', value: 'email', width: 260, sortable: true },
 	{ text: 'City', value: 'city', width: 260 },
-	{ text: '', value: 'actions', fixed: 'right', width: 90 },
+	{ text: 'Actions', value: 'actions', fixed: 'right', width: 90 },
 ]
 const items: Item[] = Array.from({ length: 12 }, (_, i) => ({
 	id: i + 1,
@@ -271,9 +322,14 @@ const slotSelected = shallowRef<OwnFieldRow[]>([])
 
 const expandedKeys = ref<number[]>([1, 4])
 
+const picked = ref<number>()
+const pickHeaders: Header[] = [{ text: 'Pick', value: 'pick', width: 60 }, ...headers]
+
 const loading = reactive({ on: false, fixedHeader: true, empty: false, log: [] as string[] })
 
 const modes = ['unset', 'light', 'dark', 'auto'] as const
+
+const footerKinds = ['mobile', 'desktop', 'both'] as const
 
 const checkboxKinds = ['builtin', 'native', 'label', 'button', 'display'] as const
 type Kind = (typeof checkboxKinds)[number]
@@ -303,6 +359,10 @@ const update = (kind: Kind, rows: Item[]) => {
 	width: 100px;
 	padding: 4px;
 	border: 1px solid;
+}
+
+.is-picked {
+	background-color: rgb(254, 243, 199);
 }
 
 .scroll-table {

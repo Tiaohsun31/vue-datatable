@@ -122,6 +122,9 @@ an `index` field of your own, which the other slots still receive.
 <template #item-index="{ index }">No. {{ index }}</template>
 ```
 
+Without `show-index`, `#item-index` is the slot of a column of your own whose `value` is `index`, and `index` is your field. Do not name
+a column without such a field `index` (e.g. one for buttons): the type still promises a number, but there is none.
+
 ## Selection Slots
 
 ### `selection-checkbox`
@@ -213,6 +216,7 @@ Customize the rows-per-page selector.
 ### `footer-desktop` / `footer-mobile`
 
 Replace one footer layout (mobile is shown when the viewport is below 640px, or the table itself below 560px).
+Only the one that fits is shown, also when you replace both (since 4.0; before, your content was always visible).
 
 ### `footer-content`
 

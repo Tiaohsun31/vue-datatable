@@ -137,6 +137,18 @@ Available: `--vdt-text-xs`, `--vdt-text-sm`, `--vdt-leading-sm`, `--vdt-space-1`
 `--vdt-expand-duration` is the duration of the expand and collapse animation, `0.25s` by default. `0s` (with the unit) turns
 it off.
 
+### Variables to leave alone
+
+The table sets these itself. They are not a public API, and setting them has no reliable effect:
+
+| Variable | To change it, use instead |
+| --- | --- |
+| `--vdt-column-min-width`, `--vdt-table-min-width` | `Header.width`, or a class with a `min-width` from `headerItemClassName` |
+| `--vdt-loading-width`, `--vdt-loading-height`, `--vdt-loading-viewport-width`, `--vdt-loading-viewport-height` | Measured. Style `.vdt-loading-overlay`, or use the `loading` slot |
+| `--vdt-scrollbar-thumb`, `--vdt-scrollbar-thumb-hover` | `.vdt-table-container { scrollbar-color: … }` |
+| `--vdt-color-scheme` | `.vdt-table-wrapper { color-scheme: … }` |
+| `--vdt-dark-weight` | The `mode` prop, or the derived color itself, e.g. `--color-vdt-primary-strong` |
+
 ## Coming from v2
 
 The 50–950 color scale (`--color-vdt-500` … with `!important`) was removed in v3. Set `--color-vdt-primary` instead.

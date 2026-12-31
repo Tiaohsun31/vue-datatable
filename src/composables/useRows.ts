@@ -25,11 +25,8 @@ export interface UseRowsOptions {
 export default function useRows(options: UseRowsOptions) {
 	const { isBound, isServerSideMode, rowsItems, serverOptions, rowsPerPage, hasOwnRowsPerPage, hideFooter, onRequest, onStored, emits } = options
 
-	/** server 模式使用端給的筆數；無效時當成沒給，與 client 模式一致 */
-	const serverValue = computed(() => {
-		const value = serverOptions.value?.rowsPerPage
-		return isValidRowsPerPage(value) ? value : undefined
-	})
+	/** server 模式使用端給的筆數，無效的已由 useServerOptions 換成預設值 */
+	const serverValue = computed(() => serverOptions.value?.rowsPerPage)
 	const hostValue = computed(() => serverValue.value ?? rowsPerPage.value)
 	const followsHost = () => isServerSideMode.value || isBound('rowsPerPage')
 
@@ -42,7 +39,7 @@ export default function useRows(options: UseRowsOptions) {
 		const showsAll = !isServerSideMode.value && hideFooter.value && !isPagedWithoutFooter.value
 		return showsAll ? Infinity : currentValue.value
 	})
-	// 選單要補上兩個筆數，使用者切換後才選得回來：掛載時的，以及使用端之後改成的
+	// 選單要補上這兩個筆數，使用者切換後才選得回來：掛載時的，以及使用端之後改成的（包含呼叫 updateRowsPerPage）
 	const initialValue = currentValue.value
 	const unlistedValue = ref<number>()
 	const isUnlisted = (value: number | undefined): value is number => value !== undefined && !rowsItems.value.includes(value)
@@ -51,7 +48,8 @@ export default function useRows(options: UseRowsOptions) {
 	})
 
 	const rowsItemsComputed = computed((): number[] => {
-		const missing = [...new Set([initialValue, unlistedValue.value])].filter(isUnlisted)
+		// 目前的筆數一定要列出：使用端可能換掉了選項
+		const missing = [...new Set([initialValue, unlistedValue.value, currentValue.value])].filter(isUnlisted)
 		if (!missing.length) return rowsItems.value
 		// 使用端的選項由小到大時依序插入，否則維持它的順序，補上的放最前面
 		const isAscending = rowsItems.value.every((value, index, all) => index === 0 || all[index - 1]! <= value)
@@ -107,6 +105,7 @@ export default function useRows(options: UseRowsOptions) {
 	const updateRowsPerPage = (option: number) => {
 		const next = Number(option)
 		if (!isValidRowsPerPage(next)) return
+		if (!rowsItemsComputed.value.includes(next)) unlistedValue.value = next
 		if (isServerSideMode.value) {
 			currentValue.value = next
 			return

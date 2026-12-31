@@ -181,6 +181,7 @@ server-side mode.
 | `SimpleFilterOption` | `FilterOption`. A misspelled `comparison` is now an error | Yes |
 | An untyped array of filters: `const list = []`, then `list.push(…)` | `const list: FilterOption[] = []`. Typing only the surrounding `computed<FilterOption[]>` is not enough | Yes |
 | `criteria: null` | `criteria: ''` to find empty values. `null` never matched | Yes |
+| `createFilter.number` or `NumberFilterOption` with `'between'` and a single number, with another comparison and a range, or with a comparison that can be either | `'between'` takes `[min, max]`, the others one number: see [Numbers](./filterOptions.md#numbers). `NumberFilterOption` is now a union: a wrapper with one `criteria: number \| [number, number]` parameter, `interface … extends NumberFilterOption` and assigning to `option.criteria` fail | Yes |
 | `sortType` of `Header` | `sortType` of the `header` and `header-{value}` slots | No |
 | `TextDirection` | Delete: nothing used it | Yes |
 | The second parameter (`rowNumber`) of `disabledRows` and `BodyRowDisabledFunction` | Delete: it was never passed | Yes |
@@ -235,18 +236,27 @@ app-wide default is `'auto'` or `'dark'`.
 | Change in 4.0 | Keep the old behavior | On 3.3 |
 | --- | --- | --- |
 | **`hideFooter` shows every row** (client-side mode); it used to show the first 25 | `:rows-per-page="25"` on the table. **Required when you hide the footer and page with your own controls**; an app-wide default does not count | Yes |
-| `rowsPerPage` that is `null`, `0`, negative or `NaN` counts as omitted. `Infinity` shows every row. Such numbers passed to `updateRowsPerPage` are ignored | — | — |
+| `rowsPerPage` that is `null`, `0`, negative, `NaN` or not a whole number counts as omitted. `Infinity` shows every row. Such numbers passed to `updateRowsPerPage` are ignored | — | — |
 | `currentPage` or `serverOptions.page` below 1, `NaN` or not a whole number shows page 1 | — | — |
 | `update:serverOptions` sends back the fields you added to `serverOptions`, such as `keyword`; it used to drop them | Take only the fields you need from the event | — |
 | A `rowsPerPage` missing from `rowsItems` is added in order (25, **30**, 50) when your list is ascending; it used to be first | — | — |
+| `#footer-mobile` and `#footer-desktop` are only shown in their own layout (see [Appearance](#appearance)); your content used to be visible at every width | `#footer-content` is shown at every width. Media queries of your own that hide them can be deleted | — |
+| Changing `searchType` during a search goes back to page 1 and collapses expanded rows, like `searchField` | Bind `currentPage` and `expandedKeys` | — |
 | Without rows the footer shows `0–0 of 0`: `currentPageFirstIndex` is 0, in the slots and on the instance too. It used to be 1, or 51 on page 3 | For an offset, use `Math.max(0, currentPageFirstIndex - 1)` | — |
 | Changing `rowsPerPage` after mount (the unbound prop or the app-wide default) no longer adds the number to the selector | List it in `rowsItems` | Yes |
 | Changing the rows per page with an instance method and then the page keeps that page; it used to go back to page 1 | Call `updatePage(1)` last | Yes |
+
+### Filters
+
+| Change in 4.0 | Keep the old behavior | On 3.3 |
+| --- | --- | --- |
+| **Number filters (`>`, `>=`, `<`, `<=`, `between`) only match values that are a number as a whole.** They used to read the number at the start: `'12px'` as 12, `'1,234'` as 1, `'2026-12-31'` as 2026. Such rows are no longer found, without an error | `createFilter.custom(field, (value, min) => parseFloat(value) >= min, min)`, or convert the values properly | Yes |
 
 ### Selection
 
 | Change in 4.0 | Keep the old behavior | On 3.3 |
 | --- | --- | --- |
+| `clickRowToSelect` does nothing while `itemsSelected` is `null` or omitted; it used to emit `selectRow` and `update:itemsSelected` | Handle `clickRow` | Yes |
 | **The header checkbox only changes the rows in range**: those matching the search and filters (client-side) or the current page (server-side). It used to replace or clear the whole selection | To clear everything, set `itemsSelected` to `[]` yourself | Yes |
 | Rows disabled by `disabledRows` show whether they are selected, and the header checkbox neither adds nor removes them. They used to look unchecked and were dropped | Remove them from `itemsSelected` yourself | Yes |
 | The state of the header checkbox depends only on the selectable rows in range | — | — |

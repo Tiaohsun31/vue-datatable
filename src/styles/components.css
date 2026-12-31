@@ -66,6 +66,16 @@
 		outline: none;
 	}
 
+	/* 頁尾依表格的寬度切換版面，見下方的 @container */
+	:where(.vdt-footer-section) {
+		container: vdt-footer / inline-size;
+	}
+
+	/* 給下方加大點擊範圍的 ::before 定位 */
+	:where(.vdt-expand-btn) {
+		position: relative;
+	}
+
 	/* 欄寬由元件寫在儲存格上。只比對自己帶有變數的儲存格，巢狀表格才不會繼承到外層的欄寬 */
 	:where(.vdt-thead-th, .vdt-tbody-td):where([style*='--vdt-column-min-width']) {
 		min-width: var(--vdt-column-min-width);
@@ -90,11 +100,6 @@
 .vdt-scroll-hint,
 .vdt-footer-section {
 	flex-shrink: 0;
-}
-
-/* 頁尾依表格的寬度切換版面，見下方的 @container */
-.vdt-footer-section {
-	container: vdt-footer / inline-size;
 }
 
 .vdt-scroll-hint {
@@ -278,13 +283,20 @@
 	width: 100%;
 }
 
-.vdt-footer-desktop {
+/* .vdt-footer-slot--*：使用端自訂的頁尾版面，只負責切換，不加內距 */
+.vdt-footer-desktop,
+.vdt-footer-slot--desktop {
 	display: none;
 }
 
 @media (min-width: 640px) {
-	.vdt-footer-mobile {
+	.vdt-footer-mobile,
+	.vdt-footer-slot--mobile {
 		display: none;
+	}
+
+	.vdt-footer-slot--desktop {
+		display: block;
 	}
 
 	.vdt-footer-desktop {
@@ -298,11 +310,13 @@
 
 /* 螢幕夠寬、但表格放在側欄等窄的位置：完整頁尾放不下，也改用簡化頁尾 */
 @container vdt-footer (max-width: 559.98px) {
-	.vdt-footer-mobile {
+	.vdt-footer-mobile,
+	.vdt-footer-slot--mobile {
 		display: block;
 	}
 
-	.vdt-footer-desktop {
+	.vdt-footer-desktop,
+	.vdt-footer-slot--desktop {
 		display: none;
 	}
 }
@@ -660,7 +674,6 @@
 
 /* ===== 展開按鈕 / 展開列內層 ===== */
 .vdt-expand-btn {
-	position: relative;
 	display: inline-flex;
 	align-items: center;
 	padding: 0;
@@ -835,37 +848,28 @@
 }
 
 /* ===== 固定列 ===== */
-/* 最後一個左側固定列的陰影 */
-:where(.vdt-table-wrapper) .fixed-left-shadow::after {
+/* 固定欄邊緣的陰影，畫在相鄰的欄位上。只在那一側有被捲走的內容時才建立：
+   一直存在的話，只剩固定欄時會多出 36px 的捲動範圍。
+   以子層選擇器限定自己的表格，展開內容裡的表格不受外層的捲動影響 */
+:where(.vdt-table-container--shadow-left > .vdt-table > * > *) > .fixed-left-shadow::after,
+:where(.vdt-table-container--shadow-right > .vdt-table > * > *) > .fixed-right-shadow::after {
 	content: '';
 	position: absolute;
 	top: 0;
-	right: -36px;
 	width: 36px;
 	height: 100%;
 	pointer-events: none;
-	box-shadow: none;
 }
 
-/* 左側有被捲走的內容時顯示（scrollLeft > 0） */
-.vdt-table-container--shadow-left .fixed-left-shadow::after {
+/* 左側有被捲走的內容（scrollLeft > 0） */
+:where(.vdt-table-container--shadow-left > .vdt-table > * > *) > .fixed-left-shadow::after {
+	right: -36px;
 	box-shadow: inset 6px 0 5px -3px rgba(0, 0, 0, 0.2);
 }
 
-/* 右側固定列陰影效果 */
-:where(.vdt-table-wrapper) .fixed-right-shadow::after {
-	content: '';
-	position: absolute;
-	top: 0;
+/* 右側還有未顯示的內容（scrollLeft + clientWidth < scrollWidth） */
+:where(.vdt-table-container--shadow-right > .vdt-table > * > *) > .fixed-right-shadow::after {
 	left: -36px;
-	width: 36px;
-	height: 100%;
-	pointer-events: none;
-	box-shadow: none;
-}
-
-/* 右側還有未顯示的內容時顯示（scrollLeft + clientWidth < scrollWidth） */
-.vdt-table-container--shadow-right .fixed-right-shadow::after {
 	box-shadow: inset -6px 0 5px -3px rgba(0, 0, 0, 0.2);
 }
 

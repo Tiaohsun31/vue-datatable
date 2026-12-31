@@ -145,3 +145,40 @@ test.describe('每頁筆數選單', () => {
 		})
 	}
 })
+
+// [D31]：螢幕不足 640px，或表格不足 560px 時使用簡化頁尾
+test.describe('自訂頁尾版面', () => {
+	for (const [viewport, table, isDesktop] of [
+		[1200, 610, true],
+		[1200, 560, true],
+		[1200, 559, false],
+		[640, 600, true],
+		[639, 600, false],
+		[390, 375, false],
+	] as const) {
+		test(`視窗 ${viewport}px、表格 ${table}px 只顯示${isDesktop ? '桌機' : '手機'}版`, async ({ page }) => {
+			await page.setViewportSize({ width: viewport, height: 900 })
+			for (const kind of ['mobile', 'desktop', 'both']) {
+				const section = page.getByTestId(`footer-${kind}`)
+				await section.evaluate((el, width) => (el.style.width = `${width}px`), table)
+				const mobile = kind === 'desktop' ? section.locator('.vdt-footer-mobile') : section.getByText('手機頁尾')
+				const desktop = kind === 'mobile' ? section.locator('.vdt-footer-desktop') : section.getByText('桌機頁尾')
+				await expect(desktop).toBeVisible({ visible: isDesktop })
+				await expect(mobile).toBeVisible({ visible: !isDesktop })
+			}
+		})
+	}
+
+	test('自訂的內容不多出內距，沒顯示的那一種不能聚焦', async ({ page }) => {
+		const footer = page.getByTestId('footer-both').locator('.vdt-footer')
+		const button = footer.getByText('桌機頁尾')
+		const offset = await button.evaluate((el) => {
+			const outer = el.closest('.vdt-footer')!
+			return el.getBoundingClientRect().left - outer.getBoundingClientRect().left - outer.clientLeft
+		})
+		// 按鈕自己的外距在 WebKit 是 2px
+		expect(offset).toBeLessThanOrEqual(2)
+		await footer.getByText('手機頁尾').evaluate((el) => el.focus())
+		expect(await page.evaluate(() => document.activeElement?.textContent)).not.toBe('手機頁尾')
+	})
+})

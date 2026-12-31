@@ -18,6 +18,7 @@ import DataTable, {
 	type FooterSlotProps,
 	type Header,
 	type LocaleName,
+	type NumberFilterOption,
 	type ServerOptions,
 } from '../../src/index'
 
@@ -153,6 +154,18 @@ export const wrongComparison: FilterOption = { field: 'age', comparison: '=>', c
 export const nullCriteria: FilterOption = { field: 'note', comparison: '=', criteria: null }
 // @ts-expect-error 大小比較只接受數字
 export const wrongCriteria: FilterOption = { field: 'age', comparison: '>=', criteria: '18' }
+
+// between 只接受 [最小, 最大]，其他只接受單一數字
+export const range: NumberFilterOption = { field: 'age', comparison: 'between', criteria: [1, 5] }
+export const numberFilter = (comparison: '>' | '<=', min: number): NumberFilterOption => createFilter.number('age', comparison, min)
+// @ts-expect-error 少了範圍
+export const betweenOne: NumberFilterOption = { field: 'age', comparison: 'between', criteria: 10 }
+// @ts-expect-error 多了範圍
+export const atLeastRange: FilterOption = { field: 'age', comparison: '>=', criteria: [1, 5] }
+// @ts-expect-error 少了範圍
+createFilter.number('age', 'between', 10)
+// @ts-expect-error 多了範圍
+createFilter.number('age', '>=', [1, 5])
 
 export const disabled: BodyRowDisabledFunction<Row> = (row) => row.id === 1
 // @ts-expect-error 執行時沒有第二個參數

@@ -1,11 +1,15 @@
 import type { Item } from '../types/public'
+import { toText } from './toText'
 
-/** 依內容組成的 key。不快取：使用端可能就地修改列，快取會停在舊內容 */
+/**
+ * 依內容組成的 key。不快取：使用端可能就地修改列，快取會停在舊內容。
+ * 每段文字前面加上長度，欄位的內容含有分隔符號時才不會混淆；開頭的 \0 用來與明確的識別區分
+ */
 function contentKey(item: Item): string {
-	return Object.keys(item)
+	const parts = Object.keys(item)
 		.sort()
-		.map((k) => `${k}:${String(item[k])}`)
-		.join('|')
+		.flatMap((name) => [name, toText(item[name], '[object Object]')])
+	return `\0${parts.map((part) => `${part.length}:${part}`).join('')}`
 }
 
 /** 明確的識別：itemKey 欄位 → item.key（含 0），保持原值；都沒有時是 undefined */

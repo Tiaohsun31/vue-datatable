@@ -577,6 +577,21 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **不提供 CommonJS 專用的型別檔（`.d.cts`）、不加 `engines`**。理由：前者只影響以 `require` 載入又使用 `nodenext` 的 TypeScript 專案；後者限制的是 Node，本套件在瀏覽器執行。
 - **`package.json` 開放 `./package.json`**，並移除與 `types` 重複的 `typings`。
 
+### [D35] 全面盤點後的調整（2026-12-31 追加，v4）
+
+使用者另開 session 盤點整個專案，並授權在確認屬實、做法合適時直接修正。沒有改變既有決策的缺陷見 [CHANGELOG](../../CHANGELOG.md)，這裡只記新增的規則。
+
+- **server 模式的筆數無效或沒給時，一律用全域預設值，再來是 25**，畫面與 `update:serverOptions` 相同，不採用 `rowsPerPage` prop。理由：型別是 `rowsPerPage: number`，送回 `undefined` 會讓使用端的請求少一個參數。
+- **每頁筆數只接受正整數與 `Infinity`**，其他當成沒傳。理由：小數會產生空白頁與小數序號，沒有合理用途。
+- **搜尋中改變 `searchType`，與改變 `searchField` 相同**：回到第 1 頁並收合。沒有搜尋時改變兩者都沒有影響。server 模式忽略的 prop 不收合展開列。
+- **`clickRowToSelect` 只在有開啟選取時作用**。
+- **內建頁碼可以撤回還沒存回的換頁**（[D2]）。只有內建頁碼會略過目前頁；實例方法與 slot 的 `updatePage` 維持原樣，使用端可能用 `updatePage(1)` 重新載入。
+- **自訂的 `footer-mobile`、`footer-desktop` 也依版面切換**（[D31]），由外層的 `.vdt-footer-slot--mobile`、`.vdt-footer-slot--desktop` 控制，不加內距。
+- **`itemKey` 指向的欄位應為字串或數字**，只寫進文件。不在執行時限制，理由：`bigint` 目前可以正常選取與展開，限制會影響既有使用者。
+- **不依 `showIndex` 區分 `item-index` 的型別**，只寫進文件。理由：需要多一個公開的泛型參數，而問題只在自訂欄位剛好叫 `index`、資料又沒有這個欄位時發生。
+- **數字篩選只接受整個值是數字的資料**，`between` 只接受 `[最小, 最大]`，其他只接受單一數字（使用者另行決定，2026-12-31）。理由：先前只取開頭的數字，`'1,234'` 會當成 1，結果錯誤又沒有提示，也與文件不符。陣列不算數字；有自訂 `toString` 的物件（例如高精度小數）仍會轉換。
+- **單選列不新增 API**：以原生單選鈕加 `clickRow` 就能做到，範例在 [reference.md](../api/reference.md#select-a-single-row)。
+
 ## 設計：全域預設值（3.3）
 
 ```ts
@@ -658,7 +673,9 @@ CMS 每個列表頁重複同一組設定：`theme="violet"` 10 次，`mode="ligh
 
 ## 待決事項
 
-目前沒有。其餘 v4 項目的 grilling 已完成（2026-12-30），實作順序見〈實作進度〉。
+目前沒有。
+
+其餘 v4 項目的 grilling 已完成（2026-12-30），實作順序見〈實作進度〉。
 
 盤點時發現的既有缺陷已在 3.3 修正（見 [CHANGELOG](../../CHANGELOG.md)）；未修正的在 [todo.md](../todo.md)。
 

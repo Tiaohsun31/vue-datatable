@@ -275,3 +275,37 @@ describe('DataTable server-side mode: the page is beyond the last page', () => {
 		expect(lastServerOptions(w)).toMatchObject({ page: 7 })
 	})
 })
+
+// 表頭的方向、順位、slot 收到的值與下一次送出的排序，必須是同一份
+describe('DataTable server-side multiSort with values that do not match', () => {
+	const columns = ['a', 'b'].map((value) => ({ text: value, value, sortable: true }))
+	const mountSorted = (sort: Record<string, unknown>) =>
+		mount(DataTable, {
+			props: { headers: columns, items: [], multiSort: true, serverItemsLength: 0, serverOptions: { page: 1, rowsPerPage: 20, ...sort } },
+			slots: { header: (props: { sortType: unknown }) => JSON.stringify(props.sortType) },
+		} as never)
+
+	it.each([
+		['a direction is missing', { sortBy: ['a', 'b'], sortType: ['asc'] }, ['"asc"1', '"none"'], [['a'], ['desc']]],
+		[
+			'the first direction is missing',
+			{ sortBy: ['a', 'b'], sortType: [undefined, 'desc'] },
+			['"none"', '"desc"1'],
+			[
+				['b', 'a'],
+				['desc', 'asc'],
+			],
+		],
+		['only the direction is a list', { sortBy: 'a', sortType: ['desc'] }, ['"none"', '"none"'], [['a'], ['asc']]],
+		['only the column is a list', { sortBy: ['a'], sortType: 'desc' }, ['"none"', '"none"'], [['a'], ['asc']]],
+		['both are text, as without multiSort', { sortBy: 'a', sortType: 'asc' }, ['"asc"1', '"none"'], [['a'], ['desc']]],
+	])('%s', async (_, sort, texts, next) => {
+		const w = mountSorted(sort)
+		const cells = w.findAll('.vdt-thead-th')
+		expect(cells.map((th) => th.text())).toEqual(texts)
+		const directions: Record<string, string> = { '"asc"1': 'ascending', '"desc"1': 'descending', '"none"': 'none' }
+		expect(cells.map((th) => th.attributes('aria-sort'))).toEqual(texts.map((text) => directions[text]))
+		await cells[0]!.trigger('click')
+		expect(lastServerOptions(w)).toMatchObject({ sortBy: next[0], sortType: next[1] })
+	})
+})

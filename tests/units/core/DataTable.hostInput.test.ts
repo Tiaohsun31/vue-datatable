@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import DataTable from '@/core/DataTable.vue'
+import DataTablePlugin from '@/index'
 import type { ServerOptions } from '@/types/public'
 
 const headers = [
@@ -165,10 +166,29 @@ describe('serverOptions', () => {
 		expect(last(w).page).toBe(2)
 	})
 
-	it('sends back a rowsPerPage that is missing as it was, not as NaN', () => {
-		const w = mountServer({ rowsPerPage: undefined })
+	it.each([undefined, null, 0, 0.5, Number.NaN])('rowsPerPage %s: sends the number on display', async (rowsPerPage) => {
+		const w = mountServer({ rowsPerPage })
 		api(w).nextPage()
-		expect(last(w)).toEqual({ page: 3, rowsPerPage: undefined })
+		expect(last(w)).toMatchObject({ page: 3, rowsPerPage: 25 })
+		await w.get('.vdt-thead-th').trigger('click')
+		expect(last(w)).toMatchObject({ page: 1, rowsPerPage: 25, sortBy: 'n' })
+	})
+
+	it('uses the default, not the client-side rowsPerPage prop, whenever rowsPerPage is invalid', async () => {
+		const w = mountServer({ page: 1, rowsPerPage: 0 }, { rowsPerPage: 5 })
+		expect(w.get('.vdt-pagination-info').text()).toBe('1–25 of 80')
+		await set(w, { serverOptions: { page: 1, rowsPerPage: 10 } })
+		await set(w, { serverOptions: { page: 2, rowsPerPage: 0 } })
+		expect(w.get('.vdt-pagination-info').text()).toBe('26–50 of 80')
+		expect(last(w)).toBeUndefined()
+	})
+
+	it('uses the app-wide default for an invalid rowsPerPage', () => {
+		const w = mount(DataTable, {
+			props: { headers, items: rows(3), serverOptions: { page: 1, rowsPerPage: 0 }, serverItemsLength: 80 },
+			global: { plugins: [[DataTablePlugin, { defaults: { rowsPerPage: 50 } }]] },
+		} as never)
+		expect(w.get('.vdt-pagination-info').text()).toBe('1–50 of 80')
 	})
 
 	it('sends numbers, as in client-side mode', async () => {
@@ -182,15 +202,18 @@ describe('serverOptions', () => {
 		expect(last(w).rowsPerPage).toBe(25)
 	})
 
-	it.each([0, -1, Number.NaN, null, ''])('rowsPerPage %j falls back to the default instead of drawing endless pages', async (rowsPerPage) => {
-		const w = mountServer({ page: 1, rowsPerPage })
-		expect(w.get('.vdt-pagination-info').text()).toBe('1–25 of 80')
-		await set(w, { serverOptions: { page: 1, rowsPerPage: 10 } })
-		expect(w.get('.vdt-pagination-info').text()).toBe('1–10 of 80')
-		expect(w.emitted('update:serverOptions')).toBeUndefined()
-	})
+	it.each([0, -1, 0.5, 2.5, Number.NaN, null, ''])(
+		'rowsPerPage %j falls back to the default instead of drawing endless pages',
+		async (rowsPerPage) => {
+			const w = mountServer({ page: 1, rowsPerPage })
+			expect(w.get('.vdt-pagination-info').text()).toBe('1–25 of 80')
+			await set(w, { serverOptions: { page: 1, rowsPerPage: 10 } })
+			expect(w.get('.vdt-pagination-info').text()).toBe('1–10 of 80')
+			expect(w.emitted('update:serverOptions')).toBeUndefined()
+		},
+	)
 
-	it.each([0, -1, Number.NaN, null, ''])('ignores %j passed to updateRowsPerPage', async (value) => {
+	it.each([0, -1, 2.5, Number.NaN, null, ''])('ignores %j passed to updateRowsPerPage', async (value) => {
 		const w = mountServer({})
 		api(w).updateRowsPerPage(value)
 		await nextTick()
@@ -243,5 +266,22 @@ describe('Rows-per-page options', () => {
 		[20, [100, 50, 25], [20, 100, 50, 25]],
 	])('a missing %i is added in order', (rowsPerPage, rowsItems, expected) => {
 		expect((mountTable({ rowsPerPage, rowsItems }).vm as unknown as { rowsItems: number[] }).rowsItems).toEqual(expected)
+	})
+})
+
+describe('A rowsPerPage that is not a whole number', () => {
+	const range = (w: Table) => w.get('.vdt-pagination-info').text()
+
+	it.each([0.5, 2.5])('%d counts as not set, in client-side mode', async (rowsPerPage) => {
+		const w = mountTable({ items: rows(60), rowsPerPage })
+		expect(range(w)).toBe('1–25 of 60')
+		;(w.vm as unknown as { updateRowsPerPage: (n: number) => void }).updateRowsPerPage(rowsPerPage)
+		await nextTick()
+		expect(range(w)).toBe('1–25 of 60')
+		expect(w.emitted('update:rowsPerPage')).toBeUndefined()
+	})
+
+	it('Infinity still shows every row', () => {
+		expect(range(mountTable({ items: rows(60), rowsPerPage: Infinity }))).toBe('1–60 of 60')
 	})
 })

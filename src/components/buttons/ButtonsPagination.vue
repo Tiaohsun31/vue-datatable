@@ -10,9 +10,9 @@
 				class="vdt-pagination-item"
 				:class="page === currentPaginationNumber ? 'vdt-pagination-item--active' : 'vdt-pagination-item--button'"
 				:aria-current="page === currentPaginationNumber ? 'page' : undefined"
-				@click="changePage(page)"
-				@keydown.enter.prevent="changePage(page)"
-				@keydown.space.prevent="changePage(page)">
+				@click="$emit('selectPage', page)"
+				@keydown.enter.prevent="$emit('selectPage', page)"
+				@keydown.space.prevent="$emit('selectPage', page)">
 				<span class="vdt-pagination-item__label">
 					{{ page }}
 				</span>
@@ -35,11 +35,8 @@ const props = defineProps<{
 	currentPaginationNumber: number
 }>()
 
-const emits = defineEmits<{ updatePage: [page: number] }>()
-
-const changePage = (page: number) => {
-	if (page !== props.currentPaginationNumber) emits('updatePage', page)
-}
+/** 點目前頁也會送出：是否需要換頁由 usePagination 判斷 */
+defineEmits<{ selectPage: [page: number] }>()
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 

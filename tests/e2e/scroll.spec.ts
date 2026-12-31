@@ -111,3 +111,31 @@ test.describe('固定欄與捲動', () => {
 		}).toPass({ timeout: 5000 })
 	})
 })
+
+test.describe('固定欄的陰影', () => {
+	test.beforeEach(({ page }) => openBare(page))
+
+	test('只剩固定欄而且放得下時，不多出捲動範圍與 Tab 停留點', async ({ page }) => {
+		const container = page.getByTestId('fixed-only').locator('.vdt-table-container')
+		expect(await container.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+		await expect(container).not.toHaveAttribute('tabindex')
+	})
+
+	test('展開內容裡的表格只看自己有沒有捲動', async ({ page }) => {
+		const section = page.getByTestId('fixed-nested')
+		const outer = section.locator('.vdt-table-container').first()
+		const inner = section.locator('.inner .vdt-table-container')
+		await scrollTo(outer, 100)
+		const shadows = async (root: Locator) => [
+			(await shadow(root.locator('.fixed-left-shadow').first(), '::after')) !== 'none',
+			(await shadow(root.locator('.fixed-right-shadow').first(), '::after')) !== 'none',
+		]
+		await expect.poll(() => shadows(section.locator('.outer'))).toEqual([true, true])
+		expect(await shadows(section.locator('.inner'))).toEqual([false, false])
+
+		// 反過來：內層捲動時有自己的陰影
+		await section.locator('.inner').evaluate((el) => (el.parentElement!.style.width = '250px'))
+		await scrollTo(inner, 40)
+		await expect.poll(() => shadows(section.locator('.inner'))).toEqual([true, true])
+	})
+})

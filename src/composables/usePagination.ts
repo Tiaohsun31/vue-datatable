@@ -153,6 +153,15 @@ export default function usePagination(options: UsePaginationOptions) {
 		else requestUserPage(value)
 	}
 
+	/**
+	 * 使用者點內建的頁碼。client 模式點目前頁時，requestPage 只在先前的換頁還沒存回時送出（撤回那次換頁）；
+	 * server 模式畫面與 serverOptions 已經是這一頁就不送出。不放進 updatePage：使用端可能以 updatePage(1) 重新載入
+	 */
+	const selectPage = (value: number) => {
+		if (isServerSideMode.value && value === page.value && value === serverOptions.value?.page) return
+		updatePage(value)
+	}
+
 	/** server 模式：同步畫面上的頁碼，不送出事件 */
 	const updateCurrentPaginationNumber = (value: number) => {
 		page.value = value
@@ -166,6 +175,7 @@ export default function usePagination(options: UsePaginationOptions) {
 		nextPage,
 		prevPage,
 		updatePage,
+		selectPage,
 		updateCurrentPaginationNumber,
 		requestFirstPage,
 		applyFirstPage,

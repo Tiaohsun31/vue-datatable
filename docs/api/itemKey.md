@@ -1,7 +1,8 @@
 # Row identity (`itemKey`)
 
 `itemKey` names the field that identifies a row. Selection, expansion and matching across pages use it, so its value must be
-unique for every row. The table does **not** modify your row objects or add fields to them.
+unique for every row, and a string or a number: other types, such as `bigint`, are compared as text and `update:expandedKeys` sends
+them as they are, which its type does not cover. The table does **not** modify your row objects or add fields to them.
 
 ```vue
 <DataTable :headers="headers" :items="items" item-key="id" v-model:items-selected="selected" />
@@ -16,6 +17,7 @@ unique for every row. The table does **not** modify your row objects or add fiel
 ```
 
 - **Always set `item-key`** when the data has a stable unique field such as `id`. It is the fastest and the only reliable way.
+- **Drawing rows** uses only 1 and 2; rows with neither are drawn by position.
 - By content, rows whose fields are all the same count as one row, and a row whose data changed is no longer recognized.
 - **Expanded rows** (since 3.3) use only 1 and 2. Rows with neither are remembered by position: after other rows are inserted
   or removed, the row now at that position is the expanded one, and it keeps the state of the previous row's expanded

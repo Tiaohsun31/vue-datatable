@@ -54,7 +54,7 @@ src/
                     useClientSort / useIsBound / useLoadingOverlay / useSelection / useStableRows /
                     useConfigurationIssues（設定錯誤提示）
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
-                    compareValues.ts（預設排序的比較規則）、pagination.ts（頁碼與筆數是否有效）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）、
+                    compareValues.ts（預設排序的比較規則）、pagination.ts（頁碼與筆數是否有效）、serverSort.ts（`serverOptions` 裡有效的排序）、toText.ts（轉成文字，失敗時不拋錯）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）、
                     removedApi.ts（v4 移除的名稱與替代寫法）
   i18n/             index.ts（en / en-US / zh-TW / zh-CN / ja-JP / ko-KR 語系包）
   types/            public.ts（對外型別）、slot.ts（DataTableSlots）、events.ts（DataTableEmits）、internal.ts（內部型別；必須是 .ts 才會輸出到 dist）

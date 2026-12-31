@@ -11,7 +11,7 @@ import { createFilter } from '@tiaohsun/vue-datatable'
 | Condition | Matches |
 | --- | --- |
 | `createFilter.string(field, '=' \| '!=', criteria)` | Strict equality. `criteria` is a string, number or boolean; `1` does not equal `'1'` |
-| `createFilter.number(field, '>' \| '>=' \| '<' \| '<=', n)` | Numeric comparison. Numeric strings are parsed; values that are not numbers never match |
+| `createFilter.number(field, '>' \| '>=' \| '<' \| '<=', n)` | Numeric comparison, see [Numbers](#numbers) |
 | `createFilter.number(field, 'between', [min, max])` | Inclusive range |
 | `createFilter.array(field, values)` | The value is one of `values` (strict equality) |
 | `createFilter.custom(field, (value, criteria) => boolean, criteria)` | Your own function returns `true` |
@@ -21,6 +21,25 @@ import { createFilter } from '@tiaohsun/vue-datatable'
 **Find empty values with `criteria: ''`.** A field that is `null`, `undefined` or missing is compared as `''`, so `null` never
 matches, and the type does not accept it. The other way round, `{ comparison: '!=', criteria: '' }` finds the rows that have a
 value.
+
+## Numbers
+
+Number filters compare a value only if it is a number as a whole: `12`, `'12.5'` or `' 12 '`. Everything else never matches, in either
+direction: `'12px'`, `'50%'`, `'1,234'`, date text, empty fields and arrays (since 4.0; before, the number at the start was used,
+so `'1,234'` counted as `1`). Convert such values yourself with a [custom condition](#custom-conditions):
+
+```ts
+const isAtLeast = (value: string, min: number) => Number(value.replace(/[,%]/g, '') || NaN) >= min
+
+createFilter.custom('price', isAtLeast, 1000) // '1,234' matches
+```
+
+`'between'` takes `[min, max]` and the others a single number; mixing them up is a type error (since 4.0). If users choose the
+comparison, handle `'between'` separately:
+
+```ts
+const option = comparison === 'between' ? createFilter.number('price', comparison, [min, max]) : createFilter.number('price', comparison, min)
+```
 
 ## Plain objects
 

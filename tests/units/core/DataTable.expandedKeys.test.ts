@@ -487,3 +487,36 @@ it('nested tables are independent', async () => {
 	expect(outer).toEqual([])
 	expect(w.findAll('.inner .detail')).toHaveLength(2)
 })
+
+describe('Automatic collapse and the search', () => {
+	const keys = (w: Wrapper) => w.emitted('update:expandedKeys')
+
+	it.each([
+		['searchField', { searchField: ['name'] }],
+		['searchType', { searchType: 'regex' }],
+		['searchValue', { searchValue: 'zzz' }],
+		['filterOptions', { filterOptions: [{ field: 'name', comparison: '=', criteria: 'r1' }] }],
+		['sortBy', { sortBy: 'name' }],
+	])('server-side mode ignores a changed %s', async (_, props) => {
+		const w = mountTable({ expandedKeys: [1], serverOptions: { page: 1, rowsPerPage: 10 }, serverItemsLength: 4 })
+		await w.setProps(props as never)
+		expect(w.findAll('.detail')).toHaveLength(1)
+		expect(keys(w)).toBeUndefined()
+	})
+
+	it.each([{ searchField: ['name'] }, { searchType: 'regex' }])('%j changes nothing while the search is empty', async (props) => {
+		const w = mountTable({ expandedKeys: [3], rowsPerPage: 2, rowsItems: [2], currentPage: 2 })
+		await w.setProps(props as never)
+		expect(w.findAll('.detail')).toHaveLength(1)
+		expect(w.emitted('update:currentPage')).toBeUndefined()
+	})
+
+	it.each([{ searchField: ['name', 'id'] }, { searchType: 'regex' }])('%j during a search collapses and goes back to page 1', async (props) => {
+		const w = mountTable({ expandedKeys: [3], rowsPerPage: 2, rowsItems: [2], currentPage: 2, searchValue: 'r', searchField: 'name' })
+		expect(w.findAll('.detail')).toHaveLength(1)
+		await w.setProps(props as never)
+		expect(w.findAll('.detail')).toHaveLength(0)
+		expect(keys(w)).toEqual([[[]]])
+		expect(w.emitted('update:currentPage')).toEqual([[1]])
+	})
+})

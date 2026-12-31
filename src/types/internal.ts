@@ -11,8 +11,16 @@ export interface RenderColumn {
 	field: string
 	kind: 'data' | 'checkbox' | 'index' | 'expand'
 	sortType: SortType | 'none'
+	/** 多欄排序的順位，從 1 起算；0 表示沒有排序 */
+	sortOrder: number
 	/** 展開鈕放在這一欄：獨立的展開鈕欄，或 expandColumn 指定的欄位（有 expand slot 時） */
 	hasExpandButton: boolean
+}
+
+/** 目前排序的一欄，在陣列中的位置就是優先序 */
+export interface SortedColumn {
+	column: string
+	type: SortType
 }
 
 // 客戶端排序選項

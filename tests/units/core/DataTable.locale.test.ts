@@ -154,3 +154,18 @@ describe('DataTable checkbox labels', () => {
 		w.unmount()
 	})
 })
+
+it('falls back to English for a text that a locale of the host leaves undefined', () => {
+	const original = locales['ja-JP']
+	const rest = { ...original }
+	delete rest.selectRowLabel
+	locales['ja-JP'] = { ...rest, selectAllLabel: undefined }
+	try {
+		const w = mount(DataTable, { props: { headers, items, itemsSelected: [], locale: 'ja-JP' } } as never)
+		expect(w.get('.vdt-thead input').attributes('aria-label')).toBe('Select all')
+		expect(w.get('.vdt-tbody input').attributes('aria-label')).toContain('Select')
+		expect(w.get('.vdt-pagination-info').text()).toContain('1–5')
+	} finally {
+		locales['ja-JP'] = original
+	}
+})

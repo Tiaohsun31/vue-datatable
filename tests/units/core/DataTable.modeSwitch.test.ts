@@ -122,6 +122,47 @@ describe('DataTable switched from server-side to client-side mode', () => {
 		await w.vm.$nextTick()
 		expect(ids()[0]).toBe(76)
 	})
+
+	const sorted = (sort: object) => ({ ...server, serverOptions: { page: 1, rowsPerPage: 10, ...sort } })
+	const sorts = (w: ReturnType<typeof mountBound>['w']) => w.findAll('.vdt-thead-th').map((th) => th.attributes('aria-sort'))
+
+	it.each([
+		['one column', {}, { sortBy: 'id', sortType: 'desc' }],
+		['multiSort', { multiSort: true }, { sortBy: ['id'], sortType: ['desc'] }],
+		['multiSort given as text', { multiSort: true }, { sortBy: 'id', sortType: 'desc' }],
+	])('keeps the displayed sort when nothing is bound: %s', async (_, props, sort) => {
+		const { w, state, events, ids } = mountBound({ ...sorted(sort), ...props }, [])
+		state.serverOptions = null
+		await w.vm.$nextTick()
+		expect(sorts(w)[0]).toBe('descending')
+		expect(ids().slice(0, 3)).toEqual([100, 99, 98])
+		expect(events).toEqual([])
+	})
+
+	it('shows no sort when none was displayed, also after an earlier client-side sort', async () => {
+		const { w, state, ids } = mountBound({ serverOptions: null, serverItemsLength: 100, rowsPerPage: 10 }, [])
+		await w.get('.vdt-thead-th').trigger('click')
+		await w.get('.vdt-thead-th').trigger('click')
+		expect(ids()[0]).toBe(100)
+		state.serverOptions = { page: 1, rowsPerPage: 10 }
+		await w.vm.$nextTick()
+		state.serverOptions = null
+		await w.vm.$nextTick()
+		expect(sorts(w)[0]).toBe('none')
+		expect(ids()[0]).toBe(1)
+	})
+
+	it.each([
+		['sortBy, to the same column: keeps the displayed direction', { sortBy: 'id' }, 'descending'],
+		['sortBy, to no column', { sortBy: '' }, 'none'],
+		['sortType', { sortType: 'asc' }, 'ascending'],
+	])('takes the bound part of the sort and keeps the rest: %s', async (_, props, expected) => {
+		const { w, state, events } = mountBound({ ...sorted({ sortBy: 'id', sortType: 'desc' }), ...props }, Object.keys(props))
+		state.serverOptions = null
+		await w.vm.$nextTick()
+		expect(sorts(w)[0]).toBe(expected)
+		expect(events).toEqual([])
+	})
 })
 
 // 沒有使用 TypeScript、直接取自網址時可能是字串

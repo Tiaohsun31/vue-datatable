@@ -92,3 +92,15 @@ describe('DataTable searchField', () => {
 		},
 	)
 })
+
+it('skips a field that cannot become text, and still searches the others', () => {
+	const w = mountTable({
+		items: [
+			{ id: 1, name: 'hello', hidden: { toString: 42 } },
+			{ id: 2, name: 'bye', hidden: [Object.create(null)] },
+			{ id: 3, name: 'date', hidden: { toString: () => 'Hello again' } },
+		],
+		searchValue: 'hello',
+	})
+	expect(names(w)).toEqual(['hello', 'date'])
+})

@@ -95,7 +95,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 		}
 
 		// 處理點擊選擇
-		if (clickRowToSelect.value) {
+		if (clickRowToSelect.value && isMultipleSelectable.value) {
 			toggleSelectByRow(event, item)
 		}
 

@@ -1,7 +1,7 @@
 import { ref, type Ref, computed, watch } from 'vue'
 
 import type { DataTableEmitFn } from '../types/events'
-import type { ClientSortOptions } from '../types/internal'
+import type { ClientSortOptions, SortedColumn } from '../types/internal'
 import type { SortType } from '../types/public'
 import { createSentValue } from '../utils/sentValue'
 import type { IsBound } from './useIsBound'
@@ -9,6 +9,8 @@ import type { IsBound } from './useIsBound'
 export interface UseClientSortOptions {
 	isBound: IsBound
 	isServerSideMode: Ref<boolean>
+	/** server 模式畫面上的排序 */
+	serverSort: Ref<SortedColumn[]>
 	sortBy: Ref<string | string[]>
 	sortType: Ref<SortType | SortType[]>
 	multiSort: Ref<boolean>
@@ -47,7 +49,7 @@ const normalize = ({ by, type }: Sort, isMultiSort: boolean): Sort => {
 
 /** client 模式的排序狀態（見 docs/plans/v4-api.md 的 [D2]、[D5]） */
 export default function useClientSort(options: UseClientSortOptions) {
-	const { isBound, isServerSideMode, sortBy, sortType, multiSort, onSortRequest, onSortStored, emits } = options
+	const { isBound, isServerSideMode, serverSort, sortBy, sortType, multiSort, onSortRequest, onSortStored, emits } = options
 
 	const currentBy = ref<SortBy>(copy(sortBy.value))
 	// undefined：跟著 sortType prop，只在使用端改了 sortBy、還沒更新完的期間
@@ -122,12 +124,15 @@ export default function useClientSort(options: UseClientSortOptions) {
 		if (!isSame(sort.value.type, previousType)) emits('update:sortType', copy(sort.value.type))
 	})
 
-	// 執行中切換成 client 模式：改用綁定的排序
+	// 執行中切換成 client 模式：改用綁定的排序，沒有綁定的沿用切換前畫面上的
 	watch(
-		isServerSideMode,
-		(isServer) => {
-			if (isServer) return
-			const isByReplaced = isBound('sortBy') && !isSame(currentBy.value, sortBy.value)
+		[isServerSideMode, serverSort] as const,
+		([isServer], [wasServer, displayed]) => {
+			if (isServer || !wasServer) return
+			currentBy.value = multiSort.value ? displayed.map(({ column }) => column) : (displayed[0]?.column ?? '')
+			currentType.value = multiSort.value ? displayed.map(({ type }) => type) : (displayed[0]?.type ?? copy(sortType.value))
+			const isByReplaced =
+				isBound('sortBy') && !isSame(currentBy.value, normalize({ by: sortBy.value, type: sortType.value }, multiSort.value).by)
 			if (isBound('sortType') || isByReplaced) currentType.value = copy(sortType.value)
 			if (isByReplaced) currentBy.value = copy(sortBy.value)
 			sentBy.clear()

@@ -84,3 +84,18 @@ describe('DataTable clickRowToSelect', () => {
 		expect(w.emitted('clickRow')).toHaveLength(1)
 	})
 })
+
+describe('DataTable clickRowToSelect without a selection', () => {
+	it.each([undefined, null])('does nothing while itemsSelected is %s; clickRow still fires', async (itemsSelected) => {
+		w = mountTable()
+		await w.setProps({ itemsSelected })
+		await click('.vdt-tbody-td:last-child')
+		expect(updates()).toEqual([])
+		expect(w.emitted('selectRow')).toBeUndefined()
+		expect(w.emitted('clickRow')).toHaveLength(1)
+
+		await w.setProps({ itemsSelected: [] })
+		await click('.vdt-tbody-td:last-child')
+		expect(updates()).toEqual([[1]])
+	})
+})

@@ -39,8 +39,8 @@
 			<HeaderSortIcon v-if="header.sortable" :sort-type="column.sortType" />
 
 			<!-- Multi Sort Number -->
-			<span v-if="multiSort && isMultiSorting(column.field)" class="vdt-sort-badge">
-				{{ getMultiSortNumber(column.field) }}
+			<span v-if="multiSort && column.sortOrder" class="vdt-sort-badge">
+				{{ column.sortOrder }}
 			</span>
 		</div>
 	</th>
@@ -81,14 +81,6 @@ const props = defineProps({
 	selectAllLabel: String,
 	expandColumnLabel: String,
 	multiSort: Boolean,
-	isMultiSorting: {
-		type: Function as PropType<(headerText: string) => boolean>,
-		required: true,
-	},
-	getMultiSortNumber: {
-		type: Function as PropType<(headerText: string) => number | false>,
-		required: true,
-	},
 })
 
 const emit = defineEmits<{

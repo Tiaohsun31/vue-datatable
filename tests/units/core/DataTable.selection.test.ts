@@ -157,3 +157,39 @@ describe('DataTable row selection', () => {
 		expect(mountTable([{ ...items[0]! }], { items, itemKey: undefined }).checked()).toEqual([true, false, false])
 	})
 })
+
+describe('Rows without a key', () => {
+	// 分組結果（Object.groupBy）沒有原型，直接轉成文字會拋錯
+	const grouped = () => Object.assign(Object.create(null) as object, { odd: [1] })
+	const uncomparable = () => [
+		{ name: 'a', data: grouped() },
+		{ name: 'b', data: { toString: 42 } },
+		{ name: 'c', data: [grouped()] },
+	]
+
+	it('may hold values that cannot become text', async () => {
+		const items = uncomparable()
+		expect(mountTable(null as never, { items, itemKey: undefined, itemsSelected: null }).w.findAll('.vdt-tbody-tr')).toHaveLength(3)
+		const table = mountTable([{ ...items[1]! }], { items, itemKey: undefined })
+		expect(table.checked()).toEqual([false, true, false])
+		expect((await table.toggleAll())?.map(({ name }) => name)).toEqual(['b', 'a', 'c'])
+	})
+
+	it('are not confused when the text of a field looks like several fields, or like a key', () => {
+		const items = [{ a: 'x|b:y' }, { a: 'x', b: 'y' }, { key: 'a:x|b:y' }, { 'a:x|b': 'y' }]
+		expect(mountTable([items[1]!], { items, itemKey: undefined }).checked()).toEqual([false, true, false, false])
+	})
+
+	it('are compared with the current content of the selection after the rows are replaced', async () => {
+		const first = { name: 'a' }
+		const items = shallowReactive([first, { name: 'b' }])
+		const { w, header, checked } = mountTable(shallowReactive([first]), { items, itemKey: undefined })
+		expect(checked()).toEqual([true, false])
+		first.name = 'z' // 不是響應式的，表格不會知道
+		await w.setProps({ items: shallowReactive([first, { name: 'a' }]) })
+		expect(checked()).toEqual([true, false])
+		expect(header()).toBe('part')
+		await w.findAll('.vdt-tbody .vdt-checkbox')[1]!.trigger('click')
+		expect(w.emitted('selectRow')).toHaveLength(1)
+	})
+})

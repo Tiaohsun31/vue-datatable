@@ -1,4 +1,5 @@
 import type { FilterOption, NumberFilterOption, StringFilterOption, ArrayFilterOption, CustomFilterOption } from '../types/public'
+import { toText } from './toText'
 
 // 類型守衛
 export function isNumberFilterOption(option: FilterOption): option is NumberFilterOption {
@@ -13,8 +14,18 @@ export function isCustomFilterOption(option: FilterOption): option is CustomFilt
 	return typeof option.comparison === 'function'
 }
 
-export function isNumeric(value: unknown): value is number {
-	return typeof value === 'number' && !isNaN(value)
+/** 整個值是數字才轉換，否則是 NaN。不用 parseFloat：它只取開頭的數字，'1,234' 會變成 1 */
+export function toNumber(value: unknown): number {
+	if (typeof value === 'number') return value
+	// Number('') 是 0、Number(String([12])) 是 12，都不算數字
+	const text = Array.isArray(value) ? '' : toText(value).trim()
+	return text === '' ? NaN : Number(text)
+}
+
+function createNumberFilter(field: string, comparison: 'between', criteria: [number, number]): NumberFilterOption
+function createNumberFilter(field: string, comparison: '>' | '>=' | '<' | '<=', criteria: number): NumberFilterOption
+function createNumberFilter(field: string, comparison: NumberFilterOption['comparison'], criteria: number | [number, number]): NumberFilterOption {
+	return { field, comparison, criteria } as NumberFilterOption
 }
 
 const isSameCriteria = (a: unknown, b: unknown): boolean =>
@@ -43,9 +54,7 @@ export function snapshotFilterOptions(options: FilterOption[] | null): FilterOpt
 /** Builds typed entries for the `filterOptions` prop. */
 export const createFilter = {
 	/** Compare numbers: `createFilter.number('age', '>=', 18)`, or an inclusive range with `'between'` and `[min, max]`. */
-	number(field: string, comparison: NumberFilterOption['comparison'], criteria: number | [number, number]): NumberFilterOption {
-		return { field, comparison, criteria }
-	},
+	number: createNumberFilter,
 
 	/** Strict equality: `createFilter.string('status', '=', 'active')`. Find empty fields with `''`. */
 	string(field: string, comparison: StringFilterOption['comparison'], criteria: StringFilterOption['criteria']): StringFilterOption {

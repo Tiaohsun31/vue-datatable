@@ -33,7 +33,6 @@
 
 | 功能 | 依據 | 還缺什麼 |
 | --- | --- | --- |
-| **單選列** | 原套件 #284、#386；至少 3 套有 | 確認用 `clickRow` 加 `bodyRowClassName` 是否已經足夠（第 2 項） |
 | **手機卡片** | 至少 3 套有（Vuetify、Quasar、PrimeVue）；使用中的專案 10 個檔案有 8 個自己寫手機版 | 原套件沒有人提出；選取、展開、排序在卡片上如何操作（第 5 項） |
 
 ## 不採納
@@ -47,6 +46,7 @@
 | 搜尋增強（延遲、指定欄位的比對方式、醒目標示） | 第 2 項：延遲在輸入框處理；醒目標示用 slot |
 | `Header.format`、`Header.class` | 第 2 項：格式化用 slot；class 已有 `headerItemClassName`、`bodyItemClassName` |
 | 欄位對齊 `Header.align` | 第 2 項：以 `headerItemClassName` 與 `bodyItemClassName` 加上 `text-align` 就能對齊表頭與內容（2026-12-29 以 Chrome 實測），多個表格可寫成共用函式。需求是存在的（原套件 #169、#145、#97；4 套有），所以在 `docs/api/reference.md` 提供範例 |
+| 單選列 | 第 2 項：自訂欄放原生單選鈕，加上 `clickRow` 與 `bodyRowClassName` 就能做到，滑鼠與鍵盤都可操作（2026-12-31 以三種瀏覽器實測）。需求是存在的（原套件 #284、#386；至少 3 套有），所以在 `docs/api/reference.md` 提供範例 |
 | 顯示或隱藏欄位的功能 | 第 2 項：過濾 `headers` 即可，寫成範例 |
 | 開放混色比例的變數 | 第 2 項：直接覆寫 `--color-vdt-primary-hover` 等變數 |
 | 獨立的 token 套件 | 第 1 項：不是資料表的功能，且會多一個相依 |

@@ -22,11 +22,16 @@ export default function useSelection(options: UseSelectionOptions) {
 	const getKey = (item: Item): string => getItemKey(item, itemKey.value)
 
 	const selectedItems = computed((): Item[] => itemsSelected.value ?? [])
-	const selectedKeys = computed(() => new Set(selectedItems.value.map(getKey)))
+	const selectedKeys = computed(() => {
+		// 讀過範圍內的每一列，換列時才會重算：選取裡的列不是響應式時，就地修改後的內容只有這時才會更新
+		rowsInRange.value.forEach(() => {})
+		return new Set(selectedItems.value.map(getKey))
+	})
 	const selectedRows = computed(() => new Set(selectedItems.value.map((item) => toRaw(item))))
 
 	// 先比同一個物件：沒有識別欄位、又不是響應式的列就地修改後，快取的內容 key 是舊的
-	const isRowSelected = (item: Item): boolean => selectedRows.value.has(toRaw(item)) || selectedKeys.value.has(getKey(item))
+	const isRowSelected = (item: Item): boolean =>
+		selectedItems.value.length > 0 && (selectedRows.value.has(toRaw(item)) || selectedKeys.value.has(getKey(item)))
 	const isRowDisabled = (item: Item): boolean => disabledRows.value?.(item) ?? false
 	const isRowSelectable = (item: Item): boolean => !isRowDisabled(item)
 

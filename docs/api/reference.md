@@ -205,6 +205,37 @@ const selected = ref<User[]>([]) // [] (not null) turns the checkbox column on
   reload `items` holds new objects while `selected` keeps the old ones, so `selected.includes(row)` is `false`.
   Editing a selected row edits the table's row; copy it first (`{ ...row }`) for a form.
 
+#### Select a single row
+
+There is no option for it: keep one id, and add a column of radio buttons so that the keyboard works too.
+
+```vue
+<script setup lang="ts">
+const picked = ref<number>()
+const headers: Header[] = [{ text: 'Pick', value: 'pick', width: 60 }, { text: 'Name', value: 'name' }]
+</script>
+
+<template>
+  <DataTable
+    :headers="headers" :items="users" item-key="id"
+    :body-row-class-name="(u) => (u.id === picked ? 'is-picked' : '')"
+    @click-row="(u) => (picked = u.id)"
+  >
+    <template #item-pick="{ id, name }">
+      <input v-model="picked" type="radio" name="picked-user" :value="id" :aria-label="`Pick ${name}`" />
+    </template>
+  </DataTable>
+</template>
+
+<style>
+.is-picked { background-color: #fef3c7; }
+</style>
+```
+
+- Leave out `@click-row` to select with the radio button only. To block a row, set `:disabled` on its radio button and return
+  early in `@click-row`.
+- The id is kept when the page, sort or search changes, in both modes. Use a different `name` for each table on the page.
+
 ### Expandable rows
 
 ```vue
@@ -349,8 +380,8 @@ Also in server-side mode:
 
 - Fields you add to `serverOptions` yourself, such as `keyword`, are sent back unchanged in every event (since 4.0). Make them optional
   in your type (`ServerOptions & { keyword?: string }`), or `v-model` reports a type error.
-- An invalid `page` (below 1, `NaN` or not a whole number) counts as page 1, and an invalid `rowsPerPage` (`0`, negative, `NaN` or missing) as
-  the default number of rows. Strings such as `'2'`, for example from the URL, are converted.
+- An invalid `page` (below 1, `NaN` or not a whole number) counts as page 1, and an invalid `rowsPerPage` (missing, `0`, negative,
+  `NaN` or not a whole number) as the app-wide default, then 25; events then send that number, and the `rowsPerPage` prop is not used. Strings such as `'2'`, for example from the URL, are converted.
 - A `serverOptions.rowsPerPage` missing from `rowsItems` is added to the selector, as in client-side mode, and stays available after the user picks another size (since 3.3.1; list it in `rowsItems` yourself on older versions).
 - `searchValue`, `searchField`, `filterOptions`, `currentPage`, `rowsPerPage`, `sortBy` and `sortType` are ignored, also with `v-model`, and their `update:` events are not emitted: send search and filters to your API, and set the page, size and sort in `serverOptions`.
 - The header checkbox selects the current page only. `itemsSelected` is **not** cleared when the page changes (clear it yourself, as the watcher above does); rows of other pages stay selected when the header checkbox is used (since 4.0).
@@ -494,14 +525,14 @@ changed for the whole app, see [App-wide defaults](#app-wide-defaults).
 | --- | --- | --- | --- |
 | `items` | `T[]` | `[]` | Rows. Server-side mode: the current page only. `null` shows no rows. With tens of thousands of rows, keep them in a `shallowRef`: mounting, sorting and searching are several times faster than with `ref`. Edits to a row then only show after you replace the array. |
 | `headers` | `Header<T>[]` | `[]` | Columns, in display order; a plain `Header[]` works too. See [`Header`](#header). |
-| `itemKey` | `string` | — | Unique field, e.g. `'id'`. Used for selection, expansion and row rendering. Falls back to `item.key`, then row content. **Recommended.** |
+| `itemKey` | `string` | — | Unique top-level field with a string or number, e.g. `'id'`. Used for selection, expansion and row rendering. **Recommended.** Without a value there, `item.key` is used; rows with neither are selected by content, and rendered and expanded by position. See [Row identity](./itemKey.md). |
 
 ### Pagination
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `currentPage` | `number` | `1` | 1-based. `v-model:current-page`, see [below](#controlling-page-and-sort). When the page does not exist (fewer rows), the table goes to the last page; below 1, `NaN` or a fraction means page 1. It keeps the page while `items` is empty. |
-| `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `null`, `0`, negative numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
+| `rowsPerPage` | `number` | `25` | `v-model:rows-per-page`, see [below](#controlling-page-and-sort). Client-side: added to `rowsItems` if missing; `null`, `0`, negative numbers, fractions and `NaN` count as omitted; `Infinity` shows every row. Server-side: ignored, use `serverOptions.rowsPerPage`. |
 | `rowsItems` | `number[]` | `[25, 50, 100]` | Rows-per-page choices. A missing `rowsPerPage` (or `serverOptions.rowsPerPage`) is added: in order when your list is ascending, otherwise first. |
 | `buttonsPagination` | `boolean` | `true` | Numbered page buttons (desktop). The simple footer (viewport < 640px, or table < 560px since 4.0) always shows prev / next with "page / total". |
 | `hideFooter` | `boolean` | `false` | Client-side: shows every row (since 4.0), unless you page yourself: see [Hide the footer](#hide-the-footer). Server-side: `serverOptions` still decides. |
@@ -600,7 +631,7 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
   value: `:current-page="page" @update:current-page="(p) => { if (!dirty) page = p }"`. Storing it later
   (e.g. after `router.push`) works too.
   After a veto the table may emit its current value once more, so that a store still pending ends on the right value.
-- **Back to page 1**, with an `update:currentPage` event, when the sort, rows per page, `searchValue`, `filterOptions` or (during a search) `searchField` change, also
+- **Back to page 1**, with an `update:currentPage` event, when the sort, rows per page, `searchValue`, `filterOptions` or (during a search) `searchField` or `searchType` change, also
   while `loading`. This includes a sort or size you set yourself through the binding. If you change `currentPage` in the same update (restoring all of them from a URL), your page is used.
 - **Corrected pages are emitted**: see `currentPage` above. On mount this happens after mounting, never during SSR; while
   there are no rows, nothing is emitted, so you can mount first and load later.
@@ -645,7 +676,7 @@ Order: search → filter → sort → paginate.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `itemsSelected` | `T[] \| null` | `null` | An array adds the checkbox column. Use `v-model:items-selected`. Not cleared on page change, search or reload. The header checkbox changes only the rows in range: matching rows of all pages (client-side) or the current page (server-side). |
-| `clickRowToSelect` | `boolean` | `false` | Row click toggles selection. |
+| `clickRowToSelect` | `boolean` | `false` | Row click toggles selection. No effect while `itemsSelected` is `null` or omitted. |
 | `disabledRows` | `(item: T) => boolean` | `() => false` | `true` = the row's selection cannot change. A row already in `itemsSelected` stays checked. |
 
 ### Row click and expansion
@@ -893,7 +924,7 @@ accepts [`{ defaults }`](#app-wide-defaults).
 | Call | Matches |
 | --- | --- |
 | `createFilter.string(field, '=' \| '!=', value)` | strict equality; `value` is a string, number or boolean (`1` does not match `'1'`). Find empty fields with `''`: `null`, `undefined` and missing values are compared as `''`, so `null` never matches |
-| `createFilter.number(field, '>' \| '>=' \| '<' \| '<=', n)` | numeric compare (strings are parsed) |
+| `createFilter.number(field, '>' \| '>=' \| '<' \| '<=', n)` | numeric compare. Text such as `'12.5'` is converted; values that are not a number as a whole (`'12px'`, `'1,234'`, dates, empty) never match (since 4.0, see [Filter options](./filterOptions.md#numbers)) |
 | `createFilter.number(field, 'between', [min, max])` | inclusive range |
 | `createFilter.array(field, [a, b])` | value is one of |
 | `createFilter.custom(field, (value, criteria) => boolean, criteria)` | your predicate |

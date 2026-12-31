@@ -15,8 +15,6 @@
 				:select-all-label="selectAllLabel"
 				:expand-column-label="expandColumnLabel"
 				:multi-sort="multiSort"
-				:is-multi-sorting="isMultiSorting"
-				:get-multi-sort-number="getMultiSortNumber"
 				@header-click="handleHeaderClick"
 				@toggle-select-all="toggleSelectAll" />
 		</tr>
@@ -51,14 +49,6 @@ defineProps({
 	selectAllLabel: String,
 	expandColumnLabel: String,
 	multiSort: Boolean,
-	isMultiSorting: {
-		type: Function as PropType<(headerText: string) => boolean>,
-		required: true,
-	},
-	getMultiSortNumber: {
-		type: Function as PropType<(headerText: string) => number | false>,
-		required: true,
-	},
 	getColumnStyle: {
 		type: Function as PropType<(column: RenderColumn, type: 'td' | 'th') => string | undefined>,
 		required: true,

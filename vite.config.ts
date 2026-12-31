@@ -22,7 +22,7 @@ export default defineConfig({
 	plugins: [vue(), vueDevTools(), tailwindcss(), emitBrowserUmd()],
 	build: {
 		cssCodeSplit: false,
-		// 不把 public/（favicon 等）複製進 dist：函式庫發佈不需要這些資產（dev server 仍會服務）。
+		// 日後若加入 public/，也不複製進 dist：函式庫發佈不需要這些資產（dev server 仍會服務）。
 		copyPublicDir: false,
 		lib: {
 			entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),

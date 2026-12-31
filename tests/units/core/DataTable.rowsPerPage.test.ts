@@ -160,3 +160,39 @@ describe('rows-per-page selector', () => {
 		expect(new Set(ids).size).toBe(4)
 	})
 })
+
+describe('rows-per-page options that change', () => {
+	it('keeps the option you moved to while the menu is open', async () => {
+		const { w, button, active, press, isOpen, size } = mountSelector({ rowsPerPage: 25, rowsItems: [5, 10, 15, 20, 25, 30] })
+		;(button.element as HTMLElement).focus()
+		await button.trigger('click')
+		await w.vm.$nextTick()
+		await w.setProps({ rowsItems: [25, 50] })
+		expect(active()).toBe('25')
+		await press('ArrowDown')
+		await w.setProps({ rowsItems: [10, 25, 50] })
+		expect(active()).toBe('50')
+		// 移到的選項不見了：回到目前的筆數
+		await w.setProps({ rowsItems: [10, 25] })
+		expect(active()).toBe('25')
+		await press('ArrowUp')
+		await press('Enter')
+		expect(isOpen()).toBe(false)
+		expect(size()).toBe(10)
+	})
+
+	it('always lists the number on display, also one set with updateRowsPerPage', async () => {
+		const { w } = mountSelector({ rowsPerPage: 25, rowsItems: [25, 50] })
+		const vm = w.vm as unknown as { rowsItems: number[]; updateRowsPerPage: (n: number) => void }
+		vm.updateRowsPerPage(8)
+		await w.vm.$nextTick()
+		expect(vm.rowsItems).toEqual([8, 25, 50])
+		// 使用者換成其他筆數後仍選得回來
+		vm.updateRowsPerPage(25)
+		vm.updateRowsPerPage(50)
+		await w.vm.$nextTick()
+		expect(vm.rowsItems).toEqual([8, 25, 50])
+		await w.setProps({ rowsItems: [10, 20] })
+		expect(vm.rowsItems).toContain(50)
+	})
+})

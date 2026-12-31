@@ -56,7 +56,9 @@ export default function useDefaults(props: DataTableDefaults) {
 	const defaultRowsPerPage = defaults?.rowsPerPage
 	/** 表格自己有沒有傳有效的筆數：隱藏頁尾時只有這樣才分頁（[D4]） */
 	const hasOwnRowsPerPage = computed(() => isValidRowsPerPage(props.rowsPerPage))
-	const rowsPerPage = computed(() => Number([props.rowsPerPage, defaultRowsPerPage].find(isValidRowsPerPage) ?? builtIn.rowsPerPage))
+	/** 沒有給有效的筆數時使用的值；server 模式不看 rowsPerPage prop，也用這個 */
+	const fallbackRowsPerPage = isValidRowsPerPage(defaultRowsPerPage) ? Number(defaultRowsPerPage) : builtIn.rowsPerPage
+	const rowsPerPage = computed(() => (isValidRowsPerPage(props.rowsPerPage) ? Number(props.rowsPerPage) : fallbackRowsPerPage))
 
 	// slot 裡的表格沿用外層的 mode，否則深色表格展開後裡面會是淺色。
 	// 用 provide 而不靠 CSS 繼承：Teleport 到別處的對話框裡，表格的 DOM 不在外層表格底下
@@ -71,7 +73,7 @@ export default function useDefaults(props: DataTableDefaults) {
 		return {
 			// 以英文墊底：使用端自行加進 locales 的語系可能沒有較新的 key
 			...locales[defaultLocale],
-			...locales[locale.value],
+			...omitUndefined(locales[locale.value]),
 			...omitUndefined(inheritsOverrides ? defaults?.localeOverrides : undefined),
 			...omitUndefined(props.localeOverrides),
 		} as Required<DataTableLocale> // 內建的英文一定有全部的 key（由測試確認）
@@ -88,6 +90,7 @@ export default function useDefaults(props: DataTableDefaults) {
 		fixedHeader: setting('fixedHeader'),
 		showScrollHint: setting('showScrollHint'),
 		rowsPerPage,
+		fallbackRowsPerPage,
 		hasOwnRowsPerPage,
 		rowsItems: setting('rowsItems'),
 		localeMessages,

@@ -12,7 +12,22 @@ const findViolations = async (page: Page, testIds: string[]) => {
 	return violations.flatMap(({ id, nodes }) => nodes.map(({ target }) => `${id}: ${target.join(' ')}`))
 }
 
-const scenarios = ['basic', 'expansion', 'themed', 'light', 'mode-dark', 'scroll', 'columns', 'loading-auto']
+const scenarios = [
+	'basic',
+	'expansion',
+	'themed',
+	'light',
+	'mode-dark',
+	'slots',
+	'single-select',
+	'scroll',
+	'columns',
+	'columns-headless',
+	'footer-both',
+	'fixed-only',
+	'loading',
+	'loading-auto',
+]
 
 for (const width of [1280, 390]) {
 	test(`${width}px 寬度沒有 axe 能找出的無障礙問題`, async ({ page }) => {

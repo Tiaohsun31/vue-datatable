@@ -36,6 +36,19 @@
 - **`headers` 有欄位漏寫 `value` 時，只有該欄留白**，並提示 `header.missingValue`。先前整個表格不顯示。
 - **TypeScript 的 `moduleResolution` 是 `node16` 或 `nodenext` 時，型別不再變成 `any`**。升級後可能出現先前沒有發現的型別錯誤。
 - 工具可以讀取 `@tiaohsun/vue-datatable/package.json`。
+- **`footer-mobile`、`footer-desktop` slot 只在各自的版面顯示**。先前自訂的內容在任何寬度都看得到，兩個都自訂時會同時出現。
+- **沒有開啟選取（`itemsSelected` 是 `null` 或沒傳）時，`clickRowToSelect` 不再送出事件**。先前點列後 `v-model` 存回陣列，勾選欄就自己出現。
+- 每頁筆數是小數時當成沒傳，先前會出現空白頁與小數序號。
+- server 模式的 `rowsPerPage` 無效或沒給時，畫面與 `update:serverOptions` 都用預設筆數，不再採用 `rowsPerPage` prop。
+- 搜尋中切換 `searchType` 時回到第 1 頁並收合展開列，與切換 `searchField` 一致；沒有搜尋時切換這兩者不再收合。server 模式改變搜尋、篩選與排序的 prop 也不再收合。
+- 由 server 切到 client 模式時，沒有綁定的排序沿用畫面上的。
+- server 模式多欄排序，`sortBy` 與 `sortType` 對不上時，表頭的方向、順位、slot 與下一次送出的內容一致。
+- 頁碼還沒存回時，點原本的頁碼可以撤回換頁。
+- 沒有識別欄位的列：欄位無法轉成文字時不再拋錯，內容相近的列不再被當成同一列。
+- 只剩固定欄時不再多出捲動範圍；展開內容裡的表格不再跟著外層顯示固定欄陰影。
+- 每頁筆數選單一定列出目前的筆數；選單開著時選項改變，Enter 仍會選到移到的那一項。
+- **數字篩選只接受整個值是數字的資料**，`between` 與其他條件的型別也分開檢查，見下方〈Breaking Changes〉。
+- 自建語系的文字是 `undefined` 時改用英文；`theme="constructor"` 這類名稱會提示 `theme.invalid`。
 - 文件：全域註冊時，模板要有型別檢查的[宣告方式](docs/api/reference.md#setup)。型別說明補齊篩選條件、`createFilter`、實例成員與頁尾 slot。
 - 文件：覆寫底色、文字與框線的範例有誤，改用 `--color-vdt-light-*` 與 `--color-vdt-dark-*`，見 [theme.md](docs/api/theme.md#neutral-colors)。篩選、主題、語系與列識別四頁改為英文。亮色主色（例如 `yellow`）的白字看不清楚時，調整方式見 [theme.md](docs/api/theme.md#white-text-on-a-bright-color)。
 
@@ -168,8 +181,14 @@
 
 **列資料的 `expandLoading` 欄位不再有作用**：在 `expand` slot 自行顯示載入狀態。`.vdt-expand-row__loading`、`.vdt-loading-line`、`.vdt-loading-line__bar` 隨之移除。
 
+**數字篩選只接受整個值是數字的資料**（`>`、`>=`、`<`、`<=`、`between`）：
+
+- 先前只取開頭的數字：`'1,234'` 當成 1、`'50%'` 當成 50、`'2026-12-31'` 當成 2026，篩選結果可能是錯的。現在一律不符合，與文件一致。`12`、`'12.5'` 這類資料不受影響。
+- 需要篩選這類資料時，用 `createFilter.custom` 自己轉換，見 [filterOptions.md](docs/api/filterOptions.md#numbers)。
+
 **型別**：
 
+- `between` 的條件必須是 `[最小, 最大]`，其他必須是單一數字，寫錯會報錯；先前 `createFilter.number('price', 'between', 10)` 可以通過檢查，執行時找不到任何列。`NumberFilterOption` 因此改為聯集，自己包裝的函式若以同一個參數接受兩種條件，要分開處理。
 - 移除 `FooterContentSlotProps`（改用 `FooterSlotProps<T>`）、`FooterPaginationSlotProps`、`FooterPaginationInfoSlotProps`、`FooterRowsPerPageSlotProps`、`UpdateSortArgument`、`TextDirection`。
 - **需要 TypeScript 5.4 以上**（使用 TypeScript 時）。
 - 移除 `ServerOptionsComputed`，改用 `ServerOptions`。`update:serverOptions` 的 `sortBy`、`sortType` 不再包含 `null`。
@@ -283,6 +302,14 @@
 - **表格外層有 `checkbox` 或 `expand-button` class 時，點列沒有反應**：現在只看列裡面的元素。
 - **搜尋 `object` 會找到所有含巢狀物件的列**：比對到的是 `[object Object]`。現在略過沒有自訂 `toString` 的物件，陣列與日期照常比對。
 - **自動補進每頁筆數選單的筆數排在最前面**：`:rows-per-page="30"` 時顯示 30、25、50、100。現在 `rowsItems` 由小到大時依序插入，其他順序維持排在最前面。
+- **自訂的 `footer-mobile`、`footer-desktop` 在任何寬度都顯示**，兩個都自訂時同時出現。現在只在各自的版面顯示；自己寫的隱藏規則可以刪除。
+- **沒有開啟選取時，`clickRowToSelect` 仍送出事件**：`v-model:items-selected` 存回陣列後，勾選欄就自己出現。現在沒有作用，要處理點列請用 `clickRow`。
+- **內容相近的列被當成同一列**（沒有 `itemKey` 與 `key` 欄位時）：例如 `{ a: 'x|b:y' }` 與 `{ a: 'x', b: 'y' }`，選一列會勾到兩列。
+- **每頁筆數是小數時，出現空白頁與小數序號**：現在當成沒傳。
+- **搜尋時拋出錯誤**：有欄位無法轉成文字時，例如 `Object.groupBy` 的結果。現在略過該欄位。
+- **只剩固定欄時多出 36px 的捲動範圍**，連帶出現溢出提示與多餘的 Tab 停留點；展開內容裡的表格沒有溢出，卻跟著外層顯示固定欄陰影。
+- **自建語系的文字是 `undefined` 時，按鈕與勾選框沒有名稱**：現在改用英文。
+- **`theme` 是 `constructor` 這類名稱時，主色失效而且沒有提示**。
 
 ## [3.3.1] - 2026-12-29
 

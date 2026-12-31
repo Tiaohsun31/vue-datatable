@@ -27,6 +27,18 @@ describe('getItemKey', () => {
 		expect(getItemKey({ name: 'A' })).not.toBe(getItemKey({ name: 'B' }))
 	})
 
+	// 不論欄位之間用什麼符號分隔，內容都可能剛好含有它
+	it.each(['|', ':', '|b:', '\0'])('keeps the borders between fields when the text contains %j', (separator) => {
+		const merged = getItemKey({ a: `x${separator}b${separator}y` })
+		expect(merged).not.toBe(getItemKey({ a: 'x', b: 'y' }))
+		expect(getItemKey({ a: `x${separator}`, b: 'y' })).not.toBe(getItemKey({ a: 'x', b: `${separator}y` }))
+	})
+
+	it('an explicit key with the text of a content key is still another row', () => {
+		const content = getItemKey({ a: 'x' })
+		expect(getItemKey({ key: content.replace('\0', '') })).not.toBe(content)
+	})
+
 	it('itemKey takes precedence over differing content', () => {
 		expect(getItemKey({ id: 1, name: 'A' }, 'id')).toBe(getItemKey({ id: 1, name: 'B' }, 'id'))
 	})

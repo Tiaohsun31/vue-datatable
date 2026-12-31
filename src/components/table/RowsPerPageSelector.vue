@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 
 import { IconCaretDown, IconCheck } from '../icons'
 
@@ -101,8 +101,13 @@ const MENU_GAP = 6
 // State
 const showList = ref(false)
 const opensUpward = ref(false)
-/** 以鍵盤移到的選項；按下 Enter 或空白鍵才會選取 */
-const activeIndex = ref(-1)
+/** 以鍵盤移到的選項；按下 Enter 或空白鍵才會選取。記筆數而不是位置：選單開著時選項可能改變 */
+const activeValue = ref<number>()
+/** 移到的選項不見了就回到目前的筆數 */
+const activeIndex = computed(() => {
+	const index = props.rowsItems.indexOf(activeValue.value!)
+	return index === -1 ? props.rowsItems.indexOf(props.modelValue) : index
+})
 
 /** 下方放不下選單，而且上方的空間較多 */
 const shouldOpenUpward = () => {
@@ -115,7 +120,7 @@ const shouldOpenUpward = () => {
 const openList = async () => {
 	if (showList.value) return
 	opensUpward.value = false
-	activeIndex.value = props.rowsItems.indexOf(props.modelValue)
+	activeValue.value = props.modelValue
 	showList.value = true
 	await nextTick()
 	opensUpward.value = shouldOpenUpward()
@@ -140,7 +145,7 @@ const scrollToActive = () => {
 }
 
 const moveTo = async (index: number) => {
-	activeIndex.value = Math.min(Math.max(index, 0), props.rowsItems.length - 1)
+	activeValue.value = props.rowsItems[Math.min(Math.max(index, 0), props.rowsItems.length - 1)]
 	await nextTick()
 	scrollToActive()
 }

@@ -84,7 +84,7 @@ export interface Item {
 export interface ServerOptions {
 	/** 1-based page number. An invalid one counts as 1. */
 	page: number
-	/** An invalid one (`0`, negative, `NaN`) counts as the default. */
+	/** An invalid one (missing, `0`, negative, `NaN` or not a whole number) counts as the default, which the events then send. */
 	rowsPerPage: number
 	/** Sorted field (array when `multiSort`). */
 	sortBy?: string | string[]
@@ -94,14 +94,21 @@ export interface ServerOptions {
 
 export type FilterComparison = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'between' | 'in'
 
-/** Compares numbers. Numeric strings are parsed; values that are not numbers never match. */
-export interface NumberFilterOption {
+/**
+ * Compares numbers. Text that is a number as a whole (`'12.5'`) is converted; anything else, such as `'12px'`, `'1,234'`,
+ * a date or an empty field, never matches.
+ */
+export type NumberFilterOption = {
 	/** Row field; dot paths allowed (`'address.city'`). */
 	field: string
-	comparison: '>' | '>=' | '<' | '<=' | 'between'
-	/** `[min, max]`, both inclusive, for `'between'`; otherwise a number. */
-	criteria: number | [number, number]
-}
+} & (
+	| { comparison: '>' | '>=' | '<' | '<='; criteria: number }
+	| {
+			comparison: 'between'
+			/** `[min, max]`, both inclusive. */
+			criteria: [number, number]
+	  }
+)
 
 /** Strict comparison (`===`). An empty field (`null`, `undefined` or missing) is compared as `''`, so find empty values with `criteria: ''`. */
 export interface StringFilterOption {
@@ -238,8 +245,9 @@ export interface DataTableProps<T extends Item = Item> {
 	// slot 與事件的列型別也會變成較寬的那個。需要 TypeScript 5.4 以上
 	headers: Header<NoInfer<T>>[]
 	/**
-	 * Field that uniquely identifies a row (e.g. `'id'`). Used for selection, expansion and
-	 * row rendering. Strongly recommended. Falls back to `item.key`, then to comparing row content.
+	 * Top-level field that uniquely identifies a row (e.g. `'id'`), holding a string or a number. Strongly recommended.
+	 * Without a value there, `item.key` is used. Rows with neither are selected by comparing their content, are rendered and
+	 * expanded by position, and cannot be expanded while `expandedKeys` is bound. @default undefined
 	 */
 	itemKey?: string
 
@@ -251,7 +259,7 @@ export interface DataTableProps<T extends Item = Item> {
 	currentPage?: number
 	/**
 	 * Rows per page. Bind it with `v-model:rows-per-page` to control it; otherwise it is only the initial value. `0`, negative
-	 * numbers and `NaN` count as omitted; `Infinity` shows every row. Server-side mode ignores it: use `serverOptions.rowsPerPage`.
+	 * numbers, fractions and `NaN` count as omitted; `Infinity` shows every row. Server-side mode ignores it: use `serverOptions.rowsPerPage`.
 	 * @default 25
 	 */
 	rowsPerPage?: number
@@ -272,7 +280,7 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Text / i18n ─────────────────────────────────────────
 	/** Built-in locale for footer and empty-state text. @default 'en' */
 	locale?: LocaleName
-	/** Override single strings, or pass a complete `DataTableLocale` for an unsupported language. */
+	/** Override single strings, or pass a complete `DataTableLocale` for an unsupported language. A string left `undefined` uses the text of `locale`, then English. @default undefined */
 	localeOverrides?: Partial<DataTableLocale>
 
 	// ── Sorting ─────────────────────────────────────────────
@@ -326,7 +334,7 @@ export interface DataTableProps<T extends Item = Item> {
 	 * copies: compare them by id (after a reload `items` holds new objects), and editing one edits the table's row. @default null
 	 */
 	itemsSelected?: T[] | null
-	/** Clicking anywhere on a row toggles its selection. @default false */
+	/** Clicking anywhere on a row toggles its selection. Has no effect while `itemsSelected` is `null` or omitted. @default false */
 	clickRowToSelect?: boolean
 	/** Return `true` for rows whose selection cannot change; one already in `itemsSelected` stays checked. @default () => false */
 	// 函式型別必須寫在這裡（不能用泛型別名 BodyRowDisabledFunction<T>）：SFC 編譯器解析不到
@@ -376,7 +384,7 @@ export interface DataTableProps<T extends Item = Item> {
 	/**
 	 * `'light'` or `'dark'` forces the mode, `'auto'` follows the OS. Unset: the mode of the table it is nested in
 	 * (any slot), then the app-wide default, then light. Unset and `'auto'` also follow a page-level `.dark` or
-	 * `[data-tia-mode]`; inside a table with a forced mode, `'auto'` follows that table.
+	 * `[data-tia-mode]`; inside a table with a forced mode, `'auto'` follows that table. @default undefined
 	 */
 	mode?: 'light' | 'dark' | 'auto'
 	/** Zebra-striped rows. @default true */
@@ -408,7 +416,7 @@ export interface DataTableProps<T extends Item = Item> {
 	// ── Horizontal overflow / accessibility ─────────────────
 	/**
 	 * Accessible name of the scroll container. When set and the table overflows horizontally,
-	 * the container gets `tabindex="0"`, `role="region"` and `aria-label` so keyboard users can scroll it.
+	 * the container gets `tabindex="0"`, `role="region"` and `aria-label` so keyboard users can scroll it. @default undefined
 	 */
 	scrollRegionLabel?: string
 	/** Show a hint bar above the table while it overflows horizontally (text from `locale.horizontalScrollHint` or the `scroll-hint` slot). @default false */
