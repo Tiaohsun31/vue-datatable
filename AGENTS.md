@@ -30,7 +30,7 @@
 
 ## 依賴邊界（鐵律）
 
-- `vue`（`^3.5.2`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
+- `vue`（`^3.5.11`）是唯一 **peerDependency**；不新增 runtime dependencies。Tailwind 只是**開發／建置**工具（devDependencies），不得變回 peerDependency。
 - **出貨 CSS 不可引用使用者 Tailwind theme 的變數**（`--spacing`、`--text-*`、`--color-*` 等）：只能用字面值或本套件的 `--vdt-*` / `--color-vdt-*` / `--tia-*` token。否則使用者沒裝 Tailwind 時樣式靜默失效。
 - 模板只用 `.vdt-*` 語義 class，**不要撒 Tailwind utility**——那正是 v3 重構清掉的「CSS 混血」問題（見 `docs/plans/v3-refactor.md` 的 [D2a]）。現存例外是 `components.css` 的三個橋接 class（`bg-vdt-surface` / `bg-vdt-surface-secondary` / `hover:bg-vdt-interactive-hover`，交替列與列 hover），由本套件 CSS 自行定義，不依賴使用者的 Tailwind。表頭的 `group` class 只留給使用端在表頭 slot 裡使用，本套件的 CSS 不可以用 `.group` 選取：頁面的外層也可能有這個 class。
 - Icons 是 `src/components/icons/` 內自繪 SVG 元件，**不混用第三方 icon set**。
@@ -164,7 +164,7 @@ docs/               分類與索引見 docs/README.md
 ## 建置與發布
 
 - 套件管理器用 **pnpm**（`pnpm-lock.yaml`）。
-- `vue` 同時列在 devDependencies（開發與測試跟著最新 3.5.x）與 peerDependencies（`^3.5.2`，對使用端的承諾）；升級 devDependencies 時一併更新。最低版本由單元測試決定（3.5.0、3.5.1 會重複送出事件），要調整時以該版本執行 `pnpm test:unit --run`。
+- `vue` 同時列在 devDependencies（開發與測試跟著最新 3.5.x）與 peerDependencies（`^3.5.11`，對使用端的承諾）；升級 devDependencies 時一併更新。最低版本由單元測試決定（更早的 3.5.x 有響應式缺陷，見 [docs/plans/v4-api.md](docs/plans/v4-api.md) 的 [D33]），要調整時以該版本執行 `pnpm test:unit --run`。
 - **TypeScript 維持 6.x**：TS 7 原生版不提供 vue-tsc 需要的 JS API。升級前先確認 vue-tsc 支援。
 - scripts：
   - `pnpm dev`：playground（Claude Code 用 `.claude/launch.json` 的 `playground` 預覽）。
@@ -174,7 +174,7 @@ docs/               分類與索引見 docs/README.md
   - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt`，涵蓋 `src`、`tests`、`scripts`、`playground` 與根目錄設定檔（`pnpm format:check` 只檢查，CI 使用；設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。UMD 有兩份內容相同的檔案：`index.umd.cjs` 給 `require`，`index.umd.js` 給 CDN（jsDelivr 送出的 `.cjs`，瀏覽器會拒絕執行）。
 - `src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；`scripts/check-dist.mjs` 會檢查）。
-- `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。
+- `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可；沒有出貨的檔案（例如 `docs/ROADMAP.md`）要寫完整的 GitHub 網址。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。
 - README 有中英兩份（`README.md` / `README.zh-TW.md`），**改一份就同步另一份**。
 
 ## 測試與驗證

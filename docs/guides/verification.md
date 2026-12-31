@@ -25,6 +25,9 @@ pnpm type-check
 
 - `Consumer.vue`：模板裡的列型別推導（函式 prop、事件 payload、slot props）。
 - `install.ts`：`app.component`、`app.use`、全域預設值與匯出型別。
+- `exactOptional.ts`：使用端開啟 `exactOptionalPropertyTypes` 時的事件與 slot 型別，另由 `tsconfig.exact.json` 檢查。
+
+**`DataTableProps` 的選填欄位不要寫 `| undefined`**：SFC 編譯器認不得 `undefined`，除了布林與函式，執行期型別會變成 `null`，開發時就不再提示型別錯誤的值。
 
 新增或修改公開型別時，補上正確寫法，以及寫錯時必須報錯的寫法（前一行加 `@vue-expect-error` 或 `@ts-expect-error`）。推導失效變成 `any` 時，不再報錯的 expect-error 會讓檢查失敗。
 
@@ -41,6 +44,20 @@ pnpm type-check
 5. 用本 repo 的 vue-tsc 檢查：`node <repo>/node_modules/vue-tsc/bin/vue-tsc.js -p tsconfig.json`。
 
 預期：只有故意寫錯的行報錯，**套件本身的 `.d.ts` 零錯誤**。
+
+**最低版本另外測一次**，在暫存資料夾安裝以下組合，不要連結本 repo 的 `node_modules`：
+
+| TypeScript | vue-tsc | Vue |
+| --- | --- | --- |
+| 5.4.5 | 2.2.12 | `peerDependencies` 的最低版本 |
+
+TypeScript 5.4.5 不能搭配 vue-tsc 3.4.5：沒有使用本套件的元件也會出現 `isTypeAssertionExpression is not defined`，不代表套件有問題。
+
+### 2c. 用其他 Vue 版本執行單元測試
+
+調整最低版本，或確認某個版本是否受影響時使用。每個版本各複製一份 repo（不含 `node_modules`）到暫存資料夾，在 `pnpm-workspace.yaml` 以 `overrides` 指定 `vue` 後安裝並執行測試；共用同一份測試快取會得到錯誤的結果。
+
+3.5.35 以前的版本，`body` 與 `footer-content` slot 的兩項測試會失敗，因為 Vue 會多傳一個 `key`，不影響使用。
 
 ## 3. 執行期檢查
 

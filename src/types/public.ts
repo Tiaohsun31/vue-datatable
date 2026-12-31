@@ -86,10 +86,11 @@ export interface ServerOptions {
 	page: number
 	/** An invalid one (missing, `0`, negative, `NaN` or not a whole number) counts as the default, which the events then send. */
 	rowsPerPage: number
-	/** Sorted field (array when `multiSort`). */
-	sortBy?: string | string[]
+	/** Sorted field (array when `multiSort`). After the user clears the sort, the key is present and `undefined`. */
+	// 明列 undefined：送出的事件帶有這兩個鍵，使用端開啟 exactOptionalPropertyTypes 時型別才與實際相符
+	sortBy?: string | string[] | undefined
 	/** Direction of `sortBy` (array when `multiSort`, in the same order). */
-	sortType?: SortType | SortType[]
+	sortType?: SortType | SortType[] | undefined
 }
 
 export type FilterComparison = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'between' | 'in'

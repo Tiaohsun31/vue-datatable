@@ -136,7 +136,7 @@ export interface FooterSlotProps<T extends Item = Item> {
 	/** State of the header checkbox: whether all, some or none of the selectable rows in range are selected. */
 	multipleSelectStatus: 'allSelected' | 'noneSelected' | 'partSelected'
 	/** The `theme` prop or the app-wide default; `undefined` when neither is set. */
-	theme?: string
+	theme?: string | undefined
 }
 
 /**

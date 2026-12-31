@@ -19,7 +19,8 @@ Not on 3.3.1 yet? See [Coming from an older version](#coming-from-an-older-versi
 
 ## Coming from an older version
 
-4.0 needs Vue 3.5.2 or later (3.x allowed 3.5.0 and 3.5.1).
+4.0 needs Vue 3.5.11 or later (3.x allowed 3.5.0). Earlier 3.5 releases have reactivity bugs that make the table emit an event
+twice, miss one, or show the wrong rows. Check the installed version with `npm ls vue` or `pnpm why vue`.
 
 Also read every section of the [CHANGELOG](../../CHANGELOG.md) after your version, up to 3.3.1 (in Chinese; most start with
 what to check before upgrading, 升級前請確認).
@@ -118,6 +119,8 @@ Still works, but deprecated: `fixedPosition` on a header. Replace `fixed: true, 
 About `updateSort`:
 
 - **If you pass `sort-by` or `sort-type` and listen to its `update:` event, store the new value**, or clicking a header does not sort.
+- With `strictTemplates`, `v-model` needs refs of the full type: `ref<string | string[]>('')` and
+  `ref<SortType | SortType[]>('asc')`. See [Controlling page and sort](./reference.md#controlling-page-and-sort).
 - A cleared sort is `sortBy: ''` (it was `sortType: null`). With `multiSort` both events carry the complete array, `[]` when cleared.
 
 ## Slots
@@ -129,6 +132,7 @@ About `updateSort`:
 | `pagination-info` slot: `firstIndex`, `lastIndex`, `total`, `separator` | `currentPageFirstIndex`, `currentPageLastIndex`, `totalItemsLength`, `rowsOfPageSeparatorMessage` | Yes |
 | `rows-per-page` slot: `current`, `options`, `message`, `update` | `rowsPerPage`, `rowsItems`, `rowsPerPageMessage`, `updateRowsPerPage` | No |
 | `rawProps.xxx` (`pagination`, `pagination-info`, `rows-per-page` slots) | `xxx` | No |
+| `rawProps.paginationInfo.xxx`, `rawProps.pagination.xxx`, `rawProps.rowsPerPage.xxx` (same slots) | Delete `rawProps.`, then apply the `footer-mobile` rows below to the rest: `rawProps.rowsPerPage.current` becomes `rowsPerPage`, `rawProps.paginationInfo.total` becomes `totalItemsLength` | No |
 | `footer-mobile`, `footer-desktop` slots: `paginationInfo.xxx`, `pagination.xxx` | `xxx`, with the long names above | Yes |
 | `footer-mobile`, `footer-desktop` slots: `rowsPerPage.options`, `.message`, `.update` | `rowsItems`, `rowsPerPageMessage`, `updateRowsPerPage` | Yes |
 | `footer-mobile`, `footer-desktop` slots: `rowsPerPage.current` | `rowsPerPage`, now a number | No |
@@ -181,7 +185,7 @@ server-side mode.
 | `SimpleFilterOption` | `FilterOption`. A misspelled `comparison` is now an error | Yes |
 | An untyped array of filters: `const list = []`, then `list.push(…)` | `const list: FilterOption[] = []`. Typing only the surrounding `computed<FilterOption[]>` is not enough | Yes |
 | `criteria: null` | `criteria: ''` to find empty values. `null` never matched | Yes |
-| `createFilter.number` or `NumberFilterOption` with `'between'` and a single number, with another comparison and a range, or with a comparison that can be either | `'between'` takes `[min, max]`, the others one number: see [Numbers](./filterOptions.md#numbers). `NumberFilterOption` is now a union: a wrapper with one `criteria: number \| [number, number]` parameter, `interface … extends NumberFilterOption` and assigning to `option.criteria` fail | Yes |
+| `createFilter.number` or `NumberFilterOption` with `'between'` and a single number, with another comparison and a range, or with a comparison that can be either | `'between'` takes `[min, max]`, the others one number: see [Numbers](./filterOptions.md#numbers). `NumberFilterOption` is now a union: a wrapper with one `criteria: number \| [number, number]` parameter, `interface … extends NumberFilterOption`, and assigning a value of the wrong kind to `option.criteria` after checking `option.comparison`, fail. **Assigning to `option.criteria` without that check is not reported**: build a new filter with `createFilter.number` instead | Yes |
 | `sortType` of `Header` | `sortType` of the `header` and `header-{value}` slots | No |
 | `TextDirection` | Delete: nothing used it | Yes |
 | The second parameter (`rowNumber`) of `disabledRows` and `BodyRowDisabledFunction` | Delete: it was never passed | Yes |
@@ -199,6 +203,7 @@ Types that accept more values, which can break code that lists or narrows them:
 | --- | --- |
 | `.vdt-expand-row__loading`, `.vdt-loading-line`, `.vdt-loading-line__bar` | Removed, with `expandLoading` |
 | `.vdt-loading-overlay > .vdt-loading-overlay__inner` | `.vdt-loading-overlay__viewport` is now between the two |
+| `.vdt-footer > .vdt-footer-mobile`, `.vdt-footer > .vdt-footer-desktop` | A `<div>` is now between the two: use a space instead of `>`, e.g. `.my-table .vdt-footer-desktop` |
 
 ## Changed defaults and behavior
 
@@ -246,11 +251,12 @@ app-wide default is `'auto'` or `'dark'`.
 | Changing `rowsPerPage` after mount (the unbound prop or the app-wide default) no longer adds the number to the selector | List it in `rowsItems` | Yes |
 | Changing the rows per page with an instance method and then the page keeps that page; it used to go back to page 1 | Call `updatePage(1)` last | Yes |
 
-### Filters
+### Searching and filters
 
 | Change in 4.0 | Keep the old behavior | On 3.3 |
 | --- | --- | --- |
 | **Number filters (`>`, `>=`, `<`, `<=`, `between`) only match values that are a number as a whole.** They used to read the number at the start: `'12px'` as 12, `'1,234'` as 1, `'2026-12-31'` as 2026. Such rows are no longer found, without an error | `createFilter.custom(field, (value, min) => parseFloat(value) >= min, min)`, or convert the values properly | Yes |
+| **Searching all fields (no `searchField`) skips empty values and nested objects.** Searching `null`, `undefined` or `object` used to find rows with such fields, as they compared as `'null'`, `'undefined'` and `'[object Object]'`. Nested objects are also skipped when `searchField` names one | Nested data: list the path, e.g. `searchField="address.city"`. Empty values: `createFilter.string(field, '=', '')` | Yes |
 
 ### Selection
 

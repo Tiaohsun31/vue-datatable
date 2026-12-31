@@ -7,7 +7,7 @@ server-side 模式、深淺模式與 i18n，slot 與事件皆有型別。出貨�
 Tailwind 或任何 CSS 框架。**
 
 - **完整 API 參考：[docs/api/reference.md](docs/api/reference.md)**（props、事件、slot、常見情境、常見錯誤；英文）
-- 需要 Vue 3.5.2 以上（使用 TypeScript 時需 5.4 以上）
+- 需要 Vue 3.5.11 以上（使用 TypeScript 時需 5.4 以上）
 
 ## 安裝
 
@@ -94,7 +94,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 所有 props、事件、slot 的預設值與範例：**[API 參考](docs/api/reference.md)**。
 主題頁：[slot](docs/api/slot.md) · [篩選](docs/api/filterOptions.md) ·
 [主題與顏色](docs/api/theme.md) · [i18n](docs/api/i18n.md) · [itemKey](docs/api/itemKey.md) ·
-[Roadmap](docs/ROADMAP.md) · [CHANGELOG](CHANGELOG.md)
+[Roadmap](https://github.com/Tiaohsun31/vue-datatable/blob/main/docs/ROADMAP.md) · [CHANGELOG](CHANGELOG.md)
 
 ## 給 AI coding agent
 

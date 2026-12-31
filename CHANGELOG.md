@@ -25,7 +25,7 @@
 - 螢幕報讀器不再讀到收合的展開列與圖示。
 - `.vdt-loading` 等載入圖示的 class 可以直接覆寫。
 - 橫向捲動離開或回到最左側時，不再重繪每一列。
-- **最低 Vue 版本改為 3.5.2**。3.5.18 以前的版本，開發時不再出現 `target is readonly` 警告。這是 4.0 beta 才有的問題。
+- **最低 Vue 版本改為 3.5.11**（beta.2 是 3.5.0）。3.5.18 以前的版本，開發時不再出現 `target is readonly` 警告。這是 4.0 beta 才有的問題。
 - `items`、`headers`、`searchValue`、`serverItemsLength` 是 `null` 時不再拋出錯誤或顯示異常。
 - 同一個 id 在多頁重複出現時，換頁不再留下上一頁的列。
 - **`update:serverOptions` 保留使用端自己加的欄位**，例如 `keyword`；頁碼與筆數一律是有效的數字。
@@ -48,13 +48,14 @@
 - 只剩固定欄時不再多出捲動範圍；展開內容裡的表格不再跟著外層顯示固定欄陰影。
 - 每頁筆數選單一定列出目前的筆數；選單開著時選項改變，Enter 仍會選到移到的那一項。
 - **數字篩選只接受整個值是數字的資料**，`between` 與其他條件的型別也分開檢查，見下方〈Breaking Changes〉。
+- 使用端開啟 `exactOptionalPropertyTypes` 時，`ServerOptions` 與實際送出的事件相符：清除排序後 `sortBy`、`sortType` 是 `undefined`。
 - 自建語系的文字是 `undefined` 時改用英文；`theme="constructor"` 這類名稱會提示 `theme.invalid`。
 - 文件：全域註冊時，模板要有型別檢查的[宣告方式](docs/api/reference.md#setup)。型別說明補齊篩選條件、`createFilter`、實例成員與頁尾 slot。
 - 文件：覆寫底色、文字與框線的範例有誤，改用 `--color-vdt-light-*` 與 `--color-vdt-dark-*`，見 [theme.md](docs/api/theme.md#neutral-colors)。篩選、主題、語系與列識別四頁改為英文。亮色主色（例如 `yellow`）的白字看不清楚時，調整方式見 [theme.md](docs/api/theme.md#white-text-on-a-bright-color)。
 
 ### Breaking Changes
 
-**最低 Vue 版本改為 3.5.2**，先前是 3.5.0。Vue 3.5.0、3.5.1 有缺陷，會讓表格重複送出事件，甚至無限重繪。
+**最低 Vue 版本改為 3.5.11**，先前是 3.5.0。更早的 3.5.x 有響應式的缺陷：3.5.0、3.5.1 會讓表格重複送出事件，甚至無限重繪；3.5.9、3.5.10 在執行中切換 client 與 server 模式時，可能漏送事件或顯示錯誤的列。
 
 升級時請照[遷移對照表](docs/api/migration-v4.md)（英文）逐項搜尋，裡面標示哪些在 3.3 就能先改。本節說明每項變更的原因與細節。
 
@@ -100,7 +101,7 @@
   | --- | --- |
   | `pagination-info` 的 `firstIndex`、`lastIndex`、`total`、`separator` | `currentPageFirstIndex`、`currentPageLastIndex`、`totalItemsLength`、`rowsOfPageSeparatorMessage` |
   | `rows-per-page` 的 `current`、`options`、`message`、`update` | `rowsPerPage`、`rowsItems`、`rowsPerPageMessage`、`updateRowsPerPage` |
-  | `rawProps.xxx` | 直接取用 `xxx` |
+  | `rawProps.xxx` | 直接取用 `xxx`。`rawProps.paginationInfo`、`rawProps.pagination`、`rawProps.rowsPerPage` 底下的欄位再依本表改名，例如 `rawProps.rowsPerPage.current` 改為 `rowsPerPage` |
   | `footer-mobile`、`footer-desktop` 的 `rowsPerPage` 物件（`rowsPerPage.current` 等） | `rowsPerPage` 改為數字，其餘同上 |
   | `footer-mobile`、`footer-desktop` 的 `paginationInfo`、`pagination` 物件 | 直接取用裡面的欄位，短名稱同上 |
 
@@ -303,6 +304,7 @@
 - **搜尋 `object` 會找到所有含巢狀物件的列**：比對到的是 `[object Object]`。現在略過沒有自訂 `toString` 的物件，陣列與日期照常比對。
 - **自動補進每頁筆數選單的筆數排在最前面**：`:rows-per-page="30"` 時顯示 30、25、50、100。現在 `rowsItems` 由小到大時依序插入，其他順序維持排在最前面。
 - **自訂的 `footer-mobile`、`footer-desktop` 在任何寬度都顯示**，兩個都自訂時同時出現。現在只在各自的版面顯示；自己寫的隱藏規則可以刪除。
+  - `.vdt-footer` 與 `.vdt-footer-mobile`、`.vdt-footer-desktop` 之間因此多了一層 `<div>`，沒有自訂 slot 時也一樣。用 `>` 選取的樣式改用空格，例如 `.my-table .vdt-footer-desktop`。
 - **沒有開啟選取時，`clickRowToSelect` 仍送出事件**：`v-model:items-selected` 存回陣列後，勾選欄就自己出現。現在沒有作用，要處理點列請用 `clickRow`。
 - **內容相近的列被當成同一列**（沒有 `itemKey` 與 `key` 欄位時）：例如 `{ a: 'x|b:y' }` 與 `{ a: 'x', b: 'y' }`，選一列會勾到兩列。
 - **每頁筆數是小數時，出現空白頁與小數序號**：現在當成沒傳。

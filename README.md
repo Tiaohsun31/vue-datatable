@@ -7,7 +7,7 @@ expandable rows, pinned columns, sticky header, server-side mode, dark mode and 
 slots and events. Ships its own stylesheet: **no Tailwind or other CSS framework required.**
 
 - **Complete API reference: [docs/api/reference.md](docs/api/reference.md)** (props, events, slots, recipes, pitfalls)
-- Requires Vue 3.5.2+ (with TypeScript: 5.4+)
+- Requires Vue 3.5.11+ (with TypeScript: 5.4+)
 
 ## Install
 
@@ -94,7 +94,7 @@ function edit(id: number) { /* open your editor */ }
 Every prop, event and slot, with defaults and examples: **[API reference](docs/api/reference.md)**.
 Topic pages: [slots](docs/api/slot.md) · [filter options](docs/api/filterOptions.md) ·
 [theme](docs/api/theme.md) · [i18n](docs/api/i18n.md) · [itemKey](docs/api/itemKey.md) ·
-[roadmap](docs/ROADMAP.md) · [changelog](CHANGELOG.md)
+[roadmap](https://github.com/Tiaohsun31/vue-datatable/blob/main/docs/ROADMAP.md) · [changelog](CHANGELOG.md)
 
 ## For AI coding agents
 

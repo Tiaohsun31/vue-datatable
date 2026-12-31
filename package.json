@@ -54,7 +54,7 @@
     "i18n"
   ],
   "peerDependencies": {
-    "vue": "^3.5.2"
+    "vue": "^3.5.11"
   },
   "scripts": {
     "dev": "vite",
@@ -64,7 +64,7 @@
     "test:unit": "vitest",
     "test:e2e": "playwright test",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.e2e.json tsconfig.node.json --force",
+    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.exact.json tsconfig.e2e.json tsconfig.node.json --force",
     "lint": "oxlint .",
     "format": "oxfmt src tests scripts playground index.html *.config.ts",
     "format:check": "oxfmt --check src tests scripts playground index.html *.config.ts",

@@ -38,7 +38,7 @@ Two props switch modes — get these right first:
 ## Setup
 
 ```bash
-pnpm add @tiaohsun/vue-datatable   # peer dependency: vue ^3.5.2
+pnpm add @tiaohsun/vue-datatable   # peer dependency: vue ^3.5.11
 ```
 
 ```ts
@@ -272,7 +272,7 @@ Since 4.0, in client-side and server-side mode. `expandedKeys` holds the `item-k
 
 ```vue
 <script setup lang="ts">
-const expanded = ref<number[]>([1]) // order 1 starts expanded
+const expanded = ref<(string | number)[]>([1]) // order 1 starts expanded
 </script>
 
 <template>
@@ -311,7 +311,8 @@ One row at a time (new keys come last):
 >
 ```
 
-Here `expanded` is a `ref<(string | number)[]>([])`, the type of the event.
+`expanded` is a `ref<(string | number)[]>([])`, the type of the event. With `v-model`, a `ref<number[]>` works too unless your app turns on
+`strictTemplates`.
 
 Collapse on page change while bound: add `@update:current-page="expanded = []"`, or in server-side mode
 `@update:server-options="expanded = []"` (also fires for the sort and rows per page).
@@ -642,7 +643,8 @@ const sortType = ref<SortType>('asc') // ref<SortType[]>([]) with multi-sort
   If `currentPage` is **not** bound, `update:currentPage` is still emitted but the table stays on its page until you store
   the sort or the rows per page, so a listener should ignore it after a veto. The same goes for `sortBy` bound without `sortType`.
 - Values you set yourself are not emitted back, unless corrected.
-- A bound `rowsPerPage` of `undefined` uses the app-wide default, then 25, and is not written back.
+- A bound `rowsPerPage` of `undefined` uses the app-wide default, then 25, and is not written back. If your app turns on
+  `exactOptionalPropertyTypes`, TypeScript rejects `undefined` for this and every other optional prop: start with a number.
 - Clearing a sort emits `sortBy: ''` and keeps `sortType`; with `multiSort` both are always arrays, `[]` when empty.
 - With only `sortBy` bound, changing it yourself returns to the direction of the `sortType` prop (emitted if it changed); the user's clicks keep their own direction.
 - The `sortBy` payload is typed `string | string[]` like the prop. `v-model` accepts a `ref<string>` directly; in your own
@@ -669,7 +671,7 @@ Order: search → filter → sort → paginate.
 | `serverItemsLength` | `number` | `0` | Total rows on the server. Needed by the built-in footer. |
 | `loading` | `boolean` | `false` | Loading overlay; the user cannot change the page while `true`. The overlay covers the visible rows, pinned columns included; a sticky header stays usable. It blocks the mouse only: focus is left where it is, so **buttons and inputs in the rows still work with the keyboard**. Add `:disabled="loading"` to a button that must not run twice. In client-side mode, changing the bound `currentPage`, the rows per page, the search or the filters still works. |
 
-`ServerOptions = { page: number /* 1-based */; rowsPerPage: number; sortBy?: string | string[]; sortType?: 'asc' | 'desc' | SortType[] }`
+`ServerOptions = { page: number /* 1-based */; rowsPerPage: number; sortBy?: string | string[] | undefined; sortType?: 'asc' | 'desc' | SortType[] | undefined }`
 
 ### Selection
 
