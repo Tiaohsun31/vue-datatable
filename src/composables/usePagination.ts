@@ -1,7 +1,8 @@
 import { ref, type Ref, computed, type ComputedRef, onMounted, watch } from 'vue'
 
-import type { DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
 import type { ServerOptions } from '../types/public'
+import { toValidPage } from '../utils/pagination'
 import { createSentValue } from '../utils/sentValue'
 import type { IsBound } from './useIsBound'
 
@@ -19,12 +20,6 @@ export interface UsePaginationOptions {
 	/** client 模式換頁時呼叫：使用者（或實例方法）要求換頁，或使用端改了綁定的頁碼。回到第 1 頁與修正頁碼不算 */
 	onPageChange: () => void
 	emits: DataTableEmitFn
-}
-
-/** 頁碼常來自網址，可能是字串：小於 1、NaN 或不是整數時當成第 1 頁 */
-export const toValidPage = (value: number): number => {
-	const page = Number(value)
-	return Number.isInteger(page) && page >= 1 ? page : 1
 }
 
 export default function usePagination(options: UsePaginationOptions) {

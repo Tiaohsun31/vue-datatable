@@ -1,6 +1,7 @@
 import { computed, toRaw, type ComputedRef, type Ref } from 'vue'
 
-import type { DataTableEmitFn, MultipleSelectStatus } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
+import type { MultipleSelectStatus } from '../types/internal'
 import type { BodyRowDisabledFunction, Item } from '../types/public'
 import { getItemKey } from '../utils/itemKey'
 

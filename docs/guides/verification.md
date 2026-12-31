@@ -5,7 +5,7 @@
 ## 1. 自動檢查（每次）
 
 ```sh
-pnpm format          # oxfmt，會改寫 src/ 與 tests/ 的格式
+pnpm format          # oxfmt，會改寫 src、tests、scripts、playground 與設定檔的格式
 pnpm lint            # oxlint，只報告
 pnpm test:unit --run
 pnpm type-check
@@ -13,7 +13,7 @@ pnpm type-check
 
 動到公開型別、`src/index.ts` 或建置設定時，再跑 `pnpm build`。
 
-`pnpm type-check` 檢查 `src`、`playground`、`tests/`，包含第 2a 節的使用端型別測試。
+`pnpm type-check` 檢查 `src`、`playground`、`tests/` 與 vite、vitest 設定檔，包含第 2a 節的使用端型別測試。
 
 ## 2. 使用端型別探針（改到公開型別、泛型、slot、事件時）
 

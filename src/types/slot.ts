@@ -15,9 +15,13 @@ export interface DataTableSlots<T extends Item = Item> {
 	}
 
 	// ── Header cells ────────────────────────────────────────
-	/** Every header cell's content (the sort icon is still rendered after it). `sortType` is `'none'` when the column is not sorted or not sortable. */
+	/**
+	 * Content of every header cell without a column-specific slot, including the row-number and expand columns but not the
+	 * checkbox column. The sort icon is still rendered after it. `index` is the 0-based position among all displayed columns,
+	 * built-in ones included. `sortType` is `'none'` when the column is not sorted or not sortable.
+	 */
 	header: { header: Header; index: number; sortable: boolean; sortType: SortType | 'none' }
-	/** One column's header cell, e.g. `#header-name`. */
+	/** One column's header cell, e.g. `#header-name`. Same props as `header`. */
 	[key: `header-${string}`]: { header: Header; index: number; sortable: boolean; sortType: SortType | 'none' }
 
 	// ── Body ────────────────────────────────────────────────
@@ -37,7 +41,7 @@ export interface DataTableSlots<T extends Item = Item> {
 	}
 
 	// ── Cells ───────────────────────────────────────────────
-	/** Every body cell's content. In the row-number column `item` is a copy with `index`, the row number. */
+	/** Content of every body cell without a column-specific slot; not the checkbox and expand-button cells. In the row-number column `item` is a copy with `index`, the row number. */
 	item: { column: string; item: T }
 	/** One column's cell content; slot props are the row itself (the object from `items`), e.g. `<template #item-name="row">`. */
 	[key: `item-${string}`]: T
@@ -48,10 +52,13 @@ export interface DataTableSlots<T extends Item = Item> {
 	/** Replace the row checkbox. */
 	'selection-checkbox': {
 		item: T
+		/** 0-based row index on the current page. */
 		index: number
 		/** Whether this row is currently selected. */
 		isSelected: boolean
+		/** Whether `disabledRows` locks this row. */
 		isDisabled: boolean
+		/** Select or deselect the row. Does nothing when `isDisabled`. */
 		toggleSelectItem: () => void
 	}
 
@@ -76,7 +83,7 @@ export interface DataTableSlots<T extends Item = Item> {
 	'pagination-info': FooterSlotProps<T>
 	/** Replace the rows-per-page selector (desktop footer). */
 	'rows-per-page': FooterSlotProps<T>
-	/** Replace the mobile footer layout (shown below 640px). */
+	/** Replace the mobile footer layout (shown when the screen is below 640px or the table below 560px). */
 	'footer-mobile': FooterSlotProps<T>
 	/** Replace the desktop footer layout. */
 	'footer-desktop': FooterSlotProps<T>
@@ -88,6 +95,7 @@ export interface DataTableSlots<T extends Item = Item> {
 export interface FooterSlotProps<T extends Item = Item> {
 	/** Current page, 1-based. */
 	currentPaginationNumber: number
+	/** Number of pages; 0 while the total is 0. */
 	maxPaginationNumber: number
 	isFirstPage: boolean
 	isLastPage: boolean
@@ -101,22 +109,31 @@ export interface FooterSlotProps<T extends Item = Item> {
 	rowsPerPage: number
 	/** Options of the rows-per-page selector. */
 	rowsItems: number[]
-	/** Text of the current locale, like `rowsOfPageSeparatorMessage`. */
+	/** Text of the current locale, e.g. `'rows per page:'`. */
 	rowsPerPageMessage: string
+	/** Text of the current locale, e.g. the `of` in `"1–5 of 12"`. */
 	rowsOfPageSeparatorMessage: string
-	/** The props of the same name. */
+	/** The `hideRowsPerPage` prop. */
 	hideRowsPerPage: boolean
+	/** The `hidePaginationInfo` prop. */
 	hidePaginationInfo: boolean
+	/** The `buttonsPagination` prop. */
 	buttonsPagination: boolean
+	/** Go to the next page. Does nothing on the last page or while `loading`. */
 	nextPage: () => void
+	/** Go to the previous page. Does nothing on the first page or while `loading`. */
 	prevPage: () => void
-	/** Go to a 1-based page. */
+	/** Go to a 1-based page. Does nothing while `loading`. */
 	updatePage: (page: number) => void
+	/** Change the rows per page and go to page 1. Values that are not above 0 are ignored. */
 	updateRowsPerPage: (value: number) => void
 	/** Rows on the current page. */
 	items: T[]
+	/** Displayed columns, built-in ones (checkbox, row number, expand) included. */
 	headers: Header[]
+	/** The `itemsSelected` prop, `[]` when selection is off. */
 	selectedItems: T[]
+	/** State of the header checkbox: whether all, some or none of the selectable rows in range are selected. */
 	multipleSelectStatus: 'allSelected' | 'noneSelected' | 'partSelected'
 	/** The `theme` prop or the app-wide default; `undefined` when neither is set. */
 	theme?: string

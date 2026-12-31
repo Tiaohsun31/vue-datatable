@@ -54,17 +54,17 @@ src/
                     useClientSort / useIsBound / useLoadingOverlay / useSelection / useStableRows /
                     useConfigurationIssues（設定錯誤提示）
   utils/            filter.ts（createFilter）、itemKey.ts、itemValue.ts、sentValue.ts（分辨 v-model 存回與使用端改值）、
-                    compareValues.ts（預設排序的比較規則）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）、
+                    compareValues.ts（預設排序的比較規則）、pagination.ts（頁碼與筆數是否有效）、fixedSide.ts（固定欄在哪一側）、tailwind4-color.ts（色名對照表）、
                     removedApi.ts（v4 移除的名稱與替代寫法）
   i18n/             index.ts（en / en-US / zh-TW / zh-CN / ja-JP / ko-KR 語系包）
-  types/            public.ts（對外型別）、slot.ts（DataTableSlots）、internal.ts（emits / 內部型別；必須是 .ts 才會輸出到 dist）
+  types/            public.ts（對外型別）、slot.ts（DataTableSlots）、events.ts（DataTableEmits）、internal.ts（內部型別；必須是 .ts 才會輸出到 dist）
   styles/           theme.css（token + 深淺模式）、components.css（.vdt-* 元件樣式）
   keys.ts           provide/inject key
 tests/units/        vitest 單元測試（jsdom），目錄對應 src/（core、composables、utils）；不進 build、不隨 npm 發布
 tests/types/        使用端型別測試（@vue-expect-error），只由 pnpm type-check 檢查，不執行
 tests/e2e/          Playwright 測試，只測 jsdom 測不到的瀏覽器行為；一律從 fixtures.ts 匯入 test（頁面有錯誤、Vue 警告或本套件的提示即失敗）
 scripts/            建置用腳本：check-dist.mjs 在打包前檢查 dist 是否缺檔、型別檔的 import 能否解析（prepack）；
-                    strip-css-import.mjs 處理 CSS 的型別宣告（build:types）；不隨 npm 發布
+                    fix-dts.mjs 替型別檔的相對匯入補副檔名、處理 CSS 的型別宣告（build:types）；不隨 npm 發布
 playground/         本地實機測試頁（pnpm dev，由根目錄 index.html 載入），使用 Tailwind 排版控制列；不進 build、不隨 npm 發布。
                     bare.html 是 e2e 的情境頁，沒有 Tailwind 與 CSS reset，對應只 import 套件樣式的使用端
 docs/               分類與索引見 docs/README.md
@@ -82,7 +82,7 @@ docs/               分類與索引見 docs/README.md
 - 樣式走 subpath：`@tiaohsun/vue-datatable/style.css`（`dist/vue-datatable.css`）。
 - `.vdt-*` class 名稱與 `--color-vdt-*` / `--vdt-*` 變數名稱**也是公開 API**（README 宣傳為覆寫 hook）：改名或移除等同破壞性變更；新增 `--vdt-*` 變數時一併寫進 `docs/api/`。
 
-**新增對外型別時記得在 `src/index.ts` 匯出**；新增 prop / slot / 事件時同步更新 `types/public.ts`、`types/slot.ts`、`types/internal.ts`、README（中英兩份）與 `docs/api/`，**尤其是 `docs/api/reference.md`**。
+**新增對外型別時記得在 `src/index.ts` 匯出**；新增 prop / slot / 事件時同步更新 `types/public.ts`、`types/slot.ts`、`types/events.ts`、README（中英兩份）與 `docs/api/`，**尤其是 `docs/api/reference.md`**。
 
 ### 文件是給 Agent 讀的（3.2.0 起的設計目標）
 
@@ -170,8 +170,8 @@ docs/               分類與索引見 docs/README.md
   - `pnpm dev`：playground（Claude Code 用 `.claude/launch.json` 的 `playground` 預覽）。
   - `pnpm test:unit`：vitest + jsdom（預設 watch；agent 執行請用 `pnpm test:unit --run`）。
   - `pnpm test:e2e`：Playwright，自動在專用埠 3218 啟動 playground。沒有安裝 Playwright 瀏覽器時，用本機 Chrome：`PW_CHANNEL=chrome pnpm test:e2e --project=chromium --project=mobile-chrome`。
-  - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src`、`playground` 與 `tests/`（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
-  - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt src/ tests/`（設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
+  - `pnpm type-check`：`vue-tsc --build`，涵蓋 `src`、`playground`、`tests/` 與 vite、vitest 設定檔（**SFC 型別要用 `vue-tsc`**，純 `tsc` 不檢 SFC）。
+  - `pnpm lint`：`oxlint .`（設定 `.oxlintrc.json`，只報告、不改檔）。`pnpm format`：`oxfmt`，涵蓋 `src`、`tests`、`scripts`、`playground` 與根目錄設定檔（`pnpm format:check` 只檢查，CI 使用；設定 `.oxfmtrc.json`：Tab 縮排、無分號、單引號、寬 150、排序 import；與姊妹套件 `@tiaohsun/vue-rich-text-editor` 相同）。**不使用 ESLint 與 Prettier**；既有的 `eslint-disable` 註解 oxlint 也認得，保留作為「刻意如此」的說明。
   - `pnpm build`：`vite build`（lib 模式，ES + UMD，CSS 不拆分、固定輸出 `vue-datatable.css`）+ `build:types`（`vue-tsc -p tsconfig.build.json` 產生逐檔 `.d.ts`）。UMD 有兩份內容相同的檔案：`index.umd.cjs` 給 `require`，`index.umd.js` 給 CDN（jsDelivr 送出的 `.cjs`，瀏覽器會拒絕執行）。
 - `src/` 只放會發布的內容，且一律用相對路徑匯入（`@/` 會原樣留在 `.d.ts`，使用端無法解析；`scripts/check-dist.mjs` 會檢查）。
 - `package.json` 的 `files` 含 `dist`、`docs/api` 與 `CHANGELOG.md`：其餘 `docs/`、`playground/`、測試不隨 npm 發布。README 的相對連結（`docs/...`、`CHANGELOG.md`）在 npm 網站會自動改寫成 GitHub 連結，在 `node_modules` 內也能對到出貨的檔案，維持相對連結即可。發布前更新 `version` 與 `CHANGELOG.md`（格式：`## [x.y.z] - YYYY-MM-DD`，分 Breaking Changes / Features / Bug Fixes，寫清楚原因與相容性影響），`prepublishOnly` 會自動 build。發布步驟與檢查清單見 [docs/guides/release.md](docs/guides/release.md)；**`npm publish`、tag 與 push 都要使用者明確同意**。

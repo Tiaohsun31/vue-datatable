@@ -1,6 +1,7 @@
 import { ref, type Ref, computed, watch } from 'vue'
 
-import type { ClientSortOptions, DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
+import type { ClientSortOptions } from '../types/internal'
 import type { SortType } from '../types/public'
 import { createSentValue } from '../utils/sentValue'
 import type { IsBound } from './useIsBound'

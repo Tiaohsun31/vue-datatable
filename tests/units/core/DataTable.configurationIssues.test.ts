@@ -67,6 +67,18 @@ describe('each mistake is reported, logged once, and gone when fixed', () => {
 			{ headers: [{ text: 'Name', value: 'name', fixedPosition: 'right' }] },
 			{ headers: [{ text: 'Name', value: 'name', fixed: 'right' }] },
 		],
+		[
+			'a header without value',
+			'header.missingValue',
+			'"Name", #3',
+			{ headers: [{ text: 'Name', field: 'name' }, { text: 'Blank', value: '' }, { value: null }] },
+			{
+				headers: [
+					{ text: 'Name', value: 'name' },
+					{ text: 'Blank', value: '' },
+				],
+			},
+		],
 		['duplicate itemKey values', 'itemKey.duplicate', '"7"', { items: rows(7, 7, 8) }, { items: rows(7, 8, 9) }],
 		['duplicates that only differ in type', 'itemKey.duplicate', '"1"', { items: rows(1, '1') }, { items: rows(1, 2) }],
 		[

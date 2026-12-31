@@ -51,6 +51,21 @@ app.component('DataTable', DataTable) // or: app.use(DataTable)
 
 With TypeScript, 5.4 or later is required (since 4.0).
 
+Registered globally, `<DataTable>` is not type-checked in templates until you declare it once:
+
+```ts
+// src/global.d.ts (any .d.ts or .ts file included by your tsconfig)
+import type DataTable from '@tiaohsun/vue-datatable'
+
+declare module 'vue' {
+  interface GlobalComponents {
+    DataTable: typeof DataTable
+  }
+}
+```
+
+Importing the component where you use it needs no declaration.
+
 ```vue
 <script setup lang="ts">
 import DataTable, { type Header } from '@tiaohsun/vue-datatable'
@@ -769,12 +784,12 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | --- | --- | --- |
 | `item-{value}` | **row** | One column's cell content. `#item-name="row"`. |
 | `item-index` | row copy + `index` | The row-number column (`showIndex`): `index` is the row number, typed `T & { index: number }`. If your row type has an `index` that is not a number, the type becomes `never`: annotate it yourself. |
-| `item` | `{ column, item }` | Every cell without a column-specific slot. In the row-number column `item` is a copy with `index`, so `item[column]` works. |
+| `item` | `{ column, item }` | Every cell without a column-specific slot, except the checkbox and expand-button cells. In the row-number column `item` is a copy with `index`, so `item[column]` works. |
 | `header-{value}` | `{ header, index, sortable, sortType }` | One header label (sort icon still shown). `sortType` (since 4.0): `'asc'`, `'desc'` or `'none'`, also `'none'` when not sortable. |
-| `header` | `{ header, index, sortable, sortType }` | Every header label, including the row-number and expand columns. |
+| `header` | `{ header, index, sortable, sortType }` | Every header label without a column-specific slot, including the row-number and expand columns but not the checkbox column. `index` is the 0-based position among all displayed columns, built-in ones included. |
 | `expand` | **row** | Expand area content, created when the row is first expanded. Using it enables expansion. |
 | `expand-button` | `{ item, expanded, toggle }` | The expand button. `@click="toggle"` or `@click="toggle()"`: one click toggles once and does not fire `clickRow`. Not rendered for rows that cannot be expanded. |
-| `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. |
+| `selection-checkbox` | `{ item, index, isSelected, isDisabled, toggleSelectItem }` | A row checkbox. `index` is 0-based on the current page. |
 | `body-prepend` / `body-append` | `{ items, pagination, headers }` | Extra `<tr>`s before / after the rows (e.g. a totals row). `pagination` = `{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }`. |
 | `body` | `{ items }` | The whole `<tbody>` (render your own `<tbody>`). |
 | `customize-headers` | — | The whole `<thead>` (render your own `<thead>`), including sorting and the select-all checkbox. |
@@ -784,7 +799,7 @@ Slot names use the header `value`. Slot props in **bold** are the row itself (ty
 | `pagination` | `FooterSlotProps<T>` | Desktop pagination controls. |
 | `pagination-info` | `FooterSlotProps<T>` | "1–25 of 100". |
 | `rows-per-page` | `FooterSlotProps<T>` | Rows-per-page selector. |
-| `footer-desktop` / `footer-mobile` | `FooterSlotProps<T>` | One footer layout. |
+| `footer-desktop` / `footer-mobile` | `FooterSlotProps<T>` | One footer layout. Mobile is shown when the viewport is below 640px, or the table itself below 560px. |
 | `footer-content` | `FooterSlotProps<T>` | The whole footer. |
 
 All six footer slots receive the same props (since 4.0):
@@ -799,7 +814,7 @@ All six footer slots receive the same props (since 4.0):
 | `nextPage()`, `prevPage()`, `updatePage(page)`, `updateRowsPerPage(n)` | actions |
 | `items`, `selectedItems` | `T[]` — rows on this page, selected rows |
 | `multipleSelectStatus` | `'allSelected' \| 'partSelected' \| 'noneSelected'` |
-| `headers` | `Header[]` |
+| `headers` | `Header[]` — displayed columns, built-in ones included |
 | `rowsPerPageMessage`, `rowsOfPageSeparatorMessage` | `string` — text of the current locale |
 | `hideRowsPerPage`, `hidePaginationInfo`, `buttonsPagination` | `boolean` — the props of the same name |
 | `theme` | `string \| undefined` |
@@ -825,7 +840,7 @@ The members have the same names as the footer slot props. **The state is read-on
 | `totalItemsLength` | `number` — rows after search / filter (or `serverItemsLength`) |
 | `nextPage()`, `prevPage()`, `updatePage(page)` | page navigation; nothing happens while `loading` |
 | `rowsItems`, `rowsPerPage` | `number[]`, `number` — `Infinity` while every row is shown ([`hideFooter`](#hide-the-footer)) |
-| `updateRowsPerPage(n)` | change rows per page (values that are not above 0 are ignored in client-side mode) |
+| `updateRowsPerPage(n)` | change rows per page and go to page 1 (values that are not above 0 are ignored) |
 | `hasHorizontalOverflow` | `boolean` |
 | `getConfigurationIssues()` | `ConfigurationIssue[]` — mistakes in how the table is set up, see [Configuration issues](#configuration-issues) |
 
@@ -847,6 +862,7 @@ table.value?.getConfigurationIssues()
 | `code` | Reported when | Fix |
 | --- | --- | --- |
 | `api.removed` | A prop, event or slot that 4.0 removed is used. One issue per name | The message names the replacement; see [the migration guide](./migration-v4.md) |
+| `header.missingValue` | A header has no `value`; its column stays empty | Set `value` to a row field, or to any unique name for a column you fill with a slot. `''` is not reported |
 | `fixedPosition.withoutFixed` | A header has `fixedPosition` but no `fixed` | `fixed: 'left'` or `fixed: 'right'` |
 | `itemKey.duplicate` | Rows on the current page have the same key (`itemKey`, or their `key` field) | Use a unique field |
 | `itemKey.missing` | `itemKey` is set, but rows on the current page have neither that field nor a `key` | Check the field name; nested paths are not supported |

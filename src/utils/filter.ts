@@ -40,20 +40,24 @@ export function snapshotFilterOptions(options: FilterOption[] | null): FilterOpt
 	})) as FilterOption[]
 }
 
-// 創建過濾器的工具函數
+/** Builds typed entries for the `filterOptions` prop. */
 export const createFilter = {
+	/** Compare numbers: `createFilter.number('age', '>=', 18)`, or an inclusive range with `'between'` and `[min, max]`. */
 	number(field: string, comparison: NumberFilterOption['comparison'], criteria: number | [number, number]): NumberFilterOption {
 		return { field, comparison, criteria }
 	},
 
+	/** Strict equality: `createFilter.string('status', '=', 'active')`. Find empty fields with `''`. */
 	string(field: string, comparison: StringFilterOption['comparison'], criteria: StringFilterOption['criteria']): StringFilterOption {
 		return { field, comparison, criteria }
 	},
 
+	/** The value is one of `criteria`: `createFilter.array('role', ['admin', 'editor'])`. */
 	array(field: string, criteria: (string | number)[]): ArrayFilterOption {
 		return { field, comparison: 'in', criteria }
 	},
 
+	/** Your own predicate, called with the value of the field and `criteria`. Define the function outside the template. */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 公開 API：criteria 型別由使用者決定
 	custom<T = any>(
 		field: string,

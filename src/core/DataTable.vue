@@ -181,7 +181,8 @@ import useServerOptions from '../composables/useServerOptions'
 import useStableRows from '../composables/useStableRows'
 import { useTheme } from '../composables/useTheme'
 import useTotalItems from '../composables/useTotalItems'
-import type { RenderColumn, DataTableEmits, DataTableEmitFn } from '../types/internal'
+import type { DataTableEmits, DataTableEmitFn } from '../types/events'
+import type { RenderColumn } from '../types/internal'
 import type { Header, Item, DataTableProps, BodyRowDisabledFunction, FilterOption } from '../types/public'
 import type { DataTableSlotFunctions, FooterSlotProps } from '../types/slot'
 import { isSameFilterOptions, snapshotFilterOptions } from '../utils/filter'
@@ -564,7 +565,7 @@ const getFixedColumnClasses = ({ key }: RenderColumn): string[] => {
 	return ['fixed-column', ...(fixed.isEdge ? [`fixed-${fixed.position}-shadow`] : [])]
 }
 
-const handleHeaderClick = ({ header, sortType }: RenderColumn) => updateSortField(header.value, sortType)
+const handleHeaderClick = ({ field, sortType }: RenderColumn) => updateSortField(field, sortType)
 
 const { handleRowClickCapture, handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
 	clickEventType,

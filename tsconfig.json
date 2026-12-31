@@ -9,9 +9,7 @@
   "exclude": ["node_modules", "dist"],
   "compilerOptions": {
     // 純型別檢查（noEmit 繼承自 @vue/tsconfig）；宣告產生改由 tsconfig.build.json + build:types。
-    "ignoreDeprecations": "6.0",
     "composite": true,
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     },
@@ -19,10 +17,7 @@
     "target": "ES2020",
     "module": "ESNext",
     "skipLibCheck": true,
-    "esModuleInterop": true,
     "strict": true,
-    "noImplicitAny": false,
-    "strictNullChecks": true,
     "isolatedModules": true,
     "types": ["node", "vite/client"]
   }

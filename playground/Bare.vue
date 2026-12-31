@@ -2,7 +2,9 @@
 	<section data-testid="basic">
 		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" :rows-items="[5, 10]" v-model:items-selected="selected.basic">
 			<template #item-city="{ city }"><div class="user-box">{{ city }}</div></template>
-			<template #expand="{ name }"><p class="user-detail">{{ name }} 的詳細資料 <button type="button">編輯 {{ name }}</button></p></template>
+			<template #expand="{ name }"
+				><p class="user-detail">{{ name }} 的詳細資料 <button type="button">編輯 {{ name }}</button></p></template
+			>
 		</DataTable>
 	</section>
 
@@ -21,14 +23,25 @@
 	<section data-testid="expansion">
 		<output>{{ expandedKeys.join() }}</output>
 		<DataTable
-			:headers="headers" :items="items" item-key="id" :rows-per-page="3" :rows-items="[3]" v-model:expanded-keys="expandedKeys"
+			:headers="headers"
+			:items="items"
+			item-key="id"
+			:rows-per-page="3"
+			:rows-items="[3]"
+			v-model:expanded-keys="expandedKeys"
 			:row-expandable="({ id }) => id !== 2">
 			<template #expand="{ name }"><p>{{ name }} 的內容</p></template>
 		</DataTable>
 	</section>
 
 	<section data-testid="themed">
-		<DataTable :headers="headers" :items="items" item-key="id" :rows-per-page="5" theme="rgb(200, 30, 30)" v-model:items-selected="selected.themed" />
+		<DataTable
+			:headers="headers"
+			:items="items"
+			item-key="id"
+			:rows-per-page="5"
+			theme="rgb(200, 30, 30)"
+			v-model:items-selected="selected.themed" />
 	</section>
 
 	<section data-testid="light">
@@ -41,10 +54,23 @@
 
 	<!-- 展開內容裡的表格沿用外層的 mode；全域沒有設定 -->
 	<section v-for="outer in modes" :key="outer" :data-testid="`mode-${outer}`">
-		<DataTable class="outer" :headers="headers" :items="items.slice(0, 1)" item-key="id" :expanded-keys="[1]" hide-footer :mode="outer === 'unset' ? undefined : outer">
+		<DataTable
+			class="outer"
+			:headers="headers"
+			:items="items.slice(0, 1)"
+			item-key="id"
+			:expanded-keys="[1]"
+			hide-footer
+			:mode="outer === 'unset' ? undefined : outer">
 			<template #expand>
 				<DataTable
-					v-for="inner in modes" :key="inner" :class="`inner-${inner}`" :headers="headers" :items="items.slice(0, 1)" item-key="id" hide-footer
+					v-for="inner in modes"
+					:key="inner"
+					:class="`inner-${inner}`"
+					:headers="headers"
+					:items="items.slice(0, 1)"
+					item-key="id"
+					hide-footer
 					:mode="inner === 'unset' ? undefined : inner" />
 			</template>
 		</DataTable>
@@ -54,7 +80,12 @@
 	<section v-for="kind in checkboxKinds" :key="kind" :data-testid="`checkbox-${kind}`">
 		<output>{{ updates[kind].join(' ') }}</output>
 		<DataTable
-			:headers="headers" :items="items.slice(0, 2)" item-key="id" click-row-to-select hide-footer :items-selected="selected[kind]"
+			:headers="headers"
+			:items="items.slice(0, 2)"
+			item-key="id"
+			click-row-to-select
+			hide-footer
+			:items-selected="selected[kind]"
 			@update:items-selected="(rows) => update(kind, rows)">
 			<template v-if="kind !== 'builtin'" #selection-checkbox="{ isSelected, toggleSelectItem }">
 				<input v-if="kind === 'native'" class="user-checkbox" type="checkbox" :checked="isSelected" @change="toggleSelectItem" />
@@ -71,12 +102,15 @@
 	<section data-testid="slots">
 		<label>後綴 <input v-model="slotState.suffix" type="text" /></label>
 		<label><input v-model="slotState.on" type="checkbox" /> 自訂內容</label>
-		<DataTable
-			:headers="slotHeaders" :items="ownFieldRows" item-key="id" show-index hide-footer v-model:items-selected="slotSelected">
+		<DataTable :headers="slotHeaders" :items="ownFieldRows" item-key="id" show-index hide-footer v-model:items-selected="slotSelected">
 			<template #header-name="{ header }"><b v-if="slotState.on">{{ header.text }}{{ slotState.suffix }}</b></template>
 			<template #item-index="{ index, name }"><b v-if="slotState.on">{{ index }}/{{ name }}</b></template>
-			<template #item-name="row"><b v-if="slotState.on">{{ row.name }} {{ row.style }} {{ row.index }} {{ row.checkbox }}{{ slotState.suffix }}</b></template>
-			<template #expand-button="{ expanded, toggle }"><button v-if="slotState.on" type="button" @click.stop="toggle">{{ expanded ? '收合' : '展開' }}</button></template>
+			<template #item-name="row"
+				><b v-if="slotState.on">{{ row.name }} {{ row.style }} {{ row.index }} {{ row.checkbox }}{{ slotState.suffix }}</b></template
+			>
+			<template #expand-button="{ expanded, toggle }"
+				><button v-if="slotState.on" type="button" @click.stop="toggle">{{ expanded ? '收合' : '展開' }}</button></template
+			>
 			<template #expand="row"><p>{{ row.class.join('+') }}{{ slotState.suffix }}</p></template>
 		</DataTable>
 	</section>
@@ -84,14 +118,25 @@
 	<!-- 固定欄 + sticky header：兩個方向都會捲動 -->
 	<section data-testid="scroll" style="display: flex; flex-direction: column; width: 500px; height: 320px">
 		<DataTable
-			class="scroll-table" :headers="wideHeaders" :items="items" item-key="id" :rows-per-page="25" fixed-header fixed-checkbox
-			v-model:items-selected="selected.scroll" scroll-region-label="使用者清單" />
+			class="scroll-table"
+			:headers="wideHeaders"
+			:items="items"
+			item-key="id"
+			:rows-per-page="25"
+			fixed-header
+			fixed-checkbox
+			v-model:items-selected="selected.scroll"
+			scroll-region-label="使用者清單" />
 	</section>
 
 	<!-- 勾選欄與展開鈕欄的寬度；wide-column 的樣式由 columns.spec.ts 加入 -->
 	<section data-testid="columns" style="width: 500px">
 		<DataTable
-			:headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-footer v-model:items-selected="selected.columns"
+			:headers="wideHeaders"
+			:items="items.slice(0, 2)"
+			item-key="id"
+			hide-footer
+			v-model:items-selected="selected.columns"
 			:header-item-class-name="(header) => (['checkbox', 'expand'].includes(header.value) ? 'wide-column' : '')">
 			<template #expand>詳細資料</template>
 		</DataTable>
@@ -99,7 +144,12 @@
 
 	<section data-testid="columns-headless" style="width: 500px">
 		<DataTable
-			:headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-header hide-footer v-model:items-selected="selected.columns"
+			:headers="wideHeaders"
+			:items="items.slice(0, 2)"
+			item-key="id"
+			hide-header
+			hide-footer
+			v-model:items-selected="selected.columns"
 			:body-item-class-name="(column) => (['checkbox', 'expand'].includes(column) ? 'wide-column' : '')">
 			<template #expand>詳細資料</template>
 		</DataTable>
@@ -115,7 +165,12 @@
 		<DataTable :headers="wideHeaders" :items="items.slice(0, 2)" item-key="id" hide-header hide-footer>
 			<template #body="{ items: rows }">
 				<tbody>
-					<tr v-for="row in rows" :key="row.id"><td>{{ row.name }}</td><td>{{ row.email }}</td><td>{{ row.city }}</td><td>{{ row.id }}</td></tr>
+					<tr v-for="row in rows" :key="row.id">
+						<td>{{ row.name }}</td>
+						<td>{{ row.email }}</td>
+						<td>{{ row.city }}</td>
+						<td>{{ row.id }}</td>
+					</tr>
 				</tbody>
 			</template>
 		</DataTable>
@@ -138,11 +193,23 @@
 		<output>{{ loading.log.join(' ') }}</output>
 		<div style="display: flex; flex-direction: column; width: 500px; height: 320px">
 			<DataTable
-				class="scroll-table loading-table" :headers="loadingHeaders" :items="loading.empty ? [] : items" item-key="id" :rows-per-page="25"
-				:fixed-header="loading.fixedHeader" :loading="loading.on">
+				class="scroll-table loading-table"
+				:headers="loadingHeaders"
+				:items="loading.empty ? [] : items"
+				item-key="id"
+				:rows-per-page="25"
+				:fixed-header="loading.fixedHeader"
+				:loading="loading.on">
 				<template #item-actions="{ id }"><button class="user-action" type="button" @click="loading.log.push(`${id}`)">操作</button></template>
 				<template #expand="{ id }">
-					<DataTable v-if="id === 2" class="nested-static" :headers="headers" :items="items" item-key="id" :rows-per-page="3" fixed-header />
+					<DataTable
+						v-if="id === 2"
+						class="nested-static"
+						:headers="headers"
+						:items="items"
+						item-key="id"
+						:rows-per-page="3"
+						fixed-header />
 					<DataTable v-else class="nested-loading" :headers="headers" :items="items.slice(0, 3)" item-key="id" hide-footer loading />
 				</template>
 			</DataTable>
@@ -176,7 +243,12 @@ const loadingHeaders: Header[] = [
 	{ text: 'City', value: 'city', width: 260 },
 	{ text: '', value: 'actions', fixed: 'right', width: 90 },
 ]
-const items: Item[] = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `user-${i + 1}`, city: `city-${i + 1}`, email: `user-${i + 1}@example.com` }))
+const items: Item[] = Array.from({ length: 12 }, (_, i) => ({
+	id: i + 1,
+	name: `user-${i + 1}`,
+	city: `city-${i + 1}`,
+	email: `user-${i + 1}@example.com`,
+}))
 
 interface OwnFieldRow {
 	id: number
@@ -206,7 +278,17 @@ const modes = ['unset', 'light', 'dark', 'auto'] as const
 const checkboxKinds = ['builtin', 'native', 'label', 'button', 'display'] as const
 type Kind = (typeof checkboxKinds)[number]
 
-const selected = reactive<Record<string, Item[]>>({ basic: [], themed: [], scroll: [], columns: [], builtin: [], native: [], label: [], button: [], display: [] })
+const selected = reactive<Record<string, Item[]>>({
+	basic: [],
+	themed: [],
+	scroll: [],
+	columns: [],
+	builtin: [],
+	native: [],
+	label: [],
+	button: [],
+	display: [],
+})
 // 每次 update:itemsSelected 記下選取的 id，重複切換會多出一筆
 const updates = reactive<Record<Kind, string[]>>({ builtin: [], native: [], label: [], button: [], display: [] })
 const update = (kind: Kind, rows: Item[]) => {

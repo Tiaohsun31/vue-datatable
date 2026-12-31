@@ -1,6 +1,7 @@
 import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
 
-import type { RenderColumn, ClientSortOptions, DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
+import type { RenderColumn, ClientSortOptions } from '../types/internal'
 import type { Header, ServerOptions, SortType } from '../types/public'
 import { getFixedSide } from '../utils/fixedSide'
 import useClientSort, { type UseClientSortOptions } from './useClientSort'
@@ -31,6 +32,9 @@ export interface UseHeadersOptions extends Pick<UseClientSortOptions, 'onSortReq
 	updateServerOptionsSort: (newSortBy: string, newSortType: SortType | null) => void
 	emits: DataTableEmitFn
 }
+
+/** 漏寫 value 時當成空字串：該欄留白，其他欄照常顯示（另由設定錯誤提示說明） */
+const getField = ({ value }: Header): string => String(value ?? '')
 
 export default function useHeaders(options: UseHeadersOptions) {
 	const {
@@ -75,6 +79,7 @@ export default function useHeaders(options: UseHeadersOptions) {
 		const create = (kind: RenderColumn['kind'], text: string, width: number, fixed = hasFixedColumns.value): RenderColumn => ({
 			key: kind,
 			header: { text, value: kind, fixed, fixedPosition: 'left', width },
+			field: kind,
 			kind,
 			sortType: 'none',
 			hasExpandButton: kind === 'expand',
@@ -92,18 +97,19 @@ export default function useHeaders(options: UseHeadersOptions) {
 	const columns = computed((): RenderColumn[] => {
 		const counts = new Map<string, number>()
 		// 同名的欄位再加上第幾個，增減其他欄位時才不會變
-		const getKey = ({ value }: Header) => {
-			const count = (counts.get(value) ?? 0) + 1
-			counts.set(value, count)
-			return `data-${count}-${value}`
+		const getKey = (field: string) => {
+			const count = (counts.get(field) ?? 0) + 1
+			counts.set(field, count)
+			return `data-${count}-${field}`
 		}
 		const dataColumns = headers.value.map((header) => ({
-			key: getKey(header),
+			key: getKey(getField(header)),
 			header,
+			field: getField(header),
 			kind: 'data' as const,
-			sortType: (header.sortable && determineHeaderSortState(header.value)) || ('none' as const),
+			sortType: (header.sortable && determineHeaderSortState(getField(header))) || ('none' as const),
 			// expandColumn 的預設值是空字串，不能和 value 是空字串的欄位配對
-			hasExpandButton: ifHasExpandSlot.value && !!expandColumn.value && header.value === expandColumn.value,
+			hasExpandButton: ifHasExpandSlot.value && !!expandColumn.value && getField(header) === expandColumn.value,
 		}))
 		const onSide = (side: ReturnType<typeof getFixedSide>) => dataColumns.filter(({ header }) => getFixedSide(header) === side)
 		return [...specialColumns.value, ...onSide('left'), ...onSide(undefined), ...onSide('right')]

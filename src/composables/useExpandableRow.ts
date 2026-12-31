@@ -1,6 +1,6 @@
 import { computed, ref, toRaw, watch, type ComputedRef, type Ref } from 'vue'
 
-import type { DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
 import type { Item } from '../types/public'
 import { getExplicitKey } from '../utils/itemKey'
 import type { IsBound } from './useIsBound'

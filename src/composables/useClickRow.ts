@@ -1,10 +1,10 @@
 import { type Ref, type ComputedRef } from 'vue'
 
-import type { ClickEventType, DataTableEmitFn } from '../types/internal'
-import type { Item } from '../types/public'
+import type { DataTableEmitFn } from '../types/events'
+import type { DataTableProps, Item } from '../types/public'
 
 export interface UseClickRowOptions {
-	clickEventType: Ref<ClickEventType>
+	clickEventType: Ref<DataTableProps['clickEventType']>
 	isMultipleSelectable: ComputedRef<boolean>
 	showIndex: Ref<boolean>
 	isItemDisabled: (item: Item) => boolean

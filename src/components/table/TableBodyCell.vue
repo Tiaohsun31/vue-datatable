@@ -73,7 +73,7 @@ const isDisabled = computed(() => props.isDisabled ?? false)
 
 const cellClassName = computed(() => {
 	if (typeof props.bodyItemClassName === 'function') {
-		return props.bodyItemClassName(props.column.header.value, props.index)
+		return props.bodyItemClassName(props.column.field, props.index)
 	}
 	return props.bodyItemClassName
 })
@@ -84,7 +84,7 @@ const cellStyle = computed(() => props.getColumnStyle(props.column, 'td'))
 const fixedColumnClasses = computed(() => props.getFixedColumnClasses(props.column))
 
 // 不用 computed：使用端的列不是響應式時，就地修改後要跟著重繪更新
-const getContent = () => (props.column.kind === 'index' ? props.rowNumber : generateColumnContent(props.column.header.value, props.item))
+const getContent = () => (props.column.kind === 'index' ? props.rowNumber : generateColumnContent(props.column.field, props.item))
 
 const getColumnSlots = (): SlotCandidate[] => {
 	const { item, index, column } = props
@@ -94,11 +94,11 @@ const getColumnSlots = (): SlotCandidate[] => {
 	}
 	if (column.hasExpandButton) return [{ name: 'expand-button', data: { item, expanded: !!props.isExpanded, toggle: handleExpandToggle } }]
 
-	const { value } = column.header
+	const { field } = column
 	// 只有序號欄收到加上序號的複本，其餘都是使用端原本的列（[D14]）
 	const row = column.kind === 'index' ? { ...item, index: props.rowNumber } : item
-	const names = new Set([`item-${value}`, `item-${value.toLowerCase()}`])
-	return [...Array.from(names, (name) => ({ name, data: row })), { name: 'item', data: { column: value, item: row } }]
+	const names = new Set([`item-${field}`, `item-${field.toLowerCase()}`])
+	return [...Array.from(names, (name) => ({ name, data: row })), { name: 'item', data: { column: field, item: row } }]
 }
 
 const slotCandidates = computed(() => getColumnSlots().filter(({ name }) => props.tableSlots[name]))

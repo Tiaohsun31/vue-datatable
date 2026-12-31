@@ -1,9 +1,9 @@
 import { ref, type Ref, computed, watch } from 'vue'
 
-import type { DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
 import type { ServerOptions } from '../types/public'
+import { isValidRowsPerPage } from '../utils/pagination'
 import { createSentValue } from '../utils/sentValue'
-import { isValidRowsPerPage } from './useDefaults'
 import type { IsBound } from './useIsBound'
 
 // 用於計算每頁行數選項

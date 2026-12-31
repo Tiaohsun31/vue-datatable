@@ -24,6 +24,8 @@ import '@tiaohsun/vue-datatable/style.css'
 app.component('DataTable', DataTable) // 或 app.use(DataTable)，或在使用處直接 import
 ```
 
+全域註冊時，要[加上一段宣告](docs/api/reference.md#setup)，模板裡的 `<DataTable>` 才有型別檢查。
+
 每個表格的外觀都一樣時，可以只設定一次（3.3 起）。表格自己的 prop 仍然優先：
 
 ```ts

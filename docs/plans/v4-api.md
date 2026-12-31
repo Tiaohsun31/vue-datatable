@@ -567,6 +567,16 @@ v4 要收攏 props，但規模（收攏或重新設計）未定。先盤點全�
 - **搜尋略過沒有自訂 `toString` 的物件**；要搜尋巢狀資料，在 `searchField` 寫路徑。
 - **補進選單的筆數**：`rowsItems` 由小到大時依序插入，否則排在最前面，不打亂使用端的順序。
 
+### [D34] 對外介面檢查後的調整（2026-12-31 追加，v4）
+
+檢查型別、slot、事件、提示訊息、JSDoc、`package.json` 與檔案位置，使用者核准照建議修正。
+
+- **新增提示 `header.missingValue`**（[D22] 第 11 種）：有欄位漏寫 `value`（`undefined` 或 `null`）時提示。`value` 是空字串不提示，放按鈕的欄位可能這樣寫。
+- **漏寫 `value` 的欄位留白，其他欄照常顯示**。理由：先前整個表格不顯示，錯誤訊息也看不出原因。
+- **型別檔的相對匯入一律有副檔名**，由 `scripts/fix-dts.mjs` 在建置時補上，`check-dist.mjs` 檢查。理由：使用端的 `moduleResolution` 是 `node16`、`nodenext` 時，沒有副檔名會讓型別全部變成 `any`。
+- **不提供 CommonJS 專用的型別檔（`.d.cts`）、不加 `engines`**。理由：前者只影響以 `require` 載入又使用 `nodenext` 的 TypeScript 專案；後者限制的是 Node，本套件在瀏覽器執行。
+- **`package.json` 開放 `./package.json`**，並移除與 `types` 重複的 `typings`。
+
 ## 設計：全域預設值（3.3）
 
 ```ts

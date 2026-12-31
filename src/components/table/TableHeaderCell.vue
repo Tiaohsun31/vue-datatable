@@ -39,8 +39,8 @@
 			<HeaderSortIcon v-if="header.sortable" :sort-type="column.sortType" />
 
 			<!-- Multi Sort Number -->
-			<span v-if="multiSort && isMultiSorting(header.value)" class="vdt-sort-badge">
-				{{ getMultiSortNumber(header.value) }}
+			<span v-if="multiSort && isMultiSorting(column.field)" class="vdt-sort-badge">
+				{{ getMultiSortNumber(column.field) }}
 			</span>
 		</div>
 	</th>
@@ -106,9 +106,11 @@ const ariaSort = computed<'ascending' | 'descending' | 'none' | undefined>(() =>
 
 // 只用第一個有提供的 slot；它沒有輸出內容時顯示表頭文字
 const slotCandidates = computed(() => {
-	const { value, sortable } = header.value
-	const name = [`header-${value}`, `header-${value.toLowerCase()}`, 'header'].find((name) => props.tableSlots[name])
-	return name ? [{ name, data: { header: header.value, index: props.index, sortable: !!sortable, sortType: props.column.sortType } }] : []
+	const { field } = props.column
+	const name = [`header-${field}`, `header-${field.toLowerCase()}`, 'header'].find((name) => props.tableSlots[name])
+	return name
+		? [{ name, data: { header: header.value, index: props.index, sortable: !!header.value.sortable, sortType: props.column.sortType } }]
+		: []
 })
 
 const handleHeaderClick = () => {

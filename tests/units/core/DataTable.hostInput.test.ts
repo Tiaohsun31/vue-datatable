@@ -62,6 +62,33 @@ describe('null from the host', () => {
 	})
 })
 
+describe('A header without value', () => {
+	const broken = [
+		{ text: 'N', value: 'n' },
+		{ text: 'Wrong', field: 'c', sortable: true },
+	]
+
+	it.each([
+		['client-side', {}],
+		['server-side', { serverOptions: { page: 1, rowsPerPage: 10 }, serverItemsLength: 3 }],
+	])('leaves its cells empty and draws the other columns (%s)', async (_, props) => {
+		const bodyItemClassName = vi.fn<(column: string) => string>((column) => column.toUpperCase())
+		const w = mountTable({ headers: broken, multiSort: true, bodyItemClassName, ...props })
+		expect(w.findAll('.vdt-thead-th').map((th) => th.text())).toEqual(['N', 'Wrong'])
+		expect(names(w)).toEqual(['n1', 'n2', 'n3'])
+		expect(w.findAll('.vdt-tbody-tr')[0].findAll('.vdt-tbody-td')[1].text()).toBe('')
+		expect(bodyItemClassName).toHaveBeenCalledWith('', 0)
+		await w.findAll('.vdt-thead-th')[1].trigger('click')
+		expect(names(w)).toEqual(['n1', 'n2', 'n3'])
+	})
+
+	it('still renders its generic slots', () => {
+		const w = mountTable({ headers: broken }, { header: () => 'H', item: ({ column }: { column: string }) => `[${column}]` })
+		expect(w.findAll('.vdt-thead-th').map((th) => th.text())).toEqual(['H', 'H'])
+		expect(names(w)).toEqual(['[n]', '[n]', '[n]'])
+	})
+})
+
 describe('searchValue', () => {
 	it.each(['contains', 'regex'])('a number is searched as text (%s)', (searchType) => {
 		expect(names(mountTable({ searchValue: 2, searchType, searchField: 'n' }))).toEqual(['n2'])

@@ -24,6 +24,8 @@ import '@tiaohsun/vue-datatable/style.css'
 app.component('DataTable', DataTable) // or app.use(DataTable), or import it where you use it
 ```
 
+Registered globally, `<DataTable>` needs [one declaration](docs/api/reference.md#setup) for type checking in templates.
+
 Same look on every table? Set it once (3.3+). A prop on a table still wins:
 
 ```ts

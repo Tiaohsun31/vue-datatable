@@ -42,11 +42,8 @@ const isDevelopment = (): boolean => {
 }
 
 /** 訊息最多列出 3 個，避免警告過長 */
-const quoteList = (values: string[]): string =>
-	values
-		.slice(0, 3)
-		.map((value) => `"${value}"`)
-		.join(', ') + (values.length > 3 ? ', …' : '')
+const joinList = (values: string[]): string => values.slice(0, 3).join(', ') + (values.length > 3 ? ', …' : '')
+const quoteList = (values: string[]): string => joinList(values.map((value) => `"${value}"`))
 
 /**
  * 設定錯誤提示（見 docs/plans/v4-api.md 的 [D22]）。只在確定寫錯時提示：「沒有某個 prop」指完全沒傳，
@@ -78,10 +75,22 @@ export default function useConfigurationIssues(options: UseConfigurationIssuesOp
 	}
 
 	const findHeaderIssues = (): Issue[] => {
-		const columns = (props.headers ?? []).filter((header) => header.fixedPosition && !('fixed' in header)).map(({ value }) => value)
-		if (!columns.length) return []
-		const message = `"fixedPosition" has no effect without "fixed" (columns: ${quoteList(columns)}). Use fixed: 'left' or fixed: 'right' instead.`
-		return [{ code: 'fixedPosition.withoutFixed', message }]
+		const headers = props.headers ?? []
+		const issues: Issue[] = []
+
+		// 空字串是正常寫法（例如放按鈕的欄位）。沒有 text 時以第幾欄說明
+		const nameless = headers.flatMap(({ text, value }, index) => (value == null ? [text ? `"${text}"` : `#${index + 1}`] : []))
+		if (nameless.length) {
+			const message = `Some headers have no "value", so their columns are empty (columns: ${joinList(nameless)}). Set "value" to the field of the rows to show, or to any unique name for a column you fill with a slot.`
+			issues.push({ code: 'header.missingValue', message })
+		}
+
+		const unpinned = headers.filter((header) => header.fixedPosition && !('fixed' in header)).map(({ value }) => value)
+		if (unpinned.length) {
+			const message = `"fixedPosition" has no effect without "fixed" (columns: ${quoteList(unpinned)}). Use fixed: 'left' or fixed: 'right' instead.`
+			issues.push({ code: 'fixedPosition.withoutFixed', message })
+		}
+		return issues
 	}
 
 	const findRowIssues = (): Issue[] => {

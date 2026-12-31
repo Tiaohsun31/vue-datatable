@@ -1,9 +1,8 @@
 import { type Ref, computed } from 'vue'
 
-import type { DataTableEmitFn } from '../types/internal'
+import type { DataTableEmitFn } from '../types/events'
 import type { SortType, ServerOptions } from '../types/public'
-import { isValidRowsPerPage } from './useDefaults'
-import { toValidPage } from './usePagination'
+import { isValidRowsPerPage, toValidPage } from '../utils/pagination'
 
 export interface UseServerOptionsOptions {
 	serverOptions: Ref<ServerOptions | null>

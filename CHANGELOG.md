@@ -33,6 +33,10 @@
 - 表格放在有 `checkbox` 或 `expand-button` class 的元素裡時，點列照常有作用。
 - 搜尋不再比對到巢狀物件的 `[object Object]`。
 - 自動補進每頁筆數選單的筆數依大小排列，例如 25、30、50、100。
+- **`headers` 有欄位漏寫 `value` 時，只有該欄留白**，並提示 `header.missingValue`。先前整個表格不顯示。
+- **TypeScript 的 `moduleResolution` 是 `node16` 或 `nodenext` 時，型別不再變成 `any`**。升級後可能出現先前沒有發現的型別錯誤。
+- 工具可以讀取 `@tiaohsun/vue-datatable/package.json`。
+- 文件：全域註冊時，模板要有型別檢查的[宣告方式](docs/api/reference.md#setup)。型別說明補齊篩選條件、`createFilter`、實例成員與頁尾 slot。
 - 文件：覆寫底色、文字與框線的範例有誤，改用 `--color-vdt-light-*` 與 `--color-vdt-dark-*`，見 [theme.md](docs/api/theme.md#neutral-colors)。篩選、主題、語系與列識別四頁改為英文。亮色主色（例如 `yellow`）的白字看不清楚時，調整方式見 [theme.md](docs/api/theme.md#white-text-on-a-bright-color)。
 
 ### Breaking Changes

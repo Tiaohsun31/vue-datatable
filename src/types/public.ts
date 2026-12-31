@@ -1,10 +1,9 @@
 // 對外的型別
-import type { ClickEventType } from './internal'
-
 // 色名 union 的單一事實來源在 tailwind4-color.ts（由 tailwindBaseColors 的鍵衍生），此處再匯出。
 export type { TailwindColor } from '../utils/tailwind4-color'
 import type { TailwindColor } from '../utils/tailwind4-color'
 
+/** Sort direction. */
 export type SortType = 'asc' | 'desc'
 
 // i18n 語系
@@ -89,44 +88,50 @@ export interface ServerOptions {
 	rowsPerPage: number
 	/** Sorted field (array when `multiSort`). */
 	sortBy?: string | string[]
+	/** Direction of `sortBy` (array when `multiSort`, in the same order). */
 	sortType?: SortType | SortType[]
 }
 
-// 過濾器選項
 export type FilterComparison = '=' | '!=' | '>' | '>=' | '<' | '<=' | 'between' | 'in'
 
-// 數字過濾
+/** Compares numbers. Numeric strings are parsed; values that are not numbers never match. */
 export interface NumberFilterOption {
+	/** Row field; dot paths allowed (`'address.city'`). */
 	field: string
 	comparison: '>' | '>=' | '<' | '<=' | 'between'
+	/** `[min, max]`, both inclusive, for `'between'`; otherwise a number. */
 	criteria: number | [number, number]
 }
 
-// 相等比對
 /** Strict comparison (`===`). An empty field (`null`, `undefined` or missing) is compared as `''`, so find empty values with `criteria: ''`. */
 export interface StringFilterOption {
+	/** Row field; dot paths allowed (`'address.city'`). */
 	field: string
 	comparison: '=' | '!='
 	criteria: string | number | boolean
 }
 
-// 數組過濾選項
+/** Matches rows whose value is one of `criteria`, compared strictly (`1` does not match `'1'`). An empty field is compared as `''`. */
 export interface ArrayFilterOption {
+	/** Row field; dot paths allowed (`'address.city'`). */
 	field: string
 	comparison: 'in'
 	criteria: (string | number)[]
 }
 
-// 自定義過濾選項
+/** Matches rows for which your own function returns `true`. */
 export interface CustomFilterOption {
+	/** Row field; dot paths allowed (`'address.city'`). */
 	field: string
+	/** Gets the value of the field (`''` when empty) and `criteria`. Define it outside the template: a new function counts as a new filter. */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 公開 API：自訂比較函式的值型別由使用者決定
 	comparison: (value: any, criteria: any) => boolean
+	/** Passed to `comparison` unchanged. */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 同上
 	criteria: any
 }
 
-// 聯合類型 - 允許所有可能的過濾選項類型
+/** One entry of the `filterOptions` prop. Build it with `createFilter`. */
 export type FilterOption = NumberFilterOption | StringFilterOption | ArrayFilterOption | CustomFilterOption
 
 // 樣式回調函數類型
@@ -152,13 +157,16 @@ export interface DataTableInstance {
 	/** Row count after search / filter (client-side) or `serverItemsLength` (server-side). */
 	readonly totalItemsLength: number
 
+	/** Number of pages; 0 while the total is 0. */
 	readonly maxPaginationNumber: number
 	/** Current page, 1-based. Change it with `updatePage`. */
 	readonly currentPaginationNumber: number
 	readonly isLastPage: boolean
 	readonly isFirstPage: boolean
 
+	/** Go to the next page. Does nothing on the last page or while `loading`. */
 	readonly nextPage: () => void
+	/** Go to the previous page. Does nothing on the first page or while `loading`. */
 	readonly prevPage: () => void
 	/** Go to a 1-based page. Does nothing while `loading`. */
 	readonly updatePage: (page: number) => void
@@ -167,6 +175,7 @@ export interface DataTableInstance {
 	readonly rowsItems: number[]
 	/** Current rows per page, `Infinity` while every row is shown (`hideFooter`). Change it with `updateRowsPerPage`. */
 	readonly rowsPerPage: number
+	/** Change the rows per page and go to page 1. Values that are not above 0 are ignored. */
 	readonly updateRowsPerPage: (option: number) => void
 
 	/** Whether the table is wider than its container. */
@@ -183,6 +192,8 @@ export interface DataTableInstance {
 export type ConfigurationIssueCode =
 	/** A prop, event or slot that v4 removed is still used. */
 	| 'api.removed'
+	/** A header has no `value`. */
+	| 'header.missingValue'
 	/** A header has `fixedPosition` but no `fixed`. */
 	| 'fixedPosition.withoutFixed'
 	/** Rows on the current page have the same key. */
@@ -204,6 +215,7 @@ export type ConfigurationIssueCode =
 
 /** A mistake reported by `getConfigurationIssues()`. */
 export interface ConfigurationIssue {
+	/** Stable identifier; does not change between versions. */
 	code: ConfigurationIssueCode
 	/** What is wrong and how to fix it, in English. For developers: the wording may change, so check `code` instead. */
 	message: string
@@ -323,7 +335,7 @@ export interface DataTableProps<T extends Item = Item> {
 
 	// ── Row click / expansion ───────────────────────────────
 	/** Whether `clickRow` fires on single or double click. A double click counts under the same conditions as a click (since 4.0). @default 'single' */
-	clickEventType?: ClickEventType
+	clickEventType?: 'single' | 'double'
 	/** Clicking a row toggles its expand row (needs the `expand` slot). @default false */
 	clickRowToExpand?: boolean
 	/** Put the expand button in this existing column instead of a separate leading column (needs the `expand` slot). @default '' */
@@ -427,6 +439,7 @@ export type DataTableDefaults = Pick<
 
 /** Options of `app.use(DataTable, options)`. */
 export interface DataTablePluginOptions {
+	/** Defaults for every table in the app. */
 	defaults?: DataTableDefaults
 }
 
@@ -445,9 +458,12 @@ export interface PaginationInfo {
 	isLastPage: boolean
 	/** Current page, 1-based. */
 	currentPaginationNumber: number
+	/** Number of pages; 0 while the total is 0. */
 	maxPaginationNumber: number
+	/** Go to the next page. Does nothing on the last page or while `loading`. */
 	nextPage: () => void
+	/** Go to the previous page. Does nothing on the first page or while `loading`. */
 	prevPage: () => void
-	/** Go to a 1-based page. */
+	/** Go to a 1-based page. Does nothing while `loading`. */
 	updatePage: (page: number) => void
 }

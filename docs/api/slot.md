@@ -27,7 +27,8 @@ Customize the content of each header cell.
 ```
 
 `sortType` (since 4.0) is `'asc'`, `'desc'` or `'none'`; columns that are not sortable always get `'none'`. The slot also
-renders the row-number and expand columns.
+renders the row-number and expand columns, but not the checkbox column. `index` is the 0-based position among all displayed
+columns, built-in ones included.
 
 ### `header-{column}`
 

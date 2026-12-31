@@ -13,7 +13,6 @@
   "unpkg": "./dist/index.umd.js",
   "jsdelivr": "./dist/index.umd.js",
   "types": "./dist/index.d.ts",
-  "typings": "./dist/index.d.ts",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Tiaohsun31/vue-datatable.git"
@@ -35,7 +34,8 @@
       "types": "./dist/vue-datatable.css.d.ts",
       "import": "./dist/vue-datatable.css",
       "require": "./dist/vue-datatable.css"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "style": "./dist/vue-datatable.css",
   "files": [
@@ -59,14 +59,15 @@
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check build-only && npm run build:types",
-    "build:types": "vue-tsc -p tsconfig.build.json && node scripts/strip-css-import.mjs",
+    "build:types": "vue-tsc -p tsconfig.build.json && node scripts/fix-dts.mjs",
     "preview": "vite preview",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.e2e.json --force",
+    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.e2e.json tsconfig.node.json --force",
     "lint": "oxlint .",
-    "format": "oxfmt src/ tests/",
+    "format": "oxfmt src tests scripts playground index.html *.config.ts",
+    "format:check": "oxfmt --check src tests scripts playground index.html *.config.ts",
     "prepack": "node scripts/check-dist.mjs",
     "prepublishOnly": "npm run build"
   },
