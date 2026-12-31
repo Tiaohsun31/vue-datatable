@@ -1,13 +1,7 @@
 <template>
 	<div class="vdt-pagination-info">
-		<slot
-			:first-index="currentPageFirstIndex"
-			:last-index="currentPageLastIndex"
-			:total="totalItemsLength"
-			:separator="rowsOfPageSeparatorMessage">
-			{{ `${currentPageFirstIndex}–${currentPageLastIndex}` }}
-			{{ rowsOfPageSeparatorMessage }} {{ totalItemsLength }}
-		</slot>
+		{{ `${currentPageFirstIndex}–${currentPageLastIndex}` }}
+		{{ rowsOfPageSeparatorMessage }} {{ totalItemsLength }}
 	</div>
 </template>
 

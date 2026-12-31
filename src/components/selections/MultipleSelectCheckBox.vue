@@ -1,11 +1,11 @@
 <template>
-	<BaseCheckbox :checked="isChecked" :partial="isPartial" :disabled="disabled" @change="emits('change', !isChecked)" />
+	<BaseCheckbox :checked="isChecked" :partial="isPartial" :disabled="disabled" :label="label" @change="emits('change', !isChecked)" />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import BaseCheckbox from './SingleSelectCheckBox.vue'
+import BaseCheckbox from './BaseCheckbox.vue'
 
 const props = defineProps({
 	status: {
@@ -16,6 +16,7 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
+	label: String,
 })
 
 const isChecked = computed(() => props.status === 'allSelected')

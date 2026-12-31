@@ -8,8 +8,8 @@
 
 | 計畫書 | 狀態 | 管哪些規則 | 對應程式碼 | 未排程的事項 |
 | --- | --- | --- | --- | --- |
-| [v3-refactor.md](v3-refactor.md) | 現行 | 主題與顏色、CSS 出貨、列識別與選取、composable 接線、搜尋、i18n、水平溢出、型別宣告產出 | `src/styles/`、`src/composables/`、`src/utils/`、`src/i18n/`、`src/core/DataTable.vue`、`tsconfig.build.json` | 有 1 項實作與決策不符的缺陷，見該檔〈待決事項〉 |
-| [v4-api.md](v4-api.md) | 進行中 | 3.3 全域預設值；v4 的 props、事件、slot、實例與公開型別 | `src/composables/useDefaults.ts`、`src/types/`、`src/index.ts`、`src/core/DataTable.vue` | 公開 API 已定案，待實作 |
+| [v3-refactor.md](v3-refactor.md) | 現行 | 主題與顏色、CSS 出貨、列識別與選取、composable 接線、搜尋、i18n、水平溢出、型別宣告產出 | `src/styles/`、`src/composables/`、`src/utils/`、`src/i18n/`、`src/core/DataTable.vue`、`tsconfig.build.json` | — |
+| [v4-api.md](v4-api.md) | 進行中 | 3.3 全域預設值；v4 的 props、事件、slot、實例與公開型別 | `src/composables/useDefaults.ts`、`src/types/`、`src/index.ts`、`src/core/DataTable.vue`、`src/composables/useConfigurationIssues.ts`、`src/utils/removedApi.ts` | 既有 API 的收攏已定案；S4～S10 已驗證；`4.0.0-beta.3` 已發布，試用中 |
 
 新增計畫書時加一列；狀態、範圍或未排程事項改變時，本表與計畫書開頭一起更新。還沒寫成計畫書的下一步工作，見 [decisions/project-direction.md](../decisions/project-direction.md)〈目前進度與下一步〉。
 

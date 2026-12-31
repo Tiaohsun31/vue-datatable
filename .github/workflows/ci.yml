@@ -14,7 +14,7 @@ concurrency:
 
 env:
   # package.json 沒有指定 packageManager，版本與本機開發使用的一致
-  PNPM_VERSION: 12.29.0
+  PNPM_VERSION: 12.31.0
 
 jobs:
   check:
@@ -30,7 +30,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec oxfmt --check src/ tests/
+      - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm test:unit --run
       # build 內含 type-check；npm pack 會執行 prepack，檢查 dist 是否缺檔

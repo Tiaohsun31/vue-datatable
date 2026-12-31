@@ -1,89 +1,45 @@
-import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
+import { type Ref, computed, type ComputedRef } from 'vue'
 
-import type { MultipleSelectStatus } from '../types/internal'
-import type { BodyRowDisabledFunction, Item } from '../types/public'
-import { createRenderItem, getItemKey } from '../utils/itemKey'
+import type { Item } from '../types/public'
 
 export interface UsePageItemsOptions {
 	currentPaginationNumber: Ref<number>
-	isMultipleSelectable: ComputedRef<boolean>
 	isServerSideMode: ComputedRef<boolean>
-	items: Ref<Item[]>
 	rowsPerPageRef: Ref<number>
-	selectItemsComputed: WritableComputedRef<Item[]>
-	showIndex: Ref<boolean>
 	totalItems: ComputedRef<Item[]>
 	totalItemsLength: ComputedRef<number>
-	/** 傳 ref：父層替換 disabledRows 函式時需即時生效 */
-	disabledRows: Ref<BodyRowDisabledFunction | undefined>
-	itemKey: Ref<string | undefined>
 }
 
 export default function usePageItems(options: UsePageItemsOptions) {
-	const {
-		currentPaginationNumber,
-		isMultipleSelectable,
-		isServerSideMode,
-		items,
-		rowsPerPageRef,
-		selectItemsComputed,
-		showIndex,
-		totalItems,
-		totalItemsLength,
-		disabledRows,
-		itemKey,
-	} = options
-	const isDisabled = (item: Item): boolean => disabledRows.value?.(item) ?? false
-	// 當前頁第一筆 / 最後一筆的索引
-	const currentPageFirstIndex = computed((): number => (currentPaginationNumber.value - 1) * rowsPerPageRef.value + 1)
+	const { currentPaginationNumber, isServerSideMode, rowsPerPageRef, totalItems, totalItemsLength } = options
 
-	const currentPageLastIndex = computed((): number => {
-		const length = isServerSideMode.value ? totalItemsLength.value : totalItems.value.length
-		return Math.min(length, currentPaginationNumber.value * rowsPerPageRef.value)
-	})
+	// 前面幾頁的列數。每頁筆數是 Infinity（顯示全部列）時只有一頁，直接相乘會得到 NaN
+	const prevPageEndIndex = computed((): number =>
+		currentPaginationNumber.value > 1 && Number.isFinite(rowsPerPageRef.value) ? (currentPaginationNumber.value - 1) * rowsPerPageRef.value : 0,
+	)
 
-	// 當前頁的資料
-	const itemsInPage = computed((): Item[] => {
-		if (isServerSideMode.value) return items.value
-		return totalItems.value.slice(currentPageFirstIndex.value - 1, currentPageLastIndex.value)
-	})
+	// server 模式的頁碼超出總頁數（例如刪除資料後），也沒有列。client 模式會自動修正頁碼
+	const isBeyondLastPage = computed(() => isServerSideMode.value && !totalItems.value.length && prevPageEndIndex.value >= totalItemsLength.value)
 
-	// 加上序號（showIndex）
-	const itemsWithIndex = computed((): Item[] => {
-		if (!showIndex.value) return itemsInPage.value
-		return itemsInPage.value.map((item, idx) => createRenderItem(item, { index: currentPageFirstIndex.value + idx, ...item }))
-	})
+	const currentPageLastIndex = computed((): number =>
+		isBeyondLastPage.value ? 0 : Math.min(totalItemsLength.value, prevPageEndIndex.value + rowsPerPageRef.value),
+	)
 
-	// 已選取項目的 key 集合
-	const selectedKeys = computed((): Set<string> => {
-		const set = new Set<string>()
-		for (const item of selectItemsComputed.value) set.add(getItemKey(item, itemKey.value))
-		return set
-	})
-
-	// 表頭全選的三態
-	const multipleSelectStatus = computed((): MultipleSelectStatus => {
-		if (selectItemsComputed.value.length === 0) return 'noneSelected'
-		const selectable = totalItems.value.filter((item) => !isDisabled(item))
-		if (selectable.length === 0) return 'noneSelected'
-		const keys = selectedKeys.value
-		const allSelected = selectable.every((item) => keys.has(getItemKey(item, itemKey.value)))
-		return allSelected ? 'allSelected' : 'partSelected'
-	})
-
-	// 最終頁面資料（多選時依 key 注入 checkbox 顯示狀態）
+	// 當前頁的資料：使用端原本的列，不加任何欄位（見 docs/plans/v4-api.md 的 [D14]）
 	const pageItems = computed((): Item[] => {
-		if (!isMultipleSelectable.value) return itemsWithIndex.value
-		const keys = selectedKeys.value
-		return itemsWithIndex.value.map((item) =>
-			createRenderItem(item, { ...item, checkbox: keys.has(getItemKey(item, itemKey.value)) && !isDisabled(item) }),
-		)
+		if (isServerSideMode.value) return totalItems.value
+		return totalItems.value.slice(prevPageEndIndex.value, currentPageLastIndex.value)
 	})
+
+	// 沒有資料或超出總頁數時是 0，範圍才會是 0–0。後端不提供總筆數時總筆數也是 0，但有列，要照常計算（序號也用這個值）
+	const currentPageFirstIndex = computed((): number =>
+		isBeyondLastPage.value || (totalItemsLength.value === 0 && pageItems.value.length === 0) ? 0 : prevPageEndIndex.value + 1,
+	)
 
 	return {
 		currentPageFirstIndex,
 		currentPageLastIndex,
-		multipleSelectStatus,
 		pageItems,
+		prevPageEndIndex,
 	}
 }

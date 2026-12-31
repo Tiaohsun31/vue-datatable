@@ -1,172 +1,98 @@
-<!-- TableFooter.vue - 優化的響應式設計 -->
 <template>
-	<div class="vdt-footer" :class="[{ 'vdt-footer--shadow': showShadow }, footerClassName]">
+	<div class="vdt-footer" :class="{ 'vdt-footer--shadow': showShadow }">
 		<!-- Mobile View -->
-		<slot name="footer-mobile" v-bind="slotProps">
-			<div class="vdt-footer-mobile" :class="mobileFooterClasses">
-				<PaginationArrows
-					:labels="paginationLabels"
-					:is-first-page="isFirstPage"
-					:is-last-page="isLastPage"
-					@click-next-page="() => emit('nextPage')"
-					@click-prev-page="() => emit('prevPage')"
-					class="vdt-pagination-arrows--full">
-					<template #buttonsPagination>
-						<div class="vdt-pagination-page-wrap">
-							<span class="vdt-pagination-page"> {{ currentPaginationNumber }} / {{ maxPaginationNumber }} </span>
-						</div>
-					</template>
-				</PaginationArrows>
-			</div>
-		</slot>
+		<!-- 外框讓 slot 的內容也依寬度切換；沒有自訂時由裡面的 class 切換，使用端覆寫 .vdt-footer-mobile 的 display 仍然有效 -->
+		<div :class="{ 'vdt-footer-slot--mobile': $slots['footer-mobile'] }">
+			<slot name="footer-mobile" v-bind="footer">
+				<div class="vdt-footer-mobile">
+					<PaginationArrows
+						:labels="paginationLabels"
+						:is-first-page="footer.isFirstPage"
+						:is-last-page="footer.isLastPage"
+						@click-next-page="footer.nextPage()"
+						@click-prev-page="footer.prevPage()"
+						class="vdt-pagination-arrows--full">
+						<template #buttonsPagination>
+							<div class="vdt-pagination-page-wrap">
+								<!-- 總頁數是 0（沒有資料，或後端不提供總筆數）時只顯示頁碼 -->
+								<span class="vdt-pagination-page">
+									{{ footer.currentPaginationNumber
+									}}<template v-if="footer.maxPaginationNumber > 0"> / {{ footer.maxPaginationNumber }}</template>
+								</span>
+							</div>
+						</template>
+					</PaginationArrows>
+				</div>
+			</slot>
+		</div>
 
 		<!-- Desktop View -->
-		<slot name="footer-desktop" v-bind="slotProps">
-			<div class="vdt-footer-desktop" :class="desktopFooterClasses">
-				<!-- Rows Per Page -->
-				<div class="vdt-footer-col vdt-footer-col--start">
-					<slot name="rows-per-page" v-bind="slotProps.rowsPerPage" v-bind:raw-props="slotProps">
-						<div v-if="!hideRowsPerPage">
-							<RowsPerPageSelector
-								:model-value="rowsPerPage"
-								:rows-items="rowsItems"
-								:message="rowsPerPageMessage"
-								@update:model-value="emit('update:rowsPerPage', $event)" />
-						</div>
-					</slot>
+		<div :class="{ 'vdt-footer-slot--desktop': $slots['footer-desktop'] }">
+			<slot name="footer-desktop" v-bind="footer">
+				<div class="vdt-footer-desktop">
+					<!-- Rows Per Page -->
+					<div class="vdt-footer-col vdt-footer-col--start">
+						<slot name="rows-per-page" v-bind="footer">
+							<div v-if="!footer.hideRowsPerPage">
+								<RowsPerPageSelector
+									:model-value="footer.rowsPerPage"
+									:rows-items="footer.rowsItems"
+									:message="footer.rowsPerPageMessage"
+									@update:model-value="footer.updateRowsPerPage" />
+							</div>
+						</slot>
+					</div>
+					<!-- Pagination Info -->
+					<div class="vdt-footer-col vdt-footer-col--center">
+						<slot name="pagination-info" v-bind="footer">
+							<div v-if="!footer.hidePaginationInfo">
+								<PaginationInfo
+									:current-page-first-index="footer.currentPageFirstIndex"
+									:current-page-last-index="footer.currentPageLastIndex"
+									:total-items-length="footer.totalItemsLength"
+									:rows-of-page-separator-message="footer.rowsOfPageSeparatorMessage" />
+							</div>
+						</slot>
+					</div>
+					<!-- Pagination -->
+					<div class="vdt-footer-col vdt-footer-col--end">
+						<slot name="pagination" v-bind="footer">
+							<PaginationArrows
+								:labels="paginationLabels"
+								:is-first-page="footer.isFirstPage"
+								:is-last-page="footer.isLastPage"
+								@click-next-page="footer.nextPage()"
+								@click-prev-page="footer.prevPage()">
+								<template v-if="footer.buttonsPagination" #buttonsPagination>
+									<ButtonsPagination
+										:current-pagination-number="footer.currentPaginationNumber"
+										:max-pagination-number="footer.maxPaginationNumber"
+										@select-page="selectPage" />
+								</template>
+							</PaginationArrows>
+						</slot>
+					</div>
 				</div>
-				<!-- Pagination Info -->
-				<div class="vdt-footer-col vdt-footer-col--center">
-					<slot name="pagination-info" v-bind="slotProps.paginationInfo" v-bind:raw-props="slotProps">
-						<div v-if="!hidePaginationInfo">
-							<PaginationInfo
-								:current-page-first-index="currentPageFirstIndex"
-								:current-page-last-index="currentPageLastIndex"
-								:total-items-length="totalItemsLength"
-								:rows-of-page-separator-message="rowsOfPageSeparatorMessage" />
-						</div>
-					</slot>
-				</div>
-				<!-- Pagination -->
-				<div class="vdt-footer-col vdt-footer-col--end">
-					<slot name="pagination" v-bind="slotProps.pagination" v-bind:raw-props="slotProps">
-						<PaginationArrows
-							:labels="paginationLabels"
-							:is-first-page="isFirstPage"
-							:is-last-page="isLastPage"
-							@click-next-page="() => emit('nextPage')"
-							@click-prev-page="() => emit('prevPage')">
-							<template v-if="buttonsPagination" #buttonsPagination>
-								<ButtonsPagination
-									:current-pagination-number="currentPaginationNumber"
-									:max-pagination-number="maxPaginationNumber"
-									@update-page="(page) => emit('updatePage', page)" />
-							</template>
-						</PaginationArrows>
-					</slot>
-				</div>
-			</div>
-		</slot>
+			</slot>
+		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-
 import type { PaginationLabels } from '../../types/internal'
+import type { FooterSlotProps } from '../../types/slot'
 import ButtonsPagination from '../buttons/ButtonsPagination.vue'
 import PaginationArrows from '../buttons/PaginationArrows.vue'
 import PaginationInfo from './PaginationInfo.vue'
 import RowsPerPageSelector from './RowsPerPageSelector.vue'
 
-const props = withDefaults(
-	defineProps<{
-		hideRowsPerPage?: boolean
-		hidePaginationInfo?: boolean
-		buttonsPagination?: boolean
-		showShadow?: boolean
-
-		footerClassName?: string
-		mobileFooterClasses?: string
-		desktopFooterClasses?: string
-
-		rowsPerPage: number
-		rowsItems: number[]
-		rowsPerPageMessage: string
-		rowsOfPageSeparatorMessage: string
-		paginationLabels: PaginationLabels
-
-		currentPageFirstIndex: number
-		currentPageLastIndex: number
-		totalItemsLength: number
-
-		currentPaginationNumber: number
-		maxPaginationNumber: number
-		isFirstPage: boolean
-		isLastPage: boolean
-	}>(),
-	{
-		footerClassName: '',
-		mobileFooterClasses: '',
-		desktopFooterClasses: '',
-	},
-)
-
-const emit = defineEmits<{
-	(e: 'update:rowsPerPage', value: number): void
-	(e: 'nextPage'): void
-	(e: 'prevPage'): void
-	(e: 'updatePage', page: number): void
+defineProps<{
+	/** 交給每個 slot 的參數，內建內容也讀同一份 */
+	footer: FooterSlotProps
+	/** 只供內建按鈕使用，不交給 slot（slot props 是公開 API） */
+	paginationLabels: PaginationLabels
+	/** 使用者點內建的頁碼；slot 使用 footer.updatePage */
+	selectPage: (page: number) => void
+	showShadow?: boolean
 }>()
-
-// 標籤只供內建按鈕使用，不交給 slot（slot props 是公開 API）
-const slotBaseProps = computed(() => {
-	const { paginationLabels: _, ...rest } = props
-	return rest
-})
-
-const slotProps = computed(() => ({
-	// 原始 props (扁平化，方便直接使用)
-	...slotBaseProps.value,
-
-	// 分頁資訊 (結構化)
-	paginationInfo: {
-		// 文件與 DataTableSlots 型別一直寫的是短名稱（3.2.0 前執行時沒有提供）
-		firstIndex: props.currentPageFirstIndex,
-		lastIndex: props.currentPageLastIndex,
-		total: props.totalItemsLength,
-		separator: props.rowsOfPageSeparatorMessage,
-		// 長名稱：既有使用者依執行時行為取用，保留
-		currentPageFirstIndex: props.currentPageFirstIndex,
-		currentPageLastIndex: props.currentPageLastIndex,
-		totalItemsLength: props.totalItemsLength,
-		rowsOfPageSeparatorMessage: props.rowsOfPageSeparatorMessage,
-	},
-
-	// 分頁操作 (結構化)
-	pagination: {
-		isFirstPage: props.isFirstPage,
-		isLastPage: props.isLastPage,
-		currentPaginationNumber: props.currentPaginationNumber,
-		maxPaginationNumber: props.maxPaginationNumber,
-		buttonsPagination: props.buttonsPagination,
-		nextPage: () => emit('nextPage'),
-		prevPage: () => emit('prevPage'),
-		updatePage: (page: number) => emit('updatePage', page),
-	},
-
-	// 每頁行數 (結構化)
-	rowsPerPage: {
-		current: props.rowsPerPage,
-		options: props.rowsItems,
-		message: props.rowsPerPageMessage,
-		update: (value: number) => emit('update:rowsPerPage', value),
-	},
-
-	// 便利方法 (扁平化，向後相容)
-	updateRowsPerPage: (value: number) => emit('update:rowsPerPage', value),
-	nextPage: () => emit('nextPage'),
-	prevPage: () => emit('prevPage'),
-	updatePage: (page: number) => emit('updatePage', page),
-}))
 </script>

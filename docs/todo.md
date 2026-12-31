@@ -1,35 +1,13 @@
 # 待辦事項
 
-> 不適合在發現當下處理的項目。規則見 `AGENTS.md`「待辦與文件」。處理完成的項目直接移除，以 git 歷史封存。牴觸計畫書決策的項目會註明 [D#]，指 [plans/v3-refactor.md](plans/v3-refactor.md) 的〈零〉。
+> 不適合在發現當下處理的項目。規則見 `AGENTS.md`「待辦與文件」。處理完成的項目直接移除，以 git 歷史封存。牴觸計畫書決策的項目會註明計畫書與 [D#]。
 
-## 暫時欄位 index／checkbox 會出現在 slot 與事件裡
+## 開發環境
 
-- 發現：2026-12-16，3.2.0 文件化 session
-- 牴觸：[D3]
-- 問題：渲染複本的 `checkbox`／`index` 會出現在 `item-{value}` 等 slot props、`expandRow` 與 `updatePageItems` 的 payload 裡，而且多選時的 `checkbox` 會蓋掉使用者自己的同名欄位。文件沒有記載，但使用端可能已經在讀。選取與 `clickRow`／`contextmenuRow` 已於 3.3 改為交回原始資料。
-- 補充（2026-12-29，實測）：
-  - 只勾選一列也會觸發 `updatePageItems`，因為渲染複本的 `checkbox` 變了；當頁的列其實沒變。
-  - 在 `v-for` 內轉發的 slot（`item-*`、`header-*`、`expand`、`selection-checkbox`、`expand-button`）還會多帶 Vue 內部的 `ref_for`。使用端把 slot props 整包送出時會一起送出去。
-- 位置：`src/composables/usePageItems.ts`；`ref_for` 來自 `DataTable.vue`、`TableBodyRow.vue` 等以 `v-bind` 轉發 slot 的模板。
-- 建議：已定案於 v4 移除（[plans/v4-api.md](plans/v4-api.md) 的 [D14]），隨 [ROADMAP](ROADMAP.md)〈選取渲染狀態徹底解耦〉處理。
+### `pnpm dev` 開著時無法執行 e2e
 
-## 表頭全選會覆蓋目前範圍以外的選取
-
-- 發現：2026-12-16，3.2.0 文件化 session；2026-12-29 補充 client 模式
-- 問題：server 模式的表頭全選以當頁列取代整個 `itemsSelected`，其他頁選的列會消失。client 模式搜尋後全選，也會弄丟搜尋範圍以外的選取。取消全選同樣清空全部。`reference.md` 描述的是這個實際行為。
-- 位置：`src/composables/useTotalItems.ts` 的 `toggleSelectAll`。
-- 建議：已定案於 v4 改為只影響目前範圍（[plans/v4-api.md](plans/v4-api.md) 的 [D6]）。實作時一併修改 `reference.md`、`itemKey.md` 與 `itemsSelected` 的 JSDoc，並補上已有其他選取時的測試。
-
-## docs/api 有四頁仍是中文
-
-- 發現：2026-12-16，同上
-- 問題：`AGENTS.md` 規定 `docs/api/` 用英文，但 `filterOptions.md`、`theme.md`、`i18n.md`、`itemKey.md` 是中文；英文 README 直接連到它們。完整資訊已在英文的 `reference.md`，不影響使用。
-- 建議：翻成英文，或決定維持中文並修改規則。檔名與路徑不變。
-
-## Safari：表頭與表身都由使用端取代，且有欄位沒設寬度時，欄寬仍會被壓縮
-
-- 發現：2026-12-23，3.2.3 修正 session；2026-12-29 以 WebKit 實測
-- 問題：3.3 起改由表格的最小寬度（各欄 `Header.width` 的總和）撐開。有欄位沒設 `width`，或內容比 `width` 寬時，總和小於實際需要，其他欄仍會略為縮小（500px 容器、300／300／未設定，實際 275／276／49）。
-- 位置：`src/core/DataTable.vue` 的 `tableMinWidthStyle`。
-- 建議：影響範圍小，先不處理；有人回報再評估。
-- 暫時繞過：每一欄都設定 `width`，或在 `body` slot 的第一列儲存格自行設定 `min-width`。
+- 發現：2026-12-30，樣式檢查的 session。
+- 問題：Vite 8.4 不允許同一個專案同時有兩個開發伺服器，`pnpm test:e2e` 會出現 `Found another Vite dev process for this project` 後結束。
+- 位置：`playwright.config.ts` 的 `webServer.command`。
+- 建議：評估 e2e 改用自己的 `cacheDir`，或改測建置後的 playground。
+- 暫時做法：先關掉 `pnpm dev`，再執行 e2e。

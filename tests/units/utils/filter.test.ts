@@ -1,14 +1,8 @@
 import { describe, it, expect } from 'vitest'
 
-import { isNumberFilterOption, isArrayFilterOption, isCustomFilterOption, isNumeric, isSameFilterOptions, createFilter } from '@/utils/filter'
+import { isNumberFilterOption, isArrayFilterOption, isCustomFilterOption, isSameFilterOptions, createFilter } from '@/utils/filter'
 
 describe('filter type guards', () => {
-	it('isNumeric', () => {
-		expect(isNumeric(5)).toBe(true)
-		expect(isNumeric(Number.NaN)).toBe(false)
-		expect(isNumeric('5')).toBe(false)
-	})
-
 	it('isNumberFilterOption', () => {
 		expect(isNumberFilterOption({ field: 'a', comparison: '>', criteria: 1 })).toBe(true)
 		expect(isNumberFilterOption({ field: 'a', comparison: '=', criteria: 1 })).toBe(false)
@@ -28,10 +22,13 @@ describe('filter type guards', () => {
 describe('createFilter', () => {
 	it('number', () => {
 		expect(createFilter.number('age', '>=', 18)).toEqual({ field: 'age', comparison: '>=', criteria: 18 })
+		expect(createFilter.number('age', 'between', [1, 5])).toEqual({ field: 'age', comparison: 'between', criteria: [1, 5] })
 	})
 
 	it('string', () => {
 		expect(createFilter.string('name', '=', 'x')).toEqual({ field: 'name', comparison: '=', criteria: 'x' })
+		expect(createFilter.string('age', '!=', 18)).toEqual({ field: 'age', comparison: '!=', criteria: 18 })
+		expect(createFilter.string('active', '=', true)).toEqual({ field: 'active', comparison: '=', criteria: true })
 	})
 
 	it('array', () => {

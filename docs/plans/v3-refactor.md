@@ -75,7 +75,7 @@
 - 可及性：只在真的溢出時才加 `tabindex="0"` / `role="region"`；方向鍵捲動交給瀏覽器原生，元件不攔截按鍵（Chromium、Firefox 與 macOS 的 WebKit 實測足夠）。
 - 左右固定欄陰影分開計算：左 `scrollLeft > 0`、右 `scrollLeft + clientWidth < scrollWidth - 1`。
 - `.vdt-table-wrapper` 改為直向 flex，以便在固定高度 flex 版面中自行捲動；未限制高度時排版不變。
-- 提示列 id 用 Vue 3.5 的 `useId()`，`vue` peer 因此提升為 `^3.5.0`（模組層計數器在 SSR 與 client 會各自累加）。
+- 提示列 id 用 Vue 3.5 的 `useId()`，`vue` peer 因此提升為 `^3.5.0`（模組層計數器在 SSR 與 client 會各自累加）。**已變更（2026-12-31，v4）**：改為 `^3.5.11`，見 [v4-api.md](v4-api.md) 的 [D33]。
 
 ### [D10] 套件改名為 `@tiaohsun/vue-datatable`
 
@@ -100,11 +100,9 @@
 
 ### 實作與〈零〉不符（決策維持，待修程式碼）
 
-2026-12-16 對照程式碼發現、尚未修正的項目；細節、位置與建議做法都在 [todo.md](../todo.md)：
+目前沒有。2026-12-31 v4 全面盤點找到的 [D3]、[D5]、[D8]、[D9]、[D13] 不符之處已修正，見 [v4-api.md](v4-api.md) 的 [D35]。
 
-| 決策 | 落差 |
-| --- | --- |
-| [D3] | 暫時欄位 `index`／`checkbox` 會出現在部分 slot 與事件裡（選取與點擊事件已於 3.3 修正） |
+[D3] 的暫時欄位問題已在 v4 移除，見 [v4-api.md](v4-api.md) 的 [D14]。
 
 ### 未排程
 

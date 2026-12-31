@@ -1,15 +1,14 @@
-// useClickRow.ts
 import { type Ref, type ComputedRef } from 'vue'
 
-import type { ClickEventType, DataTableEmitFn } from '../types/internal'
-import type { Item } from '../types/public'
-import { getSourceItem } from '../utils/itemKey'
+import type { DataTableEmitFn } from '../types/events'
+import type { DataTableProps, Item } from '../types/public'
 
 export interface UseClickRowOptions {
-	clickEventType: Ref<ClickEventType>
+	clickEventType: Ref<DataTableProps['clickEventType']>
 	isMultipleSelectable: ComputedRef<boolean>
 	showIndex: Ref<boolean>
 	isItemDisabled: (item: Item) => boolean
+	isRowSelected: (item: Item) => boolean
 	clickRowToExpand: Ref<boolean>
 	clickRowToSelect: Ref<boolean>
 	toggleRowExpanded: (item: Item, indexInPage: number, event: Event) => void
@@ -23,6 +22,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 		isMultipleSelectable,
 		showIndex,
 		isItemDisabled,
+		isRowSelected,
 		clickRowToExpand,
 		clickRowToSelect,
 		toggleRowExpanded,
@@ -31,9 +31,9 @@ export default function useClickRow(options: UseClickRowOptions) {
 	} = options
 
 	const prepareRowEventData = (item: Item, index: number) => {
-		const rowData = { ...getSourceItem(item) }
+		const rowData = { ...item }
 
-		if (isMultipleSelectable.value) rowData.isSelected = item.checkbox
+		if (isMultipleSelectable.value) rowData.isSelected = isRowSelected(item)
 		if (showIndex.value) rowData.indexInCurrentPage = index + 1
 
 		return rowData
@@ -74,11 +74,20 @@ export default function useClickRow(options: UseClickRowOptions) {
 		toggleSelectItem(item)
 	}
 
+	// 雙擊與單擊一致：點擊沒有傳到列（內建 checkbox、展開鈕、使用端的 @click.stop），接著的 dblclick 也不算點列。
+	// 記錄「被擋下的點擊」而不是「傳到列的點擊」：使用端的測試常只觸發 dblclick，前面沒有 click
+	// 記 <tr> 而不是列的物件：使用端可能在點擊時換成新的物件
+	let stoppedClickRow: EventTarget | null = null
+	const handleRowClickCapture = (event: MouseEvent) => {
+		stoppedClickRow = event.currentTarget
+	}
+
 	const handleRowClick = (event: MouseEvent, item: Item, index: number) => {
 		// 內建 checkbox 與展開鈕已自行阻止冒泡；這裡保留給以這兩個 class 標記自訂元素的使用端
-		if ((event.target as HTMLElement).closest('.checkbox, .expand-button')) {
-			return
-		}
+		// 只看列裡面的：表格外層也可能有這兩個 class
+		const marker = (event.target as HTMLElement).closest('.checkbox, .expand-button')
+		if (marker && (event.currentTarget as HTMLElement).contains(marker)) return
+		stoppedClickRow = null
 
 		// 處理點擊展開
 		if (clickRowToExpand.value) {
@@ -86,7 +95,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 		}
 
 		// 處理點擊選擇
-		if (clickRowToSelect.value) {
+		if (clickRowToSelect.value && isMultipleSelectable.value) {
 			toggleSelectByRow(event, item)
 		}
 
@@ -98,7 +107,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 	}
 
 	const handleRowDoubleClick = (event: MouseEvent, item: Item, index: number) => {
-		if (clickEventType.value === 'double') {
+		if (clickEventType.value === 'double' && stoppedClickRow !== event.currentTarget) {
 			const clickRowArgument = prepareRowEventData(item, index)
 			emits('clickRow', clickRowArgument, event)
 		}
@@ -110,6 +119,7 @@ export default function useClickRow(options: UseClickRowOptions) {
 	}
 
 	return {
+		handleRowClickCapture,
 		handleRowClick,
 		handleRowDoubleClick,
 		handleRowContextMenu,

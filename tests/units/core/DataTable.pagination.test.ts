@@ -113,3 +113,33 @@ describe('DataTable page buttons', () => {
 		w.unmount()
 	})
 })
+
+describe('Clicking the current page', () => {
+	const pageButton = (w: Wrapper, page: number) => w.findAll('.vdt-pagination-item').find((el) => el.text() === String(page))!
+
+	// [D2]：以網址保存頁碼時，點擊後過一會兒才存回
+	it.each(['click', 'keydown.enter'])('takes back a page change the host has not stored yet (%s)', async (event) => {
+		const w = mountTable({ currentPage: 1, 'onUpdate:currentPage': () => {} })
+		await pageButton(w, 2).trigger(event)
+		await pageButton(w, 1).trigger(event)
+		expect(w.emitted('update:currentPage')).toEqual([[2], [1]])
+	})
+
+	it('emits nothing otherwise, in both modes', async () => {
+		const bound = mountTable({ currentPage: 2, 'onUpdate:currentPage': () => {} })
+		await pageButton(bound, 2).trigger('click')
+		expect(bound.emitted('update:currentPage')).toBeUndefined()
+
+		const server = mountTable({ serverOptions: { page: 2, rowsPerPage: 2 }, serverItemsLength: 6 })
+		await pageButton(server, 2).trigger('click')
+		expect(server.emitted('update:serverOptions')).toBeUndefined()
+	})
+
+	it('goes back in server-side mode when serverOptions already has another page', async () => {
+		const w = mountTable({ serverOptions: { page: 1, rowsPerPage: 2 }, serverItemsLength: 6 })
+		// 使用端沒有切換 loading，畫面仍是第 1 頁
+		await w.setProps({ serverOptions: { page: 2, rowsPerPage: 2 } })
+		await pageButton(w, 1).trigger('click')
+		expect(w.emitted('update:serverOptions')).toEqual([[expect.objectContaining({ page: 1 })]])
+	})
+})

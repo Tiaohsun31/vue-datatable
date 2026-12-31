@@ -1,22 +1,30 @@
-import { ref, type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
+import { type Ref, computed, type ComputedRef, type WritableComputedRef } from 'vue'
 
-import type { ServerOptionsComputed, HeaderForRender, ClientSortOptions, DataTableEmitFn } from '../types/internal'
-import type { Header, SortType } from '../types/public'
+import type { DataTableEmitFn } from '../types/events'
+import type { RenderColumn, SortedColumn } from '../types/internal'
+import type { Header, ServerOptions, SortType } from '../types/public'
+import { getFixedSide } from '../utils/fixedSide'
+import { getServerSort } from '../utils/serverSort'
+import useClientSort, { type UseClientSortOptions } from './useClientSort'
+import type { IsBound } from './useIsBound'
 
-export interface UseHeadersOptions {
+/**
+ * 勾選欄與展開鈕欄宣告的寬度（px）。內容或使用端的 class 較寬時由瀏覽器撐開；
+ * 不能省略，否則有固定欄時會套用一般欄位的 100px
+ */
+const CONTROL_COLUMN_WIDTH = 36
+
+export interface UseHeadersOptions extends Pick<UseClientSortOptions, 'onSortRequest' | 'onSortStored'> {
 	showIndexSymbol: Ref<string>
-	checkboxColumnWidth: Ref<number | null>
-	expandColumnWidth: Ref<number>
 	fixedCheckbox: Ref<boolean>
-	fixedExpand: Ref<boolean>
-	fixedIndex: Ref<boolean>
 	headers: Ref<Header[]>
 	ifHasExpandSlot: ComputedRef<boolean>
+	isBound: IsBound
 	indexColumnWidth: Ref<number>
 	isMultipleSelectable: ComputedRef<boolean>
 	isServerSideMode: ComputedRef<boolean>
 	mustSort: Ref<boolean>
-	serverOptionsComputed: WritableComputedRef<ServerOptionsComputed | null>
+	serverOptionsComputed: WritableComputedRef<ServerOptions | null>
 	showIndex: Ref<boolean>
 	sortBy: Ref<string | string[]>
 	sortType: Ref<SortType | SortType[]>
@@ -26,16 +34,16 @@ export interface UseHeadersOptions {
 	emits: DataTableEmitFn
 }
 
+/** 漏寫 value 時當成空字串：該欄留白，其他欄照常顯示（另由設定錯誤提示說明） */
+const getField = ({ value }: Header): string => String(value ?? '')
+
 export default function useHeaders(options: UseHeadersOptions) {
 	const {
 		showIndexSymbol,
-		checkboxColumnWidth,
-		expandColumnWidth,
 		fixedCheckbox,
-		fixedExpand,
-		fixedIndex,
 		headers,
 		ifHasExpandSlot,
+		isBound,
 		indexColumnWidth,
 		isMultipleSelectable,
 		isServerSideMode,
@@ -47,72 +55,82 @@ export default function useHeaders(options: UseHeadersOptions) {
 		multiSort,
 		expandColumn,
 		updateServerOptionsSort,
+		onSortRequest,
+		onSortStored,
 		emits,
 	} = options
-	// 固定列相關計算
-	const computeFixedColumns = computed(() => {
-		if (!headers.value.length) return { hasFixedColumns: false, fixedHeaders: [], unFixedHeaders: [] }
+	const hasFixedColumns = computed(() => headers.value.some((header) => header.fixed))
 
-		return {
-			hasFixedColumns: headers.value.some((header) => header.fixed),
-			fixedHeaders: headers.value.filter((header) => header.fixed),
-			unFixedHeaders: headers.value.filter((header) => !header.fixed),
+	const serverSort = computed(() => getServerSort(serverOptionsComputed.value, multiSort.value))
+
+	const { clientSortOptions, updateClientSort, sortHostChangeCount, forgetSortRequest } = useClientSort({
+		isBound,
+		isServerSideMode,
+		serverSort,
+		sortBy,
+		sortType,
+		multiSort,
+		onSortRequest,
+		onSortStored,
+		emits,
+	})
+
+	/** 畫面上的排序，兩種模式用同一種格式 */
+	const sortedColumns = computed((): SortedColumn[] => {
+		if (isServerSideMode.value) return serverSort.value
+		const { sortBy: columns = [], sortDesc = [] } = clientSortOptions.value ?? {}
+		const directions = [sortDesc].flat()
+		return [columns].flat().map((column, index) => ({ column, type: directions[index] ? 'desc' : 'asc' }))
+	})
+
+	// 勾選、序號、展開鈕欄
+	const specialColumns = computed((): RenderColumn[] => {
+		const create = (kind: RenderColumn['kind'], text: string, width: number, fixed = hasFixedColumns.value): RenderColumn => ({
+			key: kind,
+			header: { text, value: kind, fixed, fixedPosition: 'left', width },
+			field: kind,
+			kind,
+			sortType: 'none',
+			sortOrder: 0,
+			hasExpandButton: kind === 'expand',
+		})
+		return [
+			...(isMultipleSelectable.value
+				? [create('checkbox', 'checkbox', CONTROL_COLUMN_WIDTH, fixedCheckbox.value || hasFixedColumns.value)]
+				: []),
+			...(showIndex.value ? [create('index', showIndexSymbol.value, indexColumnWidth.value)] : []),
+			...(ifHasExpandSlot.value && !expandColumn.value ? [create('expand', '', CONTROL_COLUMN_WIDTH)] : []),
+		]
+	})
+
+	// 依畫面順序：特殊欄、固定在左側、一般、固定在右側
+	const columns = computed((): RenderColumn[] => {
+		const counts = new Map<string, number>()
+		// 同名的欄位再加上第幾個，增減其他欄位時才不會變
+		const getKey = (field: string) => {
+			const count = (counts.get(field) ?? 0) + 1
+			counts.set(field, count)
+			return `data-${count}-${field}`
 		}
+		const dataColumns = headers.value.map((header): RenderColumn => {
+			const field = getField(header)
+			const sortIndex = sortedColumns.value.findIndex(({ column }) => column === field)
+			return {
+				key: getKey(field),
+				header,
+				field,
+				kind: 'data',
+				sortType: (header.sortable && sortedColumns.value[sortIndex]?.type) || 'none',
+				sortOrder: sortIndex + 1,
+				// expandColumn 的預設值是空字串，不能和 value 是空字串的欄位配對
+				hasExpandButton: ifHasExpandSlot.value && !!expandColumn.value && field === expandColumn.value,
+			}
+		})
+		const onSide = (side: ReturnType<typeof getFixedSide>) => dataColumns.filter(({ header }) => getFixedSide(header) === side)
+		return [...specialColumns.value, ...onSide('left'), ...onSide(undefined), ...onSide('right')]
 	})
 
-	// 生成客戶端排序選項
-	const clientSortOptions = ref<ClientSortOptions | null>(initializeClientSortOptions(sortBy.value, sortType.value, multiSort.value))
-
-	// 處理排序狀態
-	const { determineHeaderSortState } = useSortState(isServerSideMode, serverOptionsComputed, multiSort, clientSortOptions)
-
-	// 生成表頭渲染數據
-	const headersForRender = computed((): HeaderForRender[] => {
-		// 先將所有 header 添加 sortType
-		const processedHeaders = headers.value.map((header) => ({
-			...header,
-			sortType: header.sortable ? determineHeaderSortState(header.value) : undefined,
-		}))
-
-		// 再分類
-		const leftFixedHeaders = processedHeaders.filter((h) => h.fixed && (!h.fixedPosition || h.fixedPosition === 'left'))
-		const normalHeaders = processedHeaders.filter((h) => !h.fixed)
-		const rightFixedHeaders = processedHeaders.filter((h) => h.fixed && h.fixedPosition === 'right')
-
-		// 特殊列處理
-		const specialColumns = Object.values(specialColumnsConfig.value).filter(Boolean)
-
-		// 按正確順序返回所有列
-		return [...specialColumns, ...leftFixedHeaders, ...normalHeaders, ...rightFixedHeaders] as HeaderForRender[]
-	})
-
-	// 添加特殊列 (索引列、複選框列、擴展列)
-	const specialColumnsConfig = computed(() => ({
-		checkbox: isMultipleSelectable.value && {
-			text: 'checkbox',
-			value: 'checkbox',
-			fixed: fixedCheckbox.value || computeFixedColumns.value.hasFixedColumns,
-			fixedPosition: 'left' as const,
-			width: checkboxColumnWidth.value ?? 36,
-		},
-		index: showIndex.value && {
-			text: showIndexSymbol.value,
-			value: 'index',
-			fixed: fixedIndex.value || computeFixedColumns.value.hasFixedColumns,
-			fixedPosition: 'left' as const,
-			width: indexColumnWidth.value,
-		},
-		expand: ifHasExpandSlot.value &&
-			!expandColumn.value && {
-				text: '',
-				value: 'expand',
-				fixed: fixedExpand.value || computeFixedColumns.value.hasFixedColumns,
-				fixedPosition: 'left' as const,
-				width: expandColumnWidth.value,
-			},
-	}))
-
-	const headerColumns = computed((): string[] => headersForRender.value.map((header) => header.value))
+	const headersForRender = computed((): Header[] => columns.value.map(({ header }) => header))
 
 	// 更新排序狀態
 	const updateSortField = (newSortBy: string, oldSortType: SortType | 'none') => {
@@ -123,133 +141,15 @@ export default function useHeaders(options: UseHeadersOptions) {
 			return
 		}
 
-		const newClientSortOptions = multiSort.value
-			? handleMultiSort(newSortBy, newSortType, clientSortOptions.value)
-			: handleSingleSort(newSortBy, newSortType)
-
-		clientSortOptions.value = newClientSortOptions
-
-		emits('updateSort', { sortType: newSortType, sortBy: newSortBy })
+		updateClientSort(newSortBy, newSortType)
 	}
-
-	// 多重排序輔助方法
-	const isMultiSorting = computed(() => (headerText: string): boolean => {
-		const sortByArray = isServerSideMode.value ? serverOptionsComputed.value?.sortBy : clientSortOptions.value?.sortBy
-
-		return Array.isArray(sortByArray) && sortByArray.includes(headerText)
-	})
-
-	const getMultiSortNumber = computed(() => (headerText: string): number | false => {
-		const sortByArray = isServerSideMode.value ? serverOptionsComputed.value?.sortBy : clientSortOptions.value?.sortBy
-
-		return Array.isArray(sortByArray) ? sortByArray.indexOf(headerText) + 1 : false
-	})
 
 	return {
 		clientSortOptions,
-		headerColumns,
+		columns,
 		headersForRender,
 		updateSortField,
-		isMultiSorting,
-		getMultiSortNumber,
-	}
-}
-
-// 初始化客戶端排序選項
-function initializeClientSortOptions(sortBy: string | string[], sortType: SortType | SortType[], isMultiSort: boolean): ClientSortOptions | null {
-	if (isMultiSort && Array.isArray(sortBy) && Array.isArray(sortType)) {
-		return {
-			sortBy,
-			sortDesc: sortType.map((type) => type === 'desc'),
-		}
-	}
-
-	if (typeof sortBy === 'string' && sortBy !== '') {
-		return {
-			sortBy,
-			sortDesc: sortType === 'desc',
-		}
-	}
-
-	return null
-}
-
-// 處理多重排序
-const handleMultiSort = (newSortBy: string, newSortType: SortType | null, currentOptions: ClientSortOptions | null): ClientSortOptions | null => {
-	if (!currentOptions?.sortBy || !Array.isArray(currentOptions.sortBy) || !Array.isArray(currentOptions.sortDesc)) {
-		return newSortType === null
-			? null
-			: {
-					sortBy: [newSortBy],
-					sortDesc: [newSortType === 'desc'],
-				}
-	}
-
-	const index = currentOptions.sortBy.indexOf(newSortBy)
-	const newSortBy_ = [...currentOptions.sortBy]
-	const newSortDesc = [...currentOptions.sortDesc]
-
-	if (index === -1 && newSortType !== null) {
-		newSortBy_.push(newSortBy)
-		newSortDesc.push(newSortType === 'desc')
-	} else if (newSortType === null) {
-		newSortBy_.splice(index, 1)
-		newSortDesc.splice(index, 1)
-	} else {
-		newSortDesc[index] = newSortType === 'desc'
-	}
-
-	return { sortBy: newSortBy_, sortDesc: newSortDesc }
-}
-
-// 處理單一排序
-const handleSingleSort = (newSortBy: string, newSortType: SortType | null): ClientSortOptions | null => {
-	return newSortType === null
-		? null
-		: {
-				sortBy: newSortBy,
-				sortDesc: newSortType === 'desc',
-			}
-}
-
-function useSortState(
-	isServerSideMode: ComputedRef<boolean>,
-	serverOptionsComputed: WritableComputedRef<ServerOptionsComputed | null>,
-	multiSort: Ref<boolean>,
-	clientSortOptions: Ref<ClientSortOptions | null>,
-) {
-	const determineHeaderSortState = (headerValue: string): SortType | 'none' => {
-		if (!isServerSideMode.value || !serverOptionsComputed.value) {
-			return getClientSortState(headerValue)
-		}
-		return getServerSortState(headerValue)
-	}
-
-	const getClientSortState = (headerValue: string): SortType | 'none' => {
-		if (!clientSortOptions.value) return 'none'
-
-		const { sortBy: clientSortBy, sortDesc } = clientSortOptions.value
-
-		if (multiSort.value && Array.isArray(clientSortBy) && Array.isArray(sortDesc)) {
-			const index = clientSortBy.indexOf(headerValue)
-			return index !== -1 ? (sortDesc[index] ? 'desc' : 'asc') : 'none'
-		}
-
-		return headerValue === clientSortBy ? (sortDesc ? 'desc' : 'asc') : 'none'
-	}
-
-	const getServerSortState = (headerValue: string): SortType | 'none' => {
-		const { sortBy: serverSortBy, sortType: serverSortType } = serverOptionsComputed.value!
-
-		if (multiSort.value && Array.isArray(serverSortBy) && Array.isArray(serverSortType)) {
-			const index = serverSortBy.indexOf(headerValue)
-			return index !== -1 ? serverSortType[index] : 'none'
-		}
-
-		return headerValue === serverSortBy && serverSortType ? (serverSortType as SortType) : 'none'
-	}
-
-	return {
-		determineHeaderSortState,
+		sortHostChangeCount,
+		forgetSortRequest,
 	}
 }

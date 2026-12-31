@@ -15,6 +15,10 @@ describe('resolvePrimaryColor', () => {
 		expect(resolvePrimaryColor('oklch(60% 0.1 200)')).toBe('oklch(60% 0.1 200)')
 	})
 
+	it.each(['constructor', 'toString', '__proto__'])('does not take %s, a property of every object, for a color name', (name) => {
+		expect(resolvePrimaryColor(name)).toBe(name)
+	})
+
 	it('defaults to indigo when no value is given', () => {
 		expect(resolvePrimaryColor()).toBe('oklch(58.5% 0.233 277.117)')
 	})

@@ -43,20 +43,98 @@ test.describe('主色', () => {
 })
 
 test.describe('深淺模式', () => {
-	test('系統為淺色時是淺色，頁面加上 .dark 後變深，mode="light" 的表格維持淺色', async ({ page }) => {
+	test('沒有指定 mode 時是淺色，系統為深色也一樣；頁面的 .dark 與 data-tia-mode 仍可切換', async ({ page }) => {
 		await openBare(page)
+		await expect(surface(page, 'basic')).toHaveCSS('background-color', LIGHT)
+		await page.emulateMedia({ colorScheme: 'dark' })
+		await expect(surface(page, 'auto')).not.toHaveCSS('background-color', LIGHT)
 		await expect(surface(page, 'basic')).toHaveCSS('background-color', LIGHT)
 
 		await page.evaluate(() => document.documentElement.classList.add('dark'))
 		await expect(surface(page, 'basic')).not.toHaveCSS('background-color', LIGHT)
 		await expect(surface(page, 'light')).toHaveCSS('background-color', LIGHT)
-	})
+		await page.evaluate(() => document.documentElement.classList.remove('dark'))
+		await expect(surface(page, 'basic')).toHaveCSS('background-color', LIGHT)
 
-	test('系統為深色時跟著變深，mode="light" 的表格維持淺色', async ({ page }) => {
-		await page.emulateMedia({ colorScheme: 'dark' })
-		await openBare(page)
+		await page.evaluate(() => (document.documentElement.dataset.tiaMode = 'dark'))
 		await expect(surface(page, 'basic')).not.toHaveCSS('background-color', LIGHT)
 		await expect(surface(page, 'light')).toHaveCSS('background-color', LIGHT)
+	})
+
+	test("mode='auto' 跟隨系統，也跟隨頁面的 .dark 與 data-tia-mode", async ({ page }) => {
+		await openBare(page)
+		await expect(surface(page, 'auto')).toHaveCSS('background-color', LIGHT)
+		await page.evaluate(() => document.documentElement.classList.add('dark'))
+		await expect(surface(page, 'auto')).not.toHaveCSS('background-color', LIGHT)
+		await page.evaluate(() => document.documentElement.classList.remove('dark'))
+
+		await page.emulateMedia({ colorScheme: 'dark' })
+		await expect(surface(page, 'auto')).not.toHaveCSS('background-color', LIGHT)
+		await page.evaluate(() => (document.documentElement.dataset.tiaMode = 'light'))
+		await expect(surface(page, 'auto')).toHaveCSS('background-color', LIGHT)
+	})
+
+	for (const system of ['light', 'dark'] as const) {
+		test(`系統為 ${system} 時，展開內容裡的表格沒有指定就跟著外層，有指定用自己的`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: system })
+			await openBare(page)
+			// 外層 → 內層依序為沒有指定、light、dark、auto。內層的 auto 在外層明確指定深淺時跟著外層（[D9]）
+			const expected = {
+				unset: ['light', 'light', 'dark', system],
+				light: ['light', 'light', 'dark', 'light'],
+				dark: ['dark', 'light', 'dark', 'dark'],
+				auto: [system, 'light', 'dark', system],
+			}
+			const actual = await page.evaluate(
+				([outers, light]) =>
+					Object.fromEntries(
+						outers.map((outer) => [
+							outer,
+							['unset', 'light', 'dark', 'auto'].map((inner) => {
+								const table = document.querySelector(`[data-testid="mode-${outer}"] .inner-${inner} .vdt-table`)!
+								return getComputedStyle(table).backgroundColor === light ? 'light' : 'dark'
+							}),
+						]),
+					),
+				[Object.keys(expected), LIGHT] as const,
+			)
+			expect(actual).toEqual(expected)
+		})
+	}
+
+	test('捲軸的顏色跟著每個表格自己的深淺', async ({ page }) => {
+		await openBare(page)
+		const scrollbar = (selector: string) =>
+			page
+				.locator(`${selector} > .vdt-table-container`)
+				.first()
+				.evaluate((el) => {
+					const style = getComputedStyle(el)
+					return CSS.supports('scrollbar-color', 'auto')
+						? style.scrollbarColor
+						: getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor
+				})
+		const root = (testId: string) => `[data-testid="${testId}"] > .vdt-table-wrapper`
+		const light = await scrollbar(root('mode-light'))
+		const dark = await scrollbar(root('mode-dark'))
+		expect(dark).not.toBe(light)
+
+		// 內外層深淺不同時，各自用自己的
+		expect(await scrollbar('[data-testid="mode-dark"] .inner-light')).toBe(light)
+		expect(await scrollbar('[data-testid="mode-light"] .inner-dark')).toBe(dark)
+
+		expect(await scrollbar(root('mode-auto'))).toBe(light)
+		await page.emulateMedia({ colorScheme: 'dark' })
+		expect(await scrollbar(root('mode-auto'))).toBe(dark)
+		expect(await scrollbar(root('mode-unset'))).toBe(light)
+
+		await page.evaluate(() => (document.documentElement.dataset.tiaMode = 'dark'))
+		expect(await scrollbar(root('mode-unset'))).toBe(dark)
+		expect(await scrollbar(root('mode-light'))).toBe(light)
+		await page.evaluate(() => delete document.documentElement.dataset.tiaMode)
+		await page.evaluate(() => document.documentElement.classList.add('dark'))
+		expect(await scrollbar(root('mode-unset'))).toBe(dark)
+		expect(await scrollbar(root('mode-light'))).toBe(light)
 	})
 
 	test('展開內容與自訂頁尾的文字顏色跟著表格，不跟著頁面', async ({ page }) => {
@@ -93,13 +171,13 @@ test.describe('深淺模式', () => {
 		}
 	})
 
-	test('系統為深色時，頁面的 data-tia-mode="light" 讓表格維持淺色，內層仍可指定深色', async ({ page }) => {
+	test('系統為深色時，頁面的 data-tia-mode="light" 讓 auto 的表格維持淺色，內層仍可指定深色', async ({ page }) => {
 		await page.emulateMedia({ colorScheme: 'dark' })
 		await openBare(page)
 		await page.evaluate(() => (document.documentElement.dataset.tiaMode = 'light'))
-		await expect(surface(page, 'basic')).toHaveCSS('background-color', LIGHT)
+		await expect(surface(page, 'auto')).toHaveCSS('background-color', LIGHT)
 
-		await page.getByTestId('basic').evaluate((el) => (el.dataset.tiaMode = 'dark'))
-		await expect(surface(page, 'basic')).not.toHaveCSS('background-color', LIGHT)
+		await page.getByTestId('auto').evaluate((el) => (el.dataset.tiaMode = 'dark'))
+		await expect(surface(page, 'auto')).not.toHaveCSS('background-color', LIGHT)
 	})
 })

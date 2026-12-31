@@ -1,38 +1,60 @@
-# itemKey（列識別）
+# Row identity (`itemKey`)
 
-`itemKey` 指定資料列的**唯一識別欄位**，用於選取、展開與跨頁比對，每一列的值必須不同。v3 起選取以 `Set<key>` 管理，**不再**修改你的資料物件，也不再用 `JSON.stringify` 比對。
-
-## 用法
+`itemKey` names the field that identifies a row. Selection, expansion and matching across pages use it, so its value must be
+unique for every row, and a string or a number: other types, such as `bigint`, are compared as text and `update:expandedKeys` sends
+them as they are, which its type does not cover. The table does **not** modify your row objects or add fields to them.
 
 ```vue
 <DataTable :headers="headers" :items="items" item-key="id" v-model:items-selected="selected" />
 ```
 
-## 解析優先序
-
-`getItemKey(item, itemKey?)` 依序：
+## How a row is identified
 
 ```
-1. item[itemKey]   （有指定 itemKey 且該欄位非 null/undefined）
-2. item.key        （Item 上的選用 key 欄位）
-3. 內容比對         （退而求其次：以排序後的「鍵:值」字串組成；以物件參考做 WeakMap 快取）
+1. item[itemKey]   when itemKey is set and the value is not null / undefined
+2. item.key        an optional `key` field on the row
+3. the content     as a last resort: every field of the row, compared as text
 ```
 
-- **建議**：資料有穩定唯一欄位（如 `id`、`email`）時務必設定 `item-key`，效能最佳且最可靠。
-- 未設定時若資料含 `item.key` 也可運作；兩者皆無則退回內容比對（多筆內容完全相同的列會被視為同一列）。
-- **展開狀態**（3.3 起）只用前兩項，兩者皆無時改用列的位置：插入或移除其他列後，展開的會是同一個位置上的列。
-
-## `Item.key`
+- **Always set `item-key`** when the data has a stable unique field such as `id`. It is the fastest and the only reliable way.
+- **Drawing rows** uses only 1 and 2; rows with neither are drawn by position.
+- By content, rows whose fields are all the same count as one row, and a row whose data changed is no longer recognized.
+- **Expanded rows** (since 3.3) use only 1 and 2. Rows with neither are remembered by position: after other rows are inserted
+  or removed, the row now at that position is the expanded one, and it keeps the state of the previous row's expanded
+  content, such as half-typed text.
+- **`expandedKeys`** (since 4.0) contains the values of 1 or 2. When it is bound with `v-model:expanded-keys`, rows with
+  neither cannot be expanded.
 
 ```ts
 interface Item {
   [key: string]: any
-  key?: string | number   // 未設定 itemKey prop 時，getItemKey 會優先採用此欄位
+  key?: string | number // used when `itemKey` is not set
 }
 ```
 
-## 為什麼重要
+## What it gives you
 
-- **跨頁選取持久**：以 key 查表，翻頁不會遺失選取狀態。例外：server 模式按表頭全選時，會以本頁的列取代整個選取。
-- **不污染資料**：render 用的暫時欄位（`checkbox` / `index`）只存在於內部複本，不會寫回你的 `items`。
-- **避免脆弱比對**：取代舊版 `JSON.stringify` 身分比對（順序敏感、大物件慢、會被 UI 欄位干擾）。
+- **Selection survives** page changes, searches and reloads. The header checkbox only affects its own scope (client-side mode:
+  the rows matching the search and filters; server-side mode: the current page) and keeps the selection outside it (since
+  4.0).
+- **Your data stays clean.** Read the checked state from `isSelected` in the `selection-checkbox` slot, and the row number from
+  `index` in the `item-index` slot.
+
+## Compare selected rows by id
+
+Selection, slots and events give you the same objects you passed in `items` (since 4.0). Exceptions: `clickRow`,
+`contextmenuRow` and the slot of the row-number column give a copy with extra fields. Therefore:
+
+- **Compare by id, not with `===` or `includes`.** After a reload `items` contains new objects, while the selection still has
+  the old ones:
+
+  ```ts
+  selected.value.some((row) => row.id === target.id) // correct
+  selected.value.includes(target)                    // false after a reload
+  ```
+
+- The selection holds the objects from when they were selected, which can be outdated after a reload. For current data, look
+  them up in `items` by id. Checking the header checkbox replaces the rows in its scope with the current objects; when all of
+  them are already selected, pressing it clears them instead.
+- **Changing a selected row changes the table**, because it is the same object. Copy it before editing it in a form:
+  `const draft = { ...row }`.

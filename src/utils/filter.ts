@@ -1,4 +1,5 @@
 import type { FilterOption, NumberFilterOption, StringFilterOption, ArrayFilterOption, CustomFilterOption } from '../types/public'
+import { toText } from './toText'
 
 // 類型守衛
 export function isNumberFilterOption(option: FilterOption): option is NumberFilterOption {
@@ -13,8 +14,18 @@ export function isCustomFilterOption(option: FilterOption): option is CustomFilt
 	return typeof option.comparison === 'function'
 }
 
-export function isNumeric(value: unknown): value is number {
-	return typeof value === 'number' && !isNaN(value)
+/** 整個值是數字才轉換，否則是 NaN。不用 parseFloat：它只取開頭的數字，'1,234' 會變成 1 */
+export function toNumber(value: unknown): number {
+	if (typeof value === 'number') return value
+	// Number('') 是 0、Number(String([12])) 是 12，都不算數字
+	const text = Array.isArray(value) ? '' : toText(value).trim()
+	return text === '' ? NaN : Number(text)
+}
+
+function createNumberFilter(field: string, comparison: 'between', criteria: [number, number]): NumberFilterOption
+function createNumberFilter(field: string, comparison: '>' | '>=' | '<' | '<=', criteria: number): NumberFilterOption
+function createNumberFilter(field: string, comparison: NumberFilterOption['comparison'], criteria: number | [number, number]): NumberFilterOption {
+	return { field, comparison, criteria } as NumberFilterOption
 }
 
 const isSameCriteria = (a: unknown, b: unknown): boolean =>
@@ -40,20 +51,22 @@ export function snapshotFilterOptions(options: FilterOption[] | null): FilterOpt
 	})) as FilterOption[]
 }
 
-// 創建過濾器的工具函數
+/** Builds typed entries for the `filterOptions` prop. */
 export const createFilter = {
-	number(field: string, comparison: NumberFilterOption['comparison'], criteria: number | [number, number]): NumberFilterOption {
+	/** Compare numbers: `createFilter.number('age', '>=', 18)`, or an inclusive range with `'between'` and `[min, max]`. */
+	number: createNumberFilter,
+
+	/** Strict equality: `createFilter.string('status', '=', 'active')`. Find empty fields with `''`. */
+	string(field: string, comparison: StringFilterOption['comparison'], criteria: StringFilterOption['criteria']): StringFilterOption {
 		return { field, comparison, criteria }
 	},
 
-	string(field: string, comparison: StringFilterOption['comparison'], criteria: string): StringFilterOption {
-		return { field, comparison, criteria }
-	},
-
+	/** The value is one of `criteria`: `createFilter.array('role', ['admin', 'editor'])`. */
 	array(field: string, criteria: (string | number)[]): ArrayFilterOption {
 		return { field, comparison: 'in', criteria }
 	},
 
+	/** Your own predicate, called with the value of the field and `criteria`. Define the function outside the template. */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 公開 API：criteria 型別由使用者決定
 	custom<T = any>(
 		field: string,

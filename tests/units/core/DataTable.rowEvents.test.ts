@@ -23,7 +23,21 @@ describe('DataTable row events', () => {
 	})
 })
 
-// 渲染複本會加上 checkbox / index；使用者自己的同名欄位要原樣交回
+// [D15]：3.x 另外送出 selectAll 與 updateSort，內容與 update: 事件重複
+describe('DataTable emits one set of events', () => {
+	it('for sorting and select-all', async () => {
+		const events: string[] = []
+		const names = ['selectAll', 'updateSort', 'update:itemsSelected', 'update:sortBy', 'update:sortType']
+		const listeners = Object.fromEntries(names.map((name) => [`on${name[0]!.toUpperCase()}${name.slice(1)}`, () => events.push(name)]))
+		const sortable = [{ text: 'Name', value: 'name', sortable: true }]
+		const w = mount(DataTable, { props: { headers: sortable, items, itemKey: 'id', itemsSelected: [], sortType: 'desc', ...listeners } })
+		await w.get('.vdt-thead .vdt-checkbox').trigger('click')
+		await w.findAll('.vdt-thead-th')[1]!.trigger('click')
+		expect(events).toEqual(['update:itemsSelected', 'update:sortBy', 'update:sortType'])
+	})
+})
+
+// 使用端自己的同名欄位要原樣交回
 describe('DataTable rows that already have `index` or `checkbox` fields', () => {
 	const headers = [{ text: 'Name', value: 'name' }]
 	const items = [
@@ -48,13 +62,12 @@ describe('DataTable rows that already have `index` or `checkbox` fields', () => 
 		expect(w.emitted('update:itemsSelected')!.at(-1)![0]).toEqual([items[0]])
 	})
 
-	it('does not add the fields to rows without them', async () => {
+	it('returns the same object, without extra fields', async () => {
 		const plain = [{ id: 1, name: 'a' }]
 		const w = mount(DataTable, { props: { headers, items: plain, itemKey: 'id', showIndex: true, itemsSelected: [] } })
 		await w.get('.vdt-tbody .vdt-checkbox').trigger('click')
-		expect(w.emitted('selectRow')![0]![0]).toEqual({ id: 1, name: 'a' })
-		// 回傳的是複本：修改選取結果不會動到使用端的 items
-		expect(w.emitted('selectRow')![0]![0]).not.toBe(plain[0])
+		expect(w.emitted('selectRow')![0]![0]).toBe(plain[0])
+		expect(plain).toEqual([{ id: 1, name: 'a' }])
 	})
 
 	it('clickRow and contextmenuRow keep them', async () => {
@@ -68,7 +81,7 @@ describe('DataTable rows that already have `index` or `checkbox` fields', () => 
 	})
 })
 
-// 沒有 itemKey 時以內容識別，內容 key 以物件參考快取：原始列被原地修改後，快取會過期
+// 沒有 itemKey 時以內容識別：內容要讀目前的值，不能沿用修改前的
 describe('DataTable selection by content after an in-place edit', () => {
 	it('toggles the edited row instead of adding duplicates', async () => {
 		const items = reactive([{ name: 'a' }, { name: 'b' }])

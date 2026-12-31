@@ -1,5 +1,5 @@
 <template>
-	<div ref="tableWrapper" class="vdt-table-wrapper" :class="[wrapperClassName]" :style="themeStyle" v-bind="themeAttrs">
+	<div class="vdt-table-wrapper" :style="themeStyle" v-bind="themeAttrs">
 		<!-- Horizontal Scroll Hint -->
 		<div v-if="isScrollHintVisible" :id="scrollHintId" class="vdt-scroll-hint">
 			<slot name="scroll-hint" v-bind="{ hasHorizontalOverflow }">
@@ -11,18 +11,16 @@
 		<div
 			ref="tableContainer"
 			class="vdt-table-container"
-			:class="[
-				{
-					'vdt-table-container--shadow show-shadow': showLeftShadow,
-					'vdt-table-container--shadow-left': showLeftShadow,
-					'vdt-table-container--shadow-right': showRightShadow,
-				},
-				containerClassName,
-			]"
+			:class="{
+				'vdt-table-container--shadow show-shadow': showLeftShadow,
+				'vdt-table-container--shadow-left': showLeftShadow,
+				'vdt-table-container--shadow-right': showRightShadow,
+				'vdt-table-container--loading': loading,
+			}"
 			v-bind="scrollRegionAttrs">
-			<table ref="tableElement" :id="tableNodeId" class="vdt-table" :class="[tableClassName]" :style="tableMinWidthStyle">
+			<table ref="tableElement" :id="tableNodeId || undefined" class="vdt-table" :style="tableMinWidthStyle">
 				<colgroup>
-					<col v-for="(header, index) in headersForRender" :key="index" :style="getColStyle(header)" />
+					<col v-for="{ key, header } in columns" :key="key" :style="getColStyle(header)" />
 				</colgroup>
 				<!-- Custom Headers Slot -->
 				<slot v-if="ifHasHeadersSlot" name="customize-headers"></slot>
@@ -31,47 +29,38 @@
 				<TableHeader
 					v-else
 					v-bind="{
-						headers: headersForRender,
+						columns,
 						hideHeader,
 						fixedHeader: settings.fixedHeader.value,
-						headerClassName,
 						borderCell: settings.borderCell.value,
-						lastLeftFixedColumn,
-						firstRightFixedColumn,
+						fixedColumns,
 						headerItemClassName,
-						areAllVisibleRowsDisabled,
+						hasSelectableRow,
+						tableSlots,
 						multipleSelectStatus,
+						selectAllLabel: messages.selectAllLabel,
+						expandColumnLabel: messages.expandRowLabel,
 						multiSort,
 					}"
-					:is-multi-sorting="isMultiSorting"
-					:get-multi-sort-number="getMultiSortNumber"
 					:get-column-style="getColumnStyle"
 					@header-click="handleHeaderClick"
-					@toggle-select-all="toggleSelectAll">
-					<template v-for="(_, name) in $slots" #[name]="slotData">
-						<slot :name="name as any" v-bind="slotData"></slot>
-					</template>
-				</TableHeader>
+					@toggle-select-all="toggleSelectAll" />
 
 				<!-- Table Body -->
-				<!-- items：文件寫的用法；數字鍵：3.2.0 前 v-bind 陣列的既有行為，保留相容 -->
-				<slot v-if="ifHasBodySlot" name="body" v-bind="{ ...slotPageItems, items: slotPageItems }"></slot>
+				<slot v-if="ifHasBodySlot" name="body" :items="slotPageItems"></slot>
 
-				<tbody v-else-if="headerColumns.length" class="vdt-tbody" :class="[bodyClassName]">
+				<tbody v-else-if="columns.length" class="vdt-tbody">
 					<!-- Body Prepend Slot -->
-					<slot
-						name="body-prepend"
-						v-bind="{
-							items: slotPageItems,
-							pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage },
-							headers: headersForRender,
-						}"></slot>
+					<slot name="body-prepend" v-bind="bodyExtraSlotProps"></slot>
 					<!-- Table Rows -->
-					<template v-for="(item, index) in slotPageItems" :key="getRowRenderKey(item, index, itemKey)">
+					<template v-for="(item, index) in slotPageItems" :key="rowRenderKeys[index]">
 						<TableBodyRow
 							:item="item"
 							:index="index"
-							:columns="headerColumns"
+							:columns="columns"
+							:row-number="currentPageFirstIndex + index"
+							:is-selected="isRowSelected(item)"
+							:table-slots="tableSlots"
 							:alternating="settings.alternating.value"
 							:no-hover="settings.noHover.value"
 							:border-cell="settings.borderCell.value"
@@ -79,52 +68,47 @@
 							:body-row-className="bodyRowClassName"
 							:body-item-class-name="bodyItemClassName"
 							:is-expanded="isRowExpanded(item, index)"
-							:is-disabled="isItemDisabled(item)"
-							:expand-column="expandColumn"
+							:is-expandable="isRowExpandable(item)"
+							:is-disabled="isRowDisabled(item)"
 							:expand-label="messages.expandRowLabel"
+							:select-label="messages.selectRowLabel"
 							:get-column-style="getColumnStyle"
 							:get-fixed-column-classes="getFixedColumnClasses"
+							@click-capture="handleRowClickCapture"
 							@click="handleRowClick($event, item, index)"
 							@dblclick="handleRowDoubleClick($event, item, index)"
 							@contextmenu="handleRowContextMenu($event, item, index)"
 							@toggle-expand="toggleRowExpanded(item, index, $event)"
-							@toggle-select="handleCheckboxToggle(item)">
-							<template v-for="(_, name) in $slots" #[name]="slotData">
-								<slot :name="name as any" v-bind="slotData"></slot>
-							</template>
-						</TableBodyRow>
+							@toggle-select="handleCheckboxToggle(item)" />
 
 						<!-- Expandable Row -->
 						<TableExpandRow
-							v-if="shouldEnableTransition || isRowExpanded(item, index)"
+							v-if="ifHasExpandSlot"
 							:item="item"
 							:index="index"
 							:columns-count="headersForRender.length"
 							:alternating="settings.alternating.value"
-							:loading="item.expandLoading"
 							:is-expanded="isRowExpanded(item, index)"
+							:is-expandable="isRowExpandable(item)"
+							:row-identity="getRowIdentity(item)"
+							:collapse-count="collapseCount"
 							:body-expand-row-className="bodyExpandRowClassName">
-							<slot name="expand" v-bind="item" />
+							<SlotOutlet :slots="tableSlots" :candidates="[{ name: 'expand', data: item }]" />
 						</TableExpandRow>
 					</template>
 					<!-- Body Append Slot -->
-					<slot
-						name="body-append"
-						v-bind="{
-							items: slotPageItems,
-							pagination: { isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage },
-							headers: headersForRender,
-						}">
-					</slot>
+					<slot name="body-append" v-bind="bodyExtraSlotProps"></slot>
 				</tbody>
 			</table>
 
 			<!-- Loading Overlay -->
-			<div v-if="loading" class="vdt-loading-overlay">
-				<div class="vdt-loading-overlay__inner">
-					<slot name="loading">
-						<Loading />
-					</slot>
+			<div v-if="loading" class="vdt-loading-overlay" :style="overlayStyle">
+				<div class="vdt-loading-overlay__viewport">
+					<div class="vdt-loading-overlay__inner">
+						<slot name="loading">
+							<Loading />
+						</slot>
+					</div>
 				</div>
 			</div>
 
@@ -144,11 +128,10 @@
 			<!-- 預設的 TableFooter，但支援部分自定義 -->
 			<TableFooter
 				v-else
-				v-bind="tableFooterProps"
-				@update:rows-per-page="updateRowsPerPage"
-				@next-page="nextPage"
-				@prev-page="prevPage"
-				@update-page="updatePage">
+				:footer="footerSlotProps"
+				:pagination-labels="{ navigation: messages.paginationLabel, previous: messages.previousPageLabel, next: messages.nextPageLabel }"
+				:select-page="selectPage"
+				:show-shadow="showLeftShadow">
 				<!-- 傳遞所有 footer 相關的插槽 -->
 				<template v-for="name in footerSlotNames" #[name]="slotData">
 					<slot :name="name as any" v-bind="slotData" />
@@ -159,31 +142,37 @@
 </template>
 
 <script setup lang="ts" generic="T extends Item = Item">
-import { useSlots, useId, computed, onBeforeUpdate, toRef, toRefs, ref, watch, provide, type Ref } from 'vue'
+import { useSlots, useId, computed, getCurrentInstance, onBeforeUpdate, toRef, toRefs, ref, watch, type Ref } from 'vue'
 
 import Loading from '../components/loadings/Loading.vue'
+import SlotOutlet from '../components/SlotOutlet'
 import TableBodyRow from '../components/table/TableBodyRow.vue'
 import TableExpandRow from '../components/table/TableExpandRow.vue'
 import TableFooter from '../components/table/TableFooter.vue'
 import TableHeader from '../components/table/TableHeader.vue'
 import useClickRow from '../composables/useClickRow'
+import useConfigurationIssues from '../composables/useConfigurationIssues'
 import useDefaults from '../composables/useDefaults'
 import useExpandableRow from '../composables/useExpandableRow'
 import useFixedColumn from '../composables/useFixedColumn'
 import useHeaders from '../composables/useHeaders'
 import useHorizontalScroll from '../composables/useHorizontalScroll'
+import useIsBound from '../composables/useIsBound'
+import useLoadingOverlay from '../composables/useLoadingOverlay'
 import usePageItems from '../composables/usePageItems'
 import usePagination from '../composables/usePagination'
 import useRows from '../composables/useRows'
+import useSelection from '../composables/useSelection'
 import useServerOptions from '../composables/useServerOptions'
+import useStableRows from '../composables/useStableRows'
 import { useTheme } from '../composables/useTheme'
 import useTotalItems from '../composables/useTotalItems'
-import { dataTableKey } from '../keys'
-import type { HeaderForRender, DataTableEmits, DataTableEmitFn } from '../types/internal'
-import type { Header, Item, DataTableProps, DataTableLocale, BodyRowDisabledFunction, FilterOption } from '../types/public'
-import type { DataTableSlotFunctions } from '../types/slot'
+import type { DataTableEmits, DataTableEmitFn } from '../types/events'
+import type { RenderColumn } from '../types/internal'
+import type { Header, Item, DataTableProps, BodyRowDisabledFunction, FilterOption } from '../types/public'
+import type { DataTableSlotFunctions, FooterSlotProps } from '../types/slot'
 import { isSameFilterOptions, snapshotFilterOptions } from '../utils/filter'
-import { getRowRenderKey } from '../utils/itemKey'
+import { getRowRenderKeys } from '../utils/itemKey'
 
 const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	// 可由全域預設值設定的 prop：內建預設值在 useDefaults，這裡必須是 undefined（布林不寫會變成 false）
@@ -195,13 +184,9 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	showScrollHint: undefined,
 
 	buttonsPagination: true,
-	checkboxColumnWidth: null,
 	currentPage: 1,
-	expandColumnWidth: 36,
 	filterOptions: null,
-	fixedExpand: false,
 	fixedCheckbox: false,
-	fixedIndex: false,
 
 	hideFooter: false,
 	hideRowsPerPage: false,
@@ -218,29 +203,21 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
 	sortType: 'asc',
 	multiSort: false,
 
-	wrapperClassName: '',
-	containerClassName: '',
-	tableClassName: '',
-	headerClassName: '',
 	headerItemClassName: '',
-	bodyClassName: '',
 	bodyRowClassName: '',
 	bodyExpandRowClassName: '',
 	bodyItemClassName: '',
-	footerClassName: '',
-	mobileFooterClasses: '',
-	desktopFooterClasses: '',
 
 	disabledRows: () => false,
-	mustSort: true,
+	mustSort: false,
 	clickEventType: 'single',
 	clickRowToExpand: false,
 	clickRowToSelect: false,
 	tableNodeId: '',
 	showIndexSymbol: '#',
-	preventContextMenuRow: false,
 	expandColumn: '',
-	expandTransition: undefined,
+	expandedKeys: undefined,
+	rowExpandable: undefined,
 
 	searchType: 'contains',
 	items: () => [],
@@ -248,21 +225,16 @@ const props = withDefaults(defineProps<DataTableProps<T>>(), {
 })
 
 const {
-	checkboxColumnWidth,
-	expandColumnWidth,
 	indexColumnWidth,
 	showIndexSymbol,
 
 	currentPage,
 	filterOptions,
-	headers,
+	hideFooter,
 	itemsSelected,
 	loading,
-	items,
 	searchField,
-	searchValue,
 	searchType,
-	serverItemsLength,
 	showIndex,
 	sortBy,
 	sortType,
@@ -272,31 +244,51 @@ const {
 	clickEventType,
 	clickRowToExpand,
 	clickRowToSelect,
-	fixedExpand,
 	fixedCheckbox,
-	fixedIndex,
 	itemKey,
 	expandColumn,
+	expandedKeys,
 } = toRefs(props)
+
+// API 還沒回傳、搜尋框清除後常是 null，數字輸入框給的是數字。在這裡統一處理，後面都不必再判斷
+const items = computed<Item[]>(() => props.items ?? [])
+const headers = computed(() => (props.headers ?? []) as Header[])
+const serverItemsLength = computed(() => props.serverItemsLength ?? 0)
+const searchValue = computed(() => String(props.searchValue ?? ''))
 
 // 可由 app.use(DataTable, { defaults }) 設定的 prop，一律讀解析後的值，不要直接讀 props
 const settings = useDefaults(props)
+const messages = settings.localeMessages
+
+// 可用 v-model 綁定的 prop（BindableProp）有沒有綁定
+const isBound = useIsBound()
 
 // 內部以 Item 運作（同 emits 的轉型理由）；傳 ref 讓父層替換函式時即時生效
 const disabledRows = toRef(props, 'disabledRows') as unknown as Ref<BodyRowDisabledFunction | undefined>
+const rowExpandable = toRef(props, 'rowExpandable') as unknown as Ref<((item: Item) => boolean) | undefined>
 
 //  主題：解析主色為 CSS 變數，並輸出深淺模式屬性
 const { themeStyle, themeAttrs } = useTheme(settings.theme, settings.mode)
 
 // slot
 const slots = useSlots()
-// 模板轉發 slot 時的 `name as any`：名稱是執行時才知道的字串，無法對應到 DataTableSlotFunctions 的鍵
+// 模板轉發頁尾 slot 時的 `name as any`：名稱是執行時才知道的字串，無法對應到 DataTableSlotFunctions 的鍵
 // slots 不是響應式的，computed 直接讀會停在第一次的結果；使用端可能用 v-if 讓 slot 之後才出現
 const getSlotNames = () => Object.keys(slots).filter((name) => slots[name])
 const slotNames = ref(getSlotNames())
+// 交給表頭與表身直接呼叫，不以 <slot> 轉發：Vue 會改寫或複製使用端的列（見 SlotOutlet）。
+// 使用端重繪時換成新物件，子元件才會跟著更新 slot 內容與就地修改的列；
+// 元件自己重繪（例如捲動時切換陰影）時沿用，否則每一列都會跟著重繪
+let tableSlots = { ...slots }
+const instance = getCurrentInstance()!
+let renderedVNode = instance.vnode
 onBeforeUpdate(() => {
 	const names = getSlotNames()
 	if (names.join() !== slotNames.value.join()) slotNames.value = names
+	// 使用端重繪時，Vue 會換成新的 vnode
+	if (instance.vnode === renderedVNode) return
+	renderedVNode = instance.vnode
+	tableSlots = { ...slots }
 })
 const hasSlot = (name: string) => slotNames.value.includes(name)
 const ifHasExpandSlot = computed(() => hasSlot('expand'))
@@ -308,13 +300,9 @@ const footerSlotNames = computed(() =>
 	),
 )
 
-const shouldEnableTransition = computed(() => (typeof props.expandTransition !== 'undefined' ? props.expandTransition : ifHasExpandSlot.value))
-
 // global dataTable $ref
-const tableWrapper = ref<HTMLDivElement | null>(null)
 const tableContainer = ref<HTMLDivElement | null>(null)
 const tableElement = ref<HTMLTableElement | null>(null)
-provide(dataTableKey, tableWrapper)
 
 const typedEmits = defineEmits<DataTableEmits<T>>()
 defineSlots<DataTableSlotFunctions<T>>()
@@ -324,17 +312,8 @@ const emits = typedEmits as unknown as DataTableEmitFn
 const isMultipleSelectable = computed((): boolean => itemsSelected.value !== null)
 const isServerSideMode = computed((): boolean => serverOptions.value !== null)
 
-// i18n：內建語系 + localeOverrides（見 useDefaults）+ 既有個別 message props（優先序最高，向後相容）
-const messages = computed(() => {
-	const result = { ...settings.localeMessages.value }
-	if (props.rowsPerPageMessage !== undefined) result.rowsPerPageMessage = props.rowsPerPageMessage
-	if (props.rowsOfPageSeparatorMessage !== undefined) result.rowsOfPageSeparatorMessage = props.rowsOfPageSeparatorMessage
-	if (props.emptyMessage !== undefined) result.emptyMessage = props.emptyMessage
-	return result
-})
-
-// 傳遞給完全自定義 footer 的所有屬性
-const footerSlotProps = computed(() => ({
+// 6 個頁尾 slot 共用的參數，內建頁尾也用同一份（[D16]）
+const footerSlotProps = computed<FooterSlotProps<T>>(() => ({
 	// 分頁相關
 	currentPaginationNumber: currentPaginationNumber.value,
 	maxPaginationNumber: maxPaginationNumber.value,
@@ -368,60 +347,27 @@ const footerSlotProps = computed(() => ({
 	headers: headersForRender.value,
 
 	// 選擇相關
-	selectedItems: selectItemsComputed.value as unknown as T[],
+	selectedItems: selectedItems.value as unknown as T[],
 	multipleSelectStatus: multipleSelectStatus.value,
 
 	// 主題
 	theme: settings.theme.value,
 }))
 
-// 傳遞給 TableFooter 的屬性
-const tableFooterProps = computed(() => ({
-	hideFooter: false, // 已在外層處理
-	hideRowsPerPage: props.hideRowsPerPage,
-	hidePaginationInfo: props.hidePaginationInfo,
-	buttonsPagination: props.buttonsPagination,
-	showShadow: showLeftShadow.value,
-	footerClassName: props.footerClassName,
-	mobileFooterClasses: props.mobileFooterClasses,
-	desktopFooterClasses: props.desktopFooterClasses,
-
-	rowsPerPage: rowsPerPageRef.value,
-	rowsItems: rowsItemsComputed.value,
-	rowsPerPageMessage: messages.value.rowsPerPageMessage,
-	rowsOfPageSeparatorMessage: messages.value.rowsOfPageSeparatorMessage,
-	paginationLabels: {
-		navigation: messages.value.paginationLabel,
-		previous: messages.value.previousPageLabel,
-		next: messages.value.nextPageLabel,
-	},
-
-	currentPageFirstIndex: currentPageFirstIndex.value,
-	currentPageLastIndex: currentPageLastIndex.value,
-	totalItemsLength: totalItemsLength.value,
-
-	currentPaginationNumber: currentPaginationNumber.value,
-	maxPaginationNumber: maxPaginationNumber.value,
-	isFirstPage: isFirstPage.value,
-	isLastPage: isLastPage.value,
-}))
-
 const { serverOptionsComputed, updateServerOptionsPage, updateServerOptionsSort, updateServerOptionsRowsPerPage } = useServerOptions({
 	serverOptions,
 	multiSort,
+	fallbackRowsPerPage: settings.fallbackRowsPerPage,
 	emits,
 })
 
-const { clientSortOptions, headerColumns, headersForRender, updateSortField, isMultiSorting, getMultiSortNumber } = useHeaders({
+const { clientSortOptions, columns, headersForRender, updateSortField, sortHostChangeCount, forgetSortRequest } = useHeaders({
 	showIndexSymbol,
-	checkboxColumnWidth,
-	expandColumnWidth,
 	fixedCheckbox,
-	fixedExpand,
-	fixedIndex,
 	headers,
 	ifHasExpandSlot,
 	indexColumnWidth,
+	isBound,
 	isMultipleSelectable,
 	isServerSideMode,
 	mustSort,
@@ -432,66 +378,124 @@ const { clientSortOptions, headerColumns, headersForRender, updateSortField, isM
 	multiSort,
 	expandColumn,
 	updateServerOptionsSort,
+	onSortRequest: (options) => requestFirstPage(options),
+	onSortStored: () => applyFirstPage(),
 	emits,
 })
 
-const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync } = useRows({
+const { rowsItemsComputed, rowsPerPageRef, updateRowsPerPage, consumeHostSync, hostChangeCount, forgetSentRowsPerPage } = useRows({
+	isBound,
 	isServerSideMode,
 	rowsItems: settings.rowsItems,
-	serverOptions,
+	serverOptions: serverOptionsComputed,
 	rowsPerPage: settings.rowsPerPage,
+	hasOwnRowsPerPage: settings.hasOwnRowsPerPage,
+	hideFooter,
+	onRequest: (options) => requestFirstPage(options),
+	onStored: () => applyFirstPage(),
+	emits,
 })
 
-const { searchFieldKey, totalItems, selectItemsComputed, totalItemsLength, toggleSelectAll, toggleSelectItem } = useTotalItems({
+const { searchKey, totalItems, totalItemsLength } = useTotalItems({
 	clientSortOptions,
 	filterOptions,
+	headers,
 	isServerSideMode,
 	items,
-	itemsSelected,
 	searchField,
 	searchValue,
 	searchType,
 	serverItemsLength,
-	multiSort,
+})
+
+const { selectedItems, isRowDisabled, isRowSelected, hasSelectableRow, multipleSelectStatus, toggleSelectAll, toggleSelectItem } = useSelection({
+	rowsInRange: totalItems,
+	itemsSelected,
 	itemKey,
 	disabledRows,
 	emits,
 })
 
-const { currentPaginationNumber, maxPaginationNumber, isLastPage, isFirstPage, nextPage, prevPage, updatePage, updateCurrentPaginationNumber } =
-	usePagination({
-		currentPage,
-		isServerSideMode,
-		loading,
-		totalItemsLength,
-		rowsPerPage: rowsPerPageRef,
-		serverOptions,
-		updateServerOptionsPage,
-	})
+// 使用端在模板寫 :filter-options="[…]" 時，每次重繪都會傳入新陣列；內容相同就沿用舊的快照，不觸發下面的 watch。
+// 比對快照而不是原陣列：使用端可能先就地修改舊陣列，再換成新的
+const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
+	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
+)
 
-const { currentPageFirstIndex, currentPageLastIndex, multipleSelectStatus, pageItems } = usePageItems({
+// client 模式：使用端改每頁筆數、排序、搜尋或篩選時回到第 1 頁。任一項改變就會產生新的陣列；搜尋中切換欄位或比對方式會換一批結果，也算在內
+const resetKey = computed(() => [hostChangeCount.value, sortHostChangeCount.value, filterOptionsSnapshot.value, searchKey.value])
+
+const {
 	currentPaginationNumber,
-	isMultipleSelectable,
+	maxPaginationNumber,
+	isLastPage,
+	isFirstPage,
+	nextPage,
+	prevPage,
+	updatePage,
+	selectPage,
+	updateCurrentPaginationNumber,
+	requestFirstPage,
+	applyFirstPage,
+} = usePagination({
+	currentPage,
+	isBound,
 	isServerSideMode,
-	items,
+	loading,
+	totalItemsLength,
+	rowsPerPage: rowsPerPageRef,
+	serverOptions: serverOptionsComputed,
+	updateServerOptionsPage,
+	resetKey,
+	// 換頁後，使用端再改成先前送出的筆數或排序，就是它自己改的，不是存回
+	onPageChange: () => {
+		forgetSentRowsPerPage()
+		forgetSortRequest()
+	},
+	emits,
+})
+
+const { currentPageFirstIndex, currentPageLastIndex, pageItems, prevPageEndIndex } = usePageItems({
+	currentPaginationNumber,
+	isServerSideMode,
 	rowsPerPageRef,
-	selectItemsComputed,
-	showIndex,
 	totalItems,
 	totalItemsLength,
-	disabledRows,
-	itemKey,
 })
 
-// 對外（slot）以使用者的列型別 T 呈現；執行時就是同一批 render 複本
+// 對外（slot）以使用者的列型別 T 呈現；執行時就是使用端傳入的同一批物件
 const slotPageItems = computed(() => pageItems.value as unknown as T[])
 
-const prevPageEndIndex = computed(() => {
-	if (currentPaginationNumber.value === 0) return 0
-	return (currentPaginationNumber.value - 1) * rowsPerPageRef.value
-})
+/** body-prepend 與 body-append 共用的參數 */
+const bodyExtraSlotProps = computed(() => ({
+	items: slotPageItems.value,
+	pagination: {
+		isFirstPage: isFirstPage.value,
+		isLastPage: isLastPage.value,
+		currentPaginationNumber: currentPaginationNumber.value,
+		maxPaginationNumber: maxPaginationNumber.value,
+		nextPage,
+		prevPage,
+		updatePage,
+	},
+	headers: headersForRender.value,
+}))
 
-const { isRowExpanded, toggleRowExpanded, collapseAllRows } = useExpandableRow({
+const rowRenderKeys = computed(() => getRowRenderKeys(pageItems.value, itemKey.value))
+
+// 列或順序改變時才是新的陣列；直接修改響應式的列時，由下方的 watch 以 deep 得知
+const stablePageItems = useStableRows({ getRows: () => pageItems.value })
+const stableTotalItems = useStableRows({ getRows: () => (isServerSideMode.value ? null : totalItems.value) })
+
+const { isRowExpandable, isRowExpanded, toggleRowExpanded, collapseAllRows, collapseCount, getRowIdentity } = useExpandableRow({
+	expandedKeys,
+	rowExpandable,
+	hasExpandSlot: ifHasExpandSlot,
+	isBound,
+	isServerSideMode,
+	items,
+	loading,
+	pageRows: stablePageItems,
 	prevPageEndIndex,
 	itemKey,
 	emits,
@@ -505,10 +509,9 @@ const { hasHorizontalOverflow, showLeftShadow, showRightShadow, columnWidths } =
 	onOverflowChange: (value) => emits('update:hasHorizontalOverflow', value),
 })
 
-const { fixedHeaders, lastLeftFixedColumn, firstRightFixedColumn, fixedColumnsInfos } = useFixedColumn({
-	headersForRender,
-	columnWidths,
-})
+const { overlayStyle } = useLoadingOverlay({ containerRef: tableContainer, tableRef: tableElement, loading })
+
+const { fixedColumns } = useFixedColumn({ columns, columnWidths })
 
 // useId（Vue 3.5+）：同一 app 內唯一，且 SSR 與 hydration 產生相同 id
 const scrollHintId = `vdt-scroll-hint-${useId()}`
@@ -520,9 +523,9 @@ const scrollRegionAttrs = computed(() => ({
 	...(isScrollHintVisible.value ? { 'aria-describedby': scrollHintId } : {}),
 }))
 
-const getColumnWidth = (header: HeaderForRender): number | null => header.width ?? (fixedHeaders.value.length ? 100 : null)
+const getColumnWidth = (header: Header): number | null => header.width ?? (fixedColumns.value.size ? 100 : null)
 
-const getColStyle = (header: HeaderForRender): string | undefined => {
+const getColStyle = (header: Header): string | undefined => {
 	const width = getColumnWidth(header)
 	return width ? `width: ${width}px; min-width: ${width}px;` : undefined
 }
@@ -530,10 +533,9 @@ const getColStyle = (header: HeaderForRender): string | undefined => {
 const hasBuiltInHeader = computed(() => !props.hideHeader && !ifHasHeadersSlot.value)
 
 // WebKit 忽略 <col> 的 min-width，要由儲存格撐開。有內建表頭時只設在表頭，避免每一格都帶 inline style
-const getMinWidthStyle = (column: string, type: 'td' | 'th'): string => {
+const getMinWidthStyle = ({ header }: RenderColumn, type: 'td' | 'th'): string => {
 	if (type === 'td' && hasBuiltInHeader.value) return ''
-	const header = headersForRender.value.find(({ value }) => value === column)
-	const width = header && getColumnWidth(header)
+	const width = getColumnWidth(header)
 	return width ? `--vdt-column-min-width: ${width}px;` : ''
 }
 
@@ -544,60 +546,30 @@ const tableMinWidthStyle = computed(() => {
 	return width ? `--vdt-table-min-width: ${width}px` : undefined
 })
 
-const getFixedStyle = (column: string, type: 'td' | 'th'): string => {
-	const columnInfo = fixedColumnsInfos.value.find((info) => info.value === column)
-	if (!columnInfo) return ''
-	return `position: sticky; ${columnInfo.position}: ${columnInfo.distance}px; z-index: ${type === 'th' ? 3 : 1};`
+const getFixedStyle = ({ key }: RenderColumn, type: 'td' | 'th'): string => {
+	const fixed = fixedColumns.value.get(key)
+	if (!fixed) return ''
+	return `position: sticky; ${fixed.position}: ${fixed.distance}px; z-index: ${type === 'th' ? 3 : 1};`
 }
 
-const getColumnStyle = (column: string, type: 'td' | 'th' = 'th'): string | undefined =>
+const getColumnStyle = (column: RenderColumn, type: 'td' | 'th'): string | undefined =>
 	getMinWidthStyle(column, type) + getFixedStyle(column, type) || undefined
 
-// 處理固定列樣式
-const getFixedColumnClasses = computed(() => {
-	return (column: string) => {
-		if (!fixedHeaders.value.length) return []
-
-		const classes: string[] = []
-
-		// 添加基本類
-		const columnInfo = fixedColumnsInfos.value.find((info) => info.value === column)
-		if (columnInfo) {
-			classes.push('fixed-column')
-
-			// 添加陰影類
-			if (column === lastLeftFixedColumn.value) {
-				classes.push('fixed-left-shadow')
-			} else if (column === firstRightFixedColumn.value) {
-				classes.push('fixed-right-shadow')
-			}
-		}
-
-		return classes
-	}
-})
-
-const handleHeaderClick = (header: Header) => {
-	if (header.sortable && header.sortType) {
-		updateSortField(header.value, header.sortType)
-	}
+const getFixedColumnClasses = ({ key }: RenderColumn): string[] => {
+	const fixed = fixedColumns.value.get(key)
+	if (!fixed) return []
+	return ['fixed-column', ...(fixed.isEdge ? [`fixed-${fixed.position}-shadow`] : [])]
 }
 
-const isItemDisabled = (item: Item): boolean => {
-	return typeof disabledRows.value === 'function' ? disabledRows.value(item) : false
-}
+const handleHeaderClick = ({ field, sortType }: RenderColumn) => updateSortField(field, sortType)
 
-const areAllVisibleRowsDisabled = computed(() => {
-	return pageItems.value.every((item) => isItemDisabled(item))
-})
-
-const { handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
+const { handleRowClickCapture, handleRowClick, handleRowDoubleClick, handleRowContextMenu, handleCheckboxToggle } = useClickRow({
 	clickEventType,
 	isMultipleSelectable,
 	showIndex,
-	isItemDisabled,
-	// 沒有 expand slot 就沒有內容可展開
-	clickRowToExpand: computed(() => clickRowToExpand.value && ifHasExpandSlot.value),
+	isItemDisabled: isRowDisabled,
+	isRowSelected,
+	clickRowToExpand,
 	clickRowToSelect,
 	toggleRowExpanded,
 	toggleSelectItem,
@@ -609,69 +581,54 @@ watch(loading, (newVal, oldVal) => {
 		// in server-side mode, turn to next page when api request finished.
 		if (newVal === false && oldVal === true) {
 			updateCurrentPaginationNumber(serverOptionsComputed.value.page)
-			collapseAllRows()
 		}
 	}
 })
 
-watch(rowsPerPageRef, (value) => {
-	if (!isServerSideMode.value) {
-		updatePage(1)
-	} else if (consumeHostSync(value)) {
+watch([rowsPerPageRef, isServerSideMode] as const, ([value, isServer], [, wasServer]) => {
+	if (!isServer) return
+	const isHostChange = consumeHostSync(value)
+	// 剛切換成 server 模式：筆數改變是切換造成的，頁碼已由 usePagination 同步
+	if (!wasServer) return
+	if (isHostChange) {
 		// 每頁筆數變了，原本的頁碼不再對應同一批資料：直接用使用端給的頁碼，不等 loading 結束
-		updateCurrentPaginationNumber(serverOptions.value!.page)
+		const { page } = serverOptionsComputed.value!
+		if (page !== currentPaginationNumber.value) collapseAllRows()
+		updateCurrentPaginationNumber(page)
 	} else {
 		updateServerOptionsRowsPerPage(value)
 	}
 })
 
-// 使用端在模板寫 :filter-options="[…]" 時，每次重繪都會傳入新陣列；內容相同就沿用舊的快照，不觸發下面的 watch。
-// 比對快照而不是原陣列：使用端可能先就地修改舊陣列，再換成新的
-const filterOptionsSnapshot = computed<FilterOption[]>((previous) =>
-	previous && isSameFilterOptions(previous, filterOptions.value) ? previous : snapshotFilterOptions(filterOptions.value),
+// client 模式換頁、排序、搜尋或篩選時收合，任一項改變就會產生新的陣列。
+// server 模式不使用這些設定，重新載入的收合由 useExpandableRow 處理
+const collapseKey = computed(() =>
+	isServerSideMode.value ? null : [currentPaginationNumber.value, clientSortOptions.value, searchKey.value, filterOptionsSnapshot.value],
 )
+watch(collapseKey, collapseAllRows)
 
-watch([searchValue, filterOptionsSnapshot], () => {
-	if (!isServerSideMode.value) {
-		updatePage(1)
-	}
-})
+// 列或順序改變、或直接修改響應式的列時才通知。交出複本：使用端可能修改收到的陣列
+watch(stablePageItems, (rows) => rows && emits('updatePageItems', [...rows]), { deep: true })
+watch(stableTotalItems, (rows) => rows && emits('updateTotalItems', [...rows]), { deep: true })
 
-// 搜尋中切換欄位會換一批結果，與 searchValue 改變相同
-watch(searchFieldKey, () => {
-	if (!isServerSideMode.value && searchValue.value !== '') {
-		updatePage(1)
-	}
-})
-
-watch(
-	[currentPaginationNumber, clientSortOptions, searchFieldKey, searchValue, filterOptionsSnapshot],
-	() => {
-		collapseAllRows()
-	},
-	{ deep: true },
-)
-
-watch(
+const { getConfigurationIssues } = useConfigurationIssues({
+	props: props as unknown as DataTableProps,
+	slots,
+	isBound,
+	locale: settings.locale,
+	theme: settings.theme,
+	defaultRowsPerPage: settings.rowsPerPage,
+	isServerSideMode,
 	pageItems,
-	(value) => {
-		emits('updatePageItems', value)
-	},
-	{ deep: true },
-)
+	rowsPerPage: rowsPerPageRef,
+	totalItemsLength,
+})
 
-watch(
-	totalItems,
-	(value) => {
-		emits('updateTotalItems', value)
-	},
-	{ deep: true },
-)
-
+// 名稱與頁尾 slot 的參數相同；狀態都是唯讀的，使用端直接指定不會生效（[D18]）
 defineExpose({
 	currentPageFirstIndex,
 	currentPageLastIndex,
-	clientItemsLength: totalItemsLength,
+	totalItemsLength,
 	maxPaginationNumber,
 	currentPaginationNumber,
 	isLastPage,
@@ -679,9 +636,10 @@ defineExpose({
 	nextPage,
 	prevPage,
 	updatePage,
-	rowsPerPageOptions: rowsItemsComputed,
-	rowsPerPageActiveOption: rowsPerPageRef,
-	updateRowsPerPageActiveOption: updateRowsPerPage,
+	rowsItems: rowsItemsComputed,
+	rowsPerPage: rowsPerPageRef,
+	updateRowsPerPage,
 	hasHorizontalOverflow,
+	getConfigurationIssues,
 })
 </script>

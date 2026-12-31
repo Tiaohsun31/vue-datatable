@@ -1,4 +1,3 @@
-// src/composables/useHorizontalScroll.ts
 /**
     量測表格容器的水平捲動狀態：
     - hasHorizontalOverflow：內容是否比容器寬（可水平捲動）

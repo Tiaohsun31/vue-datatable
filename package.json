@@ -1,7 +1,7 @@
 {
   "name": "@tiaohsun/vue-datatable",
   "author": "tiaohsun",
-  "version": "3.3.1",
+  "version": "4.0.0-beta.3",
   "description": "Self-contained Vue 3 data table with typed rows: sorting, pagination, search, filters, selection, expandable rows, fixed columns, server-side mode, dark mode and i18n. No Tailwind required.",
   "license": "MIT",
   "type": "module",
@@ -10,8 +10,9 @@
   ],
   "main": "./dist/index.umd.cjs",
   "module": "./dist/index.js",
+  "unpkg": "./dist/index.umd.js",
+  "jsdelivr": "./dist/index.umd.js",
   "types": "./dist/index.d.ts",
-  "typings": "./dist/index.d.ts",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Tiaohsun31/vue-datatable.git"
@@ -33,7 +34,8 @@
       "types": "./dist/vue-datatable.css.d.ts",
       "import": "./dist/vue-datatable.css",
       "require": "./dist/vue-datatable.css"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "style": "./dist/vue-datatable.css",
   "files": [
@@ -52,41 +54,43 @@
     "i18n"
   ],
   "peerDependencies": {
-    "vue": "^3.5.0"
+    "vue": "^3.5.11"
   },
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check build-only && npm run build:types",
-    "build:types": "vue-tsc -p tsconfig.build.json && node scripts/strip-css-import.mjs",
+    "build:types": "vue-tsc -p tsconfig.build.json && node scripts/fix-dts.mjs",
     "preview": "vite preview",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.e2e.json --force",
+    "type-check": "vue-tsc --build tsconfig.json tsconfig.app.json tsconfig.vitest.json tsconfig.exact.json tsconfig.e2e.json tsconfig.node.json --force",
     "lint": "oxlint .",
-    "format": "oxfmt src/ tests/",
+    "format": "oxfmt src tests scripts playground index.html *.config.ts",
+    "format:check": "oxfmt --check src tests scripts playground index.html *.config.ts",
     "prepack": "node scripts/check-dist.mjs",
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/node22": "^22.0.8",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
-    "jsdom": "^30.0.1",
+    "jsdom": "^30.1.3",
     "npm-run-all2": "^9.1.0",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.98.0",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
-    "vite": "^8.4.3",
+    "vite": "^8.4.6",
     "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^5.1.2",
-    "vue": "^3.5.47",
-    "vue-tsc": "^3.4.1"
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5"
   }
 }

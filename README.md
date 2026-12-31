@@ -7,7 +7,7 @@ expandable rows, pinned columns, sticky header, server-side mode, dark mode and 
 slots and events. Ships its own stylesheet: **no Tailwind or other CSS framework required.**
 
 - **Complete API reference: [docs/api/reference.md](docs/api/reference.md)** (props, events, slots, recipes, pitfalls)
-- Requires Vue 3.5+
+- Requires Vue 3.5.11+ (with TypeScript: 5.4+)
 
 ## Install
 
@@ -23,6 +23,8 @@ import '@tiaohsun/vue-datatable/style.css'
 
 app.component('DataTable', DataTable) // or app.use(DataTable), or import it where you use it
 ```
+
+Registered globally, `<DataTable>` needs [one declaration](docs/api/reference.md#setup) for type checking in templates.
 
 Same look on every table? Set it once (3.3+). A prop on a table still wins:
 
@@ -45,7 +47,7 @@ const headers: Header[] = [
   { text: 'Name', value: 'name', sortable: true },
   { text: 'Email', value: 'email' },
   { text: 'Age', value: 'age', sortable: true },
-  { text: '', value: 'actions', width: 100 },
+  { text: 'Actions', value: 'actions', width: 100 },
 ]
 const users = ref<User[]>([
   { id: 1, name: 'Alice', email: 'alice@example.com', age: 31 },
@@ -76,22 +78,23 @@ function edit(id: number) { /* open your editor */ }
 
 | Need | Use |
 | --- | --- |
-| Sort | `sortable: true` on a header; `multi-sort` for several columns |
+| Sort | `sortable: true` on a header, `sort` for a custom order; `multi-sort` for several columns |
 | Paginate | built in; `rows-per-page`, `rows-items`, footer slots |
+| Control page and sort | `v-model:current-page`, `v-model:rows-per-page`, `v-model:sort-by`, `v-model:sort-type` |
 | Search / filter | `search-value`, `search-field`, `filter-options` + `createFilter` |
 | Select rows | `v-model:items-selected`, `disabled-rows`, `click-row-to-select` |
-| Expand rows | `#expand` slot, `click-row-to-expand`, `expand-column` |
+| Expand rows | `#expand` slot, `v-model:expanded-keys`, `row-expandable`, `click-row-to-expand`, `expand-column` |
 | Custom cells / headers | `#item-{value}`, `#header-{value}` slots |
 | Server-side data | `v-model:server-options`, `server-items-length`, `loading` |
-| Wide tables | `fixed` / `fixedPosition` on headers, `fixed-header`, `scroll-region-label`, `show-scroll-hint` |
+| Wide tables | `fixed: 'left'` / `fixed: 'right'` on headers, `fixed-header`, `scroll-region-label`, `show-scroll-hint` |
 | Look and feel | `theme`, `mode`, `.vdt-*` CSS classes, `--color-vdt-*` / `--vdt-*` variables |
-| Language | `locale` (`en`, `zh-TW`, `zh-CN`), `locale-overrides` |
+| Language | `locale` (`en`, `en-US`, `zh-TW`, `zh-CN`, `ja-JP`, `ko-KR`), `locale-overrides` |
 | App-wide defaults | `app.use(DataTable, { defaults })` |
 
 Every prop, event and slot, with defaults and examples: **[API reference](docs/api/reference.md)**.
 Topic pages: [slots](docs/api/slot.md) · [filter options](docs/api/filterOptions.md) ·
 [theme](docs/api/theme.md) · [i18n](docs/api/i18n.md) · [itemKey](docs/api/itemKey.md) ·
-[roadmap](docs/ROADMAP.md) · [changelog](CHANGELOG.md)
+[roadmap](https://github.com/Tiaohsun31/vue-datatable/blob/main/docs/ROADMAP.md) · [changelog](CHANGELOG.md)
 
 ## For AI coding agents
 
@@ -99,6 +102,9 @@ When this package is installed, use `<DataTable>` for tabular list / admin views
 hand-writing a `<table>` with your own sorting, paging and selection. Read
 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md` (it is shipped in the package),
 especially **Pitfalls**. Types live in `node_modules/@tiaohsun/vue-datatable/dist/types/`.
+
+In development the table logs setup mistakes with `console.warn` (removed props, duplicate keys, options without effect, …).
+`getConfigurationIssues()` on the instance returns the same list, e.g. for tests: see [Configuration issues](docs/api/reference.md#configuration-issues).
 
 Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 
@@ -109,7 +115,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
-- No dark theme in this app: set `mode="light"`.
+- Tables are light by default; for a table that follows the OS set `mode="auto"`.
 ```
 
 ## Theme and styling
@@ -125,7 +131,7 @@ Projects can add this to their `AGENTS.md` / `CLAUDE.md`:
 ```
 
 - Built-in color names: `slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`.
-- Without `mode`, the table follows a page-level `.dark` class, `[data-tia-mode]`, or the OS `prefers-color-scheme`. **If your app has no dark theme, set `mode="light"`**, or the table turns dark for users whose OS is in dark mode.
+- Without `mode` the table is light, and turns dark when the page has a `.dark` class or `[data-tia-mode="dark"]`. `mode="auto"` also follows the OS `prefers-color-scheme`. A table inside another table uses the outer table's mode unless it sets its own.
 - Sizes are tokens too (`--vdt-text-sm`, `--vdt-space-3`, `--vdt-radius`, …). Details: [theme](docs/api/theme.md).
 - Using Tailwind in your app? Pass utilities to the class props (`body-row-class-name`, …); the `!`
   modifier (`'!bg-blue-100'`) beats the defaults.
@@ -156,18 +162,16 @@ buttons, an indeterminate select-all checkbox.
 - **v2**: `@tiaohsun/vue-datatable-tailwind`, required Tailwind 4 (deprecated).
 - **v1**: Tailwind 3.
 
-Migration notes are in the [CHANGELOG](CHANGELOG.md).
+**Upgrading from 3.3 to 4.0**: follow the [migration guide](docs/api/migration-v4.md), which lists every removed name, its replacement and what you can change before upgrading.
+Notes for older versions are in the [CHANGELOG](CHANGELOG.md).
 
 ### Coming from vue3-easy-data-table
 
 This package started as a fork of [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)
-and keeps most of its prop and slot names, but differs in places:
-
-- Import `@tiaohsun/vue-datatable/style.css`; styling uses `theme` / `mode`, `.vdt-*` classes and CSS variables instead of the original SCSS and color props.
-- `tableClassName` now applies to `<table>`; the root uses `wrapperClassName`. `headerTextDirection` / `bodyTextDirection` were removed: use `headerClassName` / `bodyClassName` (default alignment is left).
-- Search is a case-insensitive substring match by default (`search-type="regex"` for regular expressions).
-- Added: `itemKey`, typed rows, `expandColumn`, `expandTransition`, `clickRowToSelect`, `disabledRows`, `selection-checkbox` slot, `createFilter`, `locale` / `localeOverrides`, `containerClassName`, `footerClassName`, horizontal-overflow props.
-- The mobile footer shows previous / next only.
+and keeps `headers`, `items` and most names. Styling (CSS variables and class props), some slot props and several defaults differ,
+and not every difference shows up as an error. The
+[migration guide](docs/api/migration-from-vue3-easy-data-table.md) lists every name to search for, its replacement, and what
+to check first.
 
 ## Acknowledgements
 

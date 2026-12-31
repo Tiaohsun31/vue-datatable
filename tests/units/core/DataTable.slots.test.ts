@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 
 import DataTable from '@/core/DataTable.vue'
 import type { Item } from '@/types/public'
@@ -8,44 +8,71 @@ import type { Item } from '@/types/public'
 const headers = [{ text: 'N', value: 'n' }]
 const items = Array.from({ length: 12 }, (_, i) => ({ n: i + 1 }))
 
+// [D16]：6 個頁尾 slot 共用 FooterSlotProps
 describe('DataTable footer slots', () => {
-	it('pagination-info receives the documented firstIndex / lastIndex / total / separator', () => {
+	const NAMES = ['pagination', 'pagination-info', 'rows-per-page', 'footer-mobile', 'footer-desktop', 'footer-content']
+	type FooterProps = Record<string, unknown> & {
+		rowsPerPage: number
+		nextPage: () => void
+		prevPage: () => void
+		updatePage: (page: number) => void
+		updateRowsPerPage: (n: number) => void
+	}
+
+	/** 掛載一個頁尾 slot，回傳它最近一次收到的參數 */
+	const mountSlot = (name: string, props: Record<string, unknown> = {}) => {
+		const received: { props?: FooterProps } = {}
 		const w = mount(DataTable, {
-			props: { headers, items, rowsPerPage: 5 },
-			slots: {
-				'pagination-info': (p) => h('span', { class: 'info' }, `${p.firstIndex}-${p.lastIndex}|${p.total}|${p.separator}`),
-			},
+			props: { headers, items, rowsPerPage: 5, rowsItems: [5, 10], itemsSelected: [], ...props },
+			slots: { [name]: (p: FooterProps) => ((received.props = p), h('i')) },
+		} as never)
+		return { w, slot: () => received.props! }
+	}
+
+	it.each(NAMES)('%s receives the full footer state and nothing else', (name) => {
+		const { slot } = mountSlot(name, { theme: 'violet', currentPage: 2, itemsSelected: [items[0]] })
+		expect(slot()).toEqual({
+			currentPaginationNumber: 2,
+			maxPaginationNumber: 3,
+			isFirstPage: false,
+			isLastPage: false,
+			currentPageFirstIndex: 6,
+			currentPageLastIndex: 10,
+			totalItemsLength: 12,
+			rowsPerPage: 5,
+			rowsItems: [5, 10],
+			rowsPerPageMessage: 'rows per page:',
+			rowsOfPageSeparatorMessage: 'of',
+			hideRowsPerPage: false,
+			hidePaginationInfo: false,
+			buttonsPagination: true,
+			nextPage: expect.any(Function),
+			prevPage: expect.any(Function),
+			updatePage: expect.any(Function),
+			updateRowsPerPage: expect.any(Function),
+			items: items.slice(5, 10).map((item) => expect.objectContaining(item)),
+			headers: [expect.objectContaining({ value: 'checkbox' }), expect.objectContaining(headers[0]!)],
+			selectedItems: [items[0]],
+			multipleSelectStatus: 'partSelected',
+			theme: 'violet',
 		})
-		expect(w.get('.info').text()).toBe('1-5|12|of')
 	})
 
-	it('pagination-info keeps the long field names for existing users', () => {
-		const w = mount(DataTable, {
-			props: { headers, items, rowsPerPage: 5 },
-			slots: {
-				'pagination-info': (p) => h('span', { class: 'info' }, `${p.currentPageFirstIndex}-${p.currentPageLastIndex}|${p.totalItemsLength}`),
-			},
-		})
-		expect(w.get('.info').text()).toBe('1-5|12')
-	})
-
-	it('footer slots do not receive internal props', () => {
-		let received: Record<string, unknown> = {}
-		mount(DataTable, { props: { headers, items }, slots: { 'footer-desktop': (p) => ((received = { ...p }), h('i')) } })
-		expect(received.currentPaginationNumber).toBe(1)
-		expect(received).not.toHaveProperty('paginationLabels')
-	})
-
-	it('rows-per-page receives current / options / update', async () => {
-		const w = mount(DataTable, {
-			props: { headers, items, rowsPerPage: 5, rowsItems: [5, 10] },
-			slots: {
-				'rows-per-page': (p: { current: number; options: number[]; update: (n: number) => void }) =>
-					h('button', { class: 'rpp', onClick: () => p.update(10) }, `${p.current}/${p.options.join(',')}`),
-			},
-		})
-		expect(w.get('.rpp').text()).toBe('5/5,10')
-		await w.get('.rpp').trigger('click')
+	it.each(NAMES)('the methods of %s change the page and the rows per page', async (name) => {
+		const { w, slot } = mountSlot(name)
+		const page = () => slot().currentPaginationNumber
+		slot().nextPage()
+		await nextTick()
+		expect(page()).toBe(2)
+		slot().updatePage(3)
+		await nextTick()
+		expect(page()).toBe(3)
+		slot().prevPage()
+		await nextTick()
+		expect(page()).toBe(2)
+		slot().updateRowsPerPage(10)
+		await nextTick()
+		expect(slot()).toMatchObject({ rowsPerPage: 10, currentPaginationNumber: 1 })
 		expect(w.findAll('.vdt-tbody-tr')).toHaveLength(10)
 	})
 })
@@ -61,14 +88,10 @@ describe('DataTable body slot', () => {
 		expect(w.get('.body-slot').text()).toBe('1,2,3,4,5')
 	})
 
-	it('body slot keeps the numeric keys for existing users', () => {
-		const w = mount(DataTable, {
-			props: { headers, items, rowsPerPage: 5 },
-			slots: {
-				body: (p: Record<number, Item>) => h('tbody', h('tr', h('td', { class: 'body-slot' }, String(p[0].n)))),
-			},
-		})
-		expect(w.get('.body-slot').text()).toBe('1')
+	it('body slot receives nothing but `items`', () => {
+		let keys: string[] = []
+		mount(DataTable, { props: { headers, items }, slots: { body: (p: object) => ((keys = Object.keys(p)), h('tbody')) } })
+		expect(keys).toEqual(['items'])
 	})
 })
 
@@ -92,6 +115,12 @@ describe('DataTable slots that appear after mount', () => {
 })
 
 describe('DataTable cell slots', () => {
+	// [D17]：3.x 會在每一列的 <tr> 內插入這兩個 slot 的內容
+	it('ignores the removed `prepend` and `append` slots', () => {
+		const w = mount(DataTable, { props: { headers, items }, slots: { prepend: '<td class="old" />', append: '<td class="old" />' } as never })
+		expect(w.findAll('.old')).toHaveLength(0)
+	})
+
 	it('item-{value} works for dot-path columns via a dynamic slot name', () => {
 		const w = mount(DataTable, {
 			props: {
@@ -114,6 +143,42 @@ describe('DataTable header slot', () => {
 			slots: { header: (p: { sortable: boolean }) => (received.push(p.sortable), h('i')) },
 		})
 		expect(received).toEqual([false, true])
+	})
+
+	/** 每一欄 slot 收到的 sortType；header-{value} 與 header 都要有 */
+	const sortTypes = (props: Record<string, unknown>) => {
+		const received: Record<string, unknown> = {}
+		const record = (p: { header: { value: string }; sortType: string }) => ((received[p.header.value] = p.sortType), h('i'))
+		const columns = ['a', 'b', 'c'].map((value) => ({ text: value, value, sortable: value !== 'c' }))
+		const w = mount(DataTable, {
+			props: { headers: columns, items: [{ a: 1, b: 2, c: 3 }], ...props },
+			slots: { 'header-a': record, header: record, expand: () => h('i') },
+		})
+		return { received, w }
+	}
+
+	it('receives `sortType`, which follows the clicks; `none` when not sorted or not sortable', async () => {
+		const { received, w } = sortTypes({ mustSort: false })
+		expect(received).toEqual({ a: 'none', b: 'none', c: 'none', expand: 'none' })
+		const header = w.findAll('.vdt-thead-th').find((th) => th.attributes('aria-sort'))!
+		for (const expected of ['asc', 'desc', 'none']) {
+			await header.trigger('click')
+			expect(received.a).toBe(expected)
+		}
+	})
+
+	it.each([
+		['client', { sortBy: 'b', sortType: 'desc' }, { a: 'none', b: 'desc', c: 'none' }],
+		['client, multiSort', { multiSort: true, sortBy: ['a', 'b'], sortType: ['desc', 'asc'] }, { a: 'desc', b: 'asc', c: 'none' }],
+		['server', { serverOptions: { page: 1, rowsPerPage: 5, sortBy: 'a', sortType: 'desc' } }, { a: 'desc', b: 'none', c: 'none' }],
+		[
+			'server, multiSort',
+			{ multiSort: true, serverOptions: { page: 1, rowsPerPage: 5, sortBy: ['b', 'a'], sortType: ['desc', 'asc'] } },
+			{ a: 'asc', b: 'desc', c: 'none' },
+		],
+		['a column that is not sortable', { sortBy: 'c', sortType: 'asc' }, { a: 'none', b: 'none', c: 'none' }],
+	])('`sortType`: %s', (_, props, expected) => {
+		expect(sortTypes(props).received).toMatchObject(expected)
 	})
 })
 

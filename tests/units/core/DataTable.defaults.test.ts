@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick, reactive } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-import DataTable, { type DataTableDefaults } from '@/index'
+import DataTable, { locales, type DataTableDefaults } from '@/index'
 
 const headers = [{ text: 'Name', value: 'name' }]
 const items = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, name: `row-${i + 1}` }))
@@ -40,7 +40,7 @@ describe('app-wide defaults', () => {
 		expect(rowClasses(w)).toEqual(['vdt-tbody-tr', 'bg-vdt-surface', 'vdt-tbody-tr--border-cell'])
 		expect(footerText(w)).toContain('每頁筆數')
 		expect(w.findAll('.vdt-tbody-tr')).toHaveLength(3)
-		expect((w.vm as unknown as { rowsPerPageOptions: number[] }).rowsPerPageOptions).toEqual([3, 6])
+		expect((w.vm as unknown as { rowsItems: number[] }).rowsItems).toEqual([3, 6])
 	})
 
 	it('changes nothing when no defaults are given', () => {
@@ -74,7 +74,7 @@ describe('app-wide defaults', () => {
 	})
 
 	it('does not share the built-in rows-per-page choices between tables', () => {
-		const options = (w: Wrapper) => (w.vm as unknown as { rowsPerPageOptions: number[] }).rowsPerPageOptions
+		const options = (w: Wrapper) => (w.vm as unknown as { rowsItems: number[] }).rowsItems
 		options(mountTable()).push(200)
 		expect(options(mountTable())).toEqual([25, 50, 100])
 	})
@@ -88,6 +88,12 @@ describe('app-wide defaults', () => {
 	it('does not treat null as omitted, so untyped callers keep the 3.2 behavior', () => {
 		expect(rowClasses(mountTable(undefined, { alternating: null }))).toContain('bg-vdt-surface')
 		expect(rowClasses(mountTable({ borderRow: true }, { borderRow: null }))).not.toContain('vdt-tbody-tr--border-row')
+	})
+
+	it("lets a table follow the system with mode='auto'", () => {
+		expect(mountTable({ mode: 'light' }, { mode: 'auto' }).attributes('data-vdt-mode')).toBe('auto')
+		expect(mountTable({ mode: 'auto' }).attributes('data-vdt-mode')).toBe('auto')
+		expect(mountTable({ mode: 'auto' }, { mode: 'light' }).attributes('data-vdt-mode')).toBe('light')
 	})
 
 	it('falls back to the built-in value when a default is undefined', () => {
@@ -112,6 +118,7 @@ describe('app-wide defaults', () => {
 	it('reaches tables nested in the expand slot', async () => {
 		const nested = () => h(DataTable as never, { class: 'nested', headers, items })
 		const w = mountTable({ mode: 'light' }, {}, { expand: nested })
+		await w.get('.vdt-expand-btn').trigger('click')
 		expect(w.get('.nested').attributes('data-vdt-mode')).toBe('light')
 	})
 
@@ -149,6 +156,24 @@ describe('app-wide localeOverrides', () => {
 		expect(footerText(w)).toContain('rows per page')
 	})
 
+	it('treats `en` and `en-US` as the same locale, also after the host replaced one of the packs', () => {
+		const localeOverrides = { rowsPerPageMessage: 'Rows:' }
+		expect(footerText(mountTable({ locale: 'en', localeOverrides }, { locale: 'en-US' }))).toContain('Rows:')
+		expect(footerText(mountTable({ locale: 'en-US', localeOverrides }, { locale: 'en' }))).toContain('Rows:')
+		expect(footerText(mountTable({ localeOverrides }, { locale: 'en-US' }))).toContain('Rows:')
+		expect(footerText(mountTable({ locale: 'en-US', localeOverrides }, { locale: 'ja-JP' }))).toContain('表示件数')
+
+		const builtIn = locales['en-US']
+		locales['en-US'] = { ...builtIn, emptyMessage: 'Nothing' }
+		try {
+			const w = mountTable({ locale: 'en', localeOverrides }, { locale: 'en-US', items: [] })
+			expect(footerText(w)).toContain('Rows:')
+			expect(w.get('.vdt-empty').text()).toBe('Nothing')
+		} finally {
+			locales['en-US'] = builtIn
+		}
+	})
+
 	it('applies to the built-in locale when the defaults do not set one', () => {
 		const overrides = { localeOverrides: { emptyMessage: 'Nothing here' } }
 		expect(emptyText(mountTable(overrides, { items: [] }))).toBe('Nothing here')
@@ -157,10 +182,6 @@ describe('app-wide localeOverrides', () => {
 
 	it('is not inherited when the table passes null', () => {
 		expect(emptyText(mountTable(defaults, { items: [], localeOverrides: null }))).toBe('無可用資料')
-	})
-
-	it('still gives the single message props the highest priority', () => {
-		expect(emptyText(mountTable(defaults, { items: [], emptyMessage: 'prop' }))).toBe('prop')
 	})
 
 	it('skips undefined keys, in the table and in the defaults', () => {

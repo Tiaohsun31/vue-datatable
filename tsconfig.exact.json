@@ -1,0 +1,10 @@
+{
+  // 只檢查公開型別在使用端開啟 exactOptionalPropertyTypes 時是否正確；src 的程式碼不需要符合這個設定
+  "extends": "./tsconfig.app.json",
+  "include": ["tests/types/exactOptional.ts", "src/types/*.ts", "src/utils/tailwind4-color.ts"],
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.exact.tsbuildinfo",
+    "exactOptionalPropertyTypes": true
+  }
+}

@@ -2,7 +2,7 @@
 	<div class="vdt-pagination vdt-pagination-arrows" role="navigation" :aria-label="labels.navigation">
 		<!-- Previous Page Button -->
 		<button type="button" class="vdt-pagination-arrow" :disabled="isFirstPage" @click="emits('clickPrevPage')" :aria-label="labels.previous">
-			<IconPrevPage></IconPrevPage>
+			<IconPrevPage />
 		</button>
 
 		<!-- Pagination Buttons (if slot provided) -->
@@ -10,7 +10,7 @@
 
 		<!-- Next Page Button -->
 		<button type="button" class="vdt-pagination-arrow" :disabled="isLastPage" @click="emits('clickNextPage')" :aria-label="labels.next">
-			<IconNextPage></IconNextPage>
+			<IconNextPage />
 		</button>
 	</div>
 </template>

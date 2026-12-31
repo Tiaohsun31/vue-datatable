@@ -7,7 +7,7 @@ server-side 模式、深淺模式與 i18n，slot 與事件皆有型別。出貨�
 Tailwind 或任何 CSS 框架。**
 
 - **完整 API 參考：[docs/api/reference.md](docs/api/reference.md)**（props、事件、slot、常見情境、常見錯誤；英文）
-- 需要 Vue 3.5 以上
+- 需要 Vue 3.5.11 以上（使用 TypeScript 時需 5.4 以上）
 
 ## 安裝
 
@@ -23,6 +23,8 @@ import '@tiaohsun/vue-datatable/style.css'
 
 app.component('DataTable', DataTable) // 或 app.use(DataTable)，或在使用處直接 import
 ```
+
+全域註冊時，要[加上一段宣告](docs/api/reference.md#setup)，模板裡的 `<DataTable>` 才有型別檢查。
 
 每個表格的外觀都一樣時，可以只設定一次（3.3 起）。表格自己的 prop 仍然優先：
 
@@ -45,7 +47,7 @@ const headers: Header[] = [
   { text: '姓名', value: 'name', sortable: true },
   { text: 'Email', value: 'email' },
   { text: '年齡', value: 'age', sortable: true },
-  { text: '', value: 'actions', width: 100 },
+  { text: '操作', value: 'actions', width: 100 },
 ]
 const users = ref<User[]>([
   { id: 1, name: 'Alice', email: 'alice@example.com', age: 31 },
@@ -76,28 +78,32 @@ function edit(id: number) { /* 開啟編輯 */ }
 
 | 需求 | 用法 |
 | --- | --- |
-| 排序 | header 設 `sortable: true`；多欄排序用 `multi-sort` |
+| 排序 | header 設 `sortable: true`，自訂順序用 `sort`；多欄排序用 `multi-sort` |
 | 分頁 | 內建；`rows-per-page`、`rows-items`、頁尾 slot |
+| 控制頁碼與排序 | `v-model:current-page`、`v-model:rows-per-page`、`v-model:sort-by`、`v-model:sort-type` |
 | 搜尋／篩選 | `search-value`、`search-field`、`filter-options` + `createFilter` |
 | 選取 | `v-model:items-selected`、`disabled-rows`、`click-row-to-select` |
-| 展開列 | `#expand` slot、`click-row-to-expand`、`expand-column` |
+| 展開列 | `#expand` slot、`v-model:expanded-keys`、`row-expandable`、`click-row-to-expand`、`expand-column` |
 | 自訂儲存格／表頭 | `#item-{value}`、`#header-{value}` slot |
 | Server 端資料 | `v-model:server-options`、`server-items-length`、`loading` |
-| 寬表格 | header 的 `fixed` / `fixedPosition`、`fixed-header`、`scroll-region-label`、`show-scroll-hint` |
+| 寬表格 | header 的 `fixed: 'left'` / `fixed: 'right'`、`fixed-header`、`scroll-region-label`、`show-scroll-hint` |
 | 外觀 | `theme`、`mode`、`.vdt-*` class、`--color-vdt-*` / `--vdt-*` 變數 |
-| 語系 | `locale`（`en`、`zh-TW`、`zh-CN`）、`locale-overrides` |
+| 語系 | `locale`（`en`、`en-US`、`zh-TW`、`zh-CN`、`ja-JP`、`ko-KR`）、`locale-overrides` |
 | 全域預設值 | `app.use(DataTable, { defaults })` |
 
 所有 props、事件、slot 的預設值與範例：**[API 參考](docs/api/reference.md)**。
 主題頁：[slot](docs/api/slot.md) · [篩選](docs/api/filterOptions.md) ·
 [主題與顏色](docs/api/theme.md) · [i18n](docs/api/i18n.md) · [itemKey](docs/api/itemKey.md) ·
-[Roadmap](docs/ROADMAP.md) · [CHANGELOG](CHANGELOG.md)
+[Roadmap](https://github.com/Tiaohsun31/vue-datatable/blob/main/docs/ROADMAP.md) · [CHANGELOG](CHANGELOG.md)
 
 ## 給 AI coding agent
 
 專案已安裝本套件時，表格類的列表／後台頁面請使用 `<DataTable>`，不要自己手寫 `<table>`
 再實作排序、分頁、選取。請先讀 `node_modules/@tiaohsun/vue-datatable/docs/api/reference.md`
 （隨套件出貨），尤其是 **Pitfalls** 段落；型別在 `node_modules/@tiaohsun/vue-datatable/dist/types/`。
+
+開發時表格會以 `console.warn` 提示設定錯誤（已移除的 prop、重複的 key、沒有作用的設定等）。
+元件實例的 `getConfigurationIssues()` 會回傳同一份清單，可用在測試裡，見 [Configuration issues](docs/api/reference.md#configuration-issues)（英文）。
 
 使用端專案可以把下面這段加進 `AGENTS.md` / `CLAUDE.md`：
 
@@ -108,7 +114,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 - API: node_modules/@tiaohsun/vue-datatable/docs/api/reference.md (read "Pitfalls" first).
 - Always set `item-key`. Selection = `v-model:items-selected` with an array.
   Server data = `v-model:server-options` + `server-items-length` + `loading`.
-- No dark theme in this app: set `mode="light"`.
+- Tables are light by default; for a table that follows the OS set `mode="auto"`.
 ```
 
 ## 主題與樣式
@@ -124,7 +130,7 @@ function edit(id: number) { /* 開啟編輯 */ }
 ```
 
 - 內建色名：`slate gray zinc neutral stone taupe mauve mist olive red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose`。
-- 未設定 `mode` 時，跟隨頁面的 `.dark` class、`[data-tia-mode]`，最後是系統的 `prefers-color-scheme`。**宿主沒有深色主題時請設 `mode="light"`**，否則作業系統為深色模式的使用者會看到單獨變暗的表格。
+- 未設定 `mode` 時是淺色，頁面有 `.dark` class 或 `[data-tia-mode="dark"]` 時變深。`mode="auto"` 另外跟隨系統的 `prefers-color-scheme`。表格裡的表格沒有自己指定時，使用外層表格的模式。
 - 尺寸也是 token（`--vdt-text-sm`、`--vdt-space-3`、`--vdt-radius` …）。詳見 [主題與顏色](docs/api/theme.md)。
 - 專案本身有用 Tailwind 的話，可以把 utility 傳給 class 類 props（`body-row-class-name` 等）；
   用 `!` modifier（`'!bg-blue-100'`）蓋過預設樣式。
@@ -154,18 +160,14 @@ function edit(id: number) { /* 開啟編輯 */ }
 - **v2**：`@tiaohsun/vue-datatable-tailwind`，需要 Tailwind 4（已停止維護）。
 - **v1**：Tailwind 3。
 
-遷移說明見 [CHANGELOG](CHANGELOG.md)。
+**從 3.3 升級到 4.0**：照[遷移對照表](docs/api/migration-v4.md)（英文）進行，裡面列出每個移除的名稱、替代寫法，以及升級前就能先改的項目。
+更早版本的說明見 [CHANGELOG](CHANGELOG.md)。
 
 ### 從 vue3-easy-data-table 轉過來
 
-本套件 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)，大部分
-prop 與 slot 名稱沿用，差異如下：
-
-- 要 import `@tiaohsun/vue-datatable/style.css`；樣式改用 `theme` / `mode`、`.vdt-*` class 與 CSS 變數，取代原本的 SCSS 與顏色 props。
-- `tableClassName` 現在套用在 `<table>`；根元素改用 `wrapperClassName`。移除 `headerTextDirection` / `bodyTextDirection`，改用 `headerClassName` / `bodyClassName`（預設靠左）。
-- 搜尋預設為不分大小寫的子字串比對（要用正規表達式請設 `search-type="regex"`）。
-- 新增：`itemKey`、列型別推導、`expandColumn`、`expandTransition`、`clickRowToSelect`、`disabledRows`、`selection-checkbox` slot、`createFilter`、`locale` / `localeOverrides`、`containerClassName`、`footerClassName`、水平溢出相關 props。
-- 手機版頁尾只有上一頁／下一頁。
+本套件 fork 自 [vue3-easy-data-table](https://github.com/HC200ok/vue3-easy-data-table)，`headers`、`items`
+與大部分名稱沿用。樣式（CSS 變數與 class prop）、部分 slot 參數與幾個預設值不同，而且不是每一項差異都會報錯。
+[遷移對照表](docs/api/migration-from-vue3-easy-data-table.md)（英文）列出要搜尋的名稱、替代寫法，以及要先檢查的項目。
 
 ## 致謝
 

@@ -1,118 +1,117 @@
-<!-- components/table/TableBodyCell.vue -->
 <template>
 	<td
+		:id="isRowName ? rowNameId : undefined"
 		class="vdt-tbody-td"
-		:class="[{ 'vdt-tbody-td--clickable': column === 'expand' && expandColumn === '' }, ...fixedColumnClasses, cellClassName]"
+		:class="[{ 'vdt-tbody-td--clickable': column.kind === 'expand' && isExpandable }, ...fixedColumnClasses, cellClassName]"
 		:style="cellStyle"
-		:data-vdt-checkbox-cell="column === 'checkbox' ? '' : undefined"
+		:data-vdt-checkbox-cell="column.kind === 'checkbox' ? '' : undefined"
 		@click="handleCellClick">
 		<!-- Selection Checkbox -->
-		<template v-if="column === 'checkbox'">
-			<slot name="selection-checkbox" v-bind="{ item, index, isSelected: !!item.checkbox, isDisabled, toggleSelectItem: handleToggleSelect }">
-				<SingleSelectCheckbox :checked="!!item.checkbox" :disabled="isDisabled" @change="handleToggleSelect" />
-			</slot>
-		</template>
+		<SlotOutlet v-if="column.kind === 'checkbox'" :slots="tableSlots" :candidates="slotCandidates">
+			<SingleSelectCheckbox
+				:checked="!!isSelected"
+				:disabled="isDisabled"
+				:label="selectLabel"
+				:label-suffix-id="rowNameId"
+				@change="handleToggleSelect" />
+		</SlotOutlet>
 
 		<!-- Expand Button -->
-		<template v-else-if="isExpandColumn">
-			<slot name="expand-button" v-bind="{ item, expanded: isExpanded, toggle: handleExpandToggle }">
-				<button @click.stop="handleExpandToggle" class="vdt-expand-btn" type="button" :aria-expanded="!!isExpanded" :aria-label="expandLabel">
-					<IconExpand :class="{ 'vdt-rotate-90': isExpanded }" />
-				</button>
-			</slot>
-		</template>
+		<SlotOutlet v-else-if="column.hasExpandButton && isExpandable" :slots="tableSlots" :candidates="slotCandidates">
+			<button @click.stop="handleExpandToggle" class="vdt-expand-btn" type="button" :aria-expanded="!!isExpanded" :aria-label="expandLabel">
+				<IconExpand :class="{ 'vdt-rotate-90': isExpanded }" />
+			</button>
+		</SlotOutlet>
+
+		<!-- 不能展開的列留白 -->
+		<template v-else-if="column.hasExpandButton" />
 
 		<!-- Default Content -->
-		<template v-else>
-			<slot :name="`item-${column}`" v-bind="item">
-				<slot :name="`item-${column.toLowerCase()}`" v-bind="item">
-					<slot name="item" v-bind="{ column, item }">
-						{{ generateColumnContent(column, item) }}
-					</slot>
-				</slot>
-			</slot>
-		</template>
+		<SlotOutlet v-else-if="slotCandidates.length" :slots="tableSlots" :candidates="slotCandidates">{{ getContent() }}</SlotOutlet>
+		<template v-else>{{ getContent() }}</template>
 	</td>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Slots } from 'vue'
 
+import type { RenderColumn } from '../../types/internal'
 import type { Item } from '../../types/public'
 import { generateColumnContent } from '../../utils/itemValue'
 import { IconExpand } from '../icons'
 import SingleSelectCheckbox from '../selections/SingleSelectCheckBox.vue'
+import SlotOutlet, { type SlotCandidate } from '../SlotOutlet'
 
 const props = defineProps<{
-	column: string
+	column: RenderColumn
 	item: Item
 	index: number
-	style?: string
+	/** 跨頁的序號，從 1 起算 */
+	rowNumber: number
+	isSelected?: boolean
+	/** 使用端傳給 DataTable 的 slot */
+	tableSlots: Slots
 	isDisabled?: boolean
-	expandColumn?: string
+	isExpandable?: boolean
 	expandLabel?: string
+	selectLabel?: string
+	/** 第一個資料欄的儲存格 id，勾選框的名稱會接上它的內容 */
+	rowNameId?: string
+	isRowName?: boolean
 	isExpanded?: boolean
 	bodyItemClassName?: string | ((column: string, index: number) => string)
-	getColumnStyle?: (column: string, type: 'td' | 'th') => string | undefined
-	getFixedColumnClasses?: (column: string) => string[] | undefined
+	getColumnStyle: (column: RenderColumn, type: 'td' | 'th') => string | undefined
+	getFixedColumnClasses: (column: RenderColumn) => string[]
 }>()
 
 const emit = defineEmits<{
 	(e: 'toggle-select'): void
-	(e: 'toggle-expand', event: MouseEvent): void
+	(e: 'toggle-expand', source: unknown): void
 }>()
 
 const isDisabled = computed(() => props.isDisabled ?? false)
 
 const cellClassName = computed(() => {
 	if (typeof props.bodyItemClassName === 'function') {
-		return props.bodyItemClassName(props.column, props.index)
+		return props.bodyItemClassName(props.column.field, props.index)
 	}
 	return props.bodyItemClassName
 })
 
-const isExpandColumn = computed(() => props.column === 'expand' || props.column === props.expandColumn)
+/** 欄寬與固定位置 */
+const cellStyle = computed(() => props.getColumnStyle(props.column, 'td'))
 
-const columnStyle = computed(() => {
-	if (props.getColumnStyle) {
-		return props.getColumnStyle(props.column, 'td')
+const fixedColumnClasses = computed(() => props.getFixedColumnClasses(props.column))
+
+// 不用 computed：使用端的列不是響應式時，就地修改後要跟著重繪更新
+const getContent = () => (props.column.kind === 'index' ? props.rowNumber : generateColumnContent(props.column.field, props.item))
+
+const getColumnSlots = (): SlotCandidate[] => {
+	const { item, index, column } = props
+	if (column.kind === 'checkbox') {
+		const data = { item, index, isSelected: !!props.isSelected, isDisabled: isDisabled.value, toggleSelectItem: handleToggleSelect }
+		return [{ name: 'selection-checkbox', data }]
 	}
-	return undefined
-})
+	if (column.hasExpandButton) return [{ name: 'expand-button', data: { item, expanded: !!props.isExpanded, toggle: handleExpandToggle } }]
 
-const fixedColumnClasses = computed(() => {
-	if (props.getFixedColumnClasses) {
-		return props.getFixedColumnClasses(props.column) || []
-	}
-	return []
-})
+	const { field } = column
+	// 只有序號欄收到加上序號的複本，其餘都是使用端原本的列（[D14]）
+	const row = column.kind === 'index' ? { ...item, index: props.rowNumber } : item
+	const names = new Set([`item-${field}`, `item-${field.toLowerCase()}`])
+	return [...Array.from(names, (name) => ({ name, data: row })), { name: 'item', data: { column: field, item: row } }]
+}
 
-const cellStyle = computed(() => {
-	// 基本樣式
-	let baseStyle = props.style || ''
-
-	// 欄寬與固定位置樣式
-	if (columnStyle.value) {
-		baseStyle += columnStyle.value
-	}
-
-	// 確保背景色與父元素一致
-	if (fixedColumnClasses.value.length > 0) {
-		// 只有在是固定列時才需要添加此樣式
-		baseStyle += ' background-color: inherit;'
-	}
-
-	return baseStyle
-})
+const slotCandidates = computed(() => getColumnSlots().filter(({ name }) => props.tableSlots[name]))
 
 const handleCellClick = (event: MouseEvent) => {
-	if (isExpandColumn.value && props.expandColumn === '') {
+	if (props.column.kind === 'expand') {
 		emit('toggle-expand', event)
 	}
 }
 
-const handleExpandToggle = (event: MouseEvent) => {
-	emit('toggle-expand', event)
+// 也交給 expand-button slot，使用端可能不帶參數
+const handleExpandToggle = (source?: unknown) => {
+	emit('toggle-expand', source)
 }
 
 const handleToggleSelect = () => {

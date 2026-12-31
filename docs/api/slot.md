@@ -21,18 +21,22 @@ Replace the entire headers section with custom content. The built-in header is n
 Customize the content of each header cell.
 
 ```vue
-<template #header="{ header, index, sortable }">
+<template #header="{ header, index, sortable, sortType }">
   <div class="custom-header">{{ header.text }}</div>
 </template>
 ```
+
+`sortType` (since 4.0) is `'asc'`, `'desc'` or `'none'`; columns that are not sortable always get `'none'`. The slot also
+renders the row-number and expand columns, but not the checkbox column. `index` is the 0-based position among all displayed
+columns, built-in ones included.
 
 ### `header-{column}`
 
 Customize a specific column's header cell. Replace {column} with the column's value.
 
 ```vue
-<template #header-name="{ header }">
-  <div class="name-header">{{ header.text }}</div>
+<template #header-name="{ header, sortType }">
+  <div class="name-header" :class="{ active: sortType !== 'none' }">{{ header.text }}</div>
 </template>
 ```
 
@@ -41,7 +45,7 @@ Customize a specific column's header cell. Replace {column} with the column's va
 ### `body`
 
 Replace the entire table body with custom content. `items` are the rows of the current page.
-_Since 3.2.0_ `items` is provided; earlier versions passed the rows as numeric keys (`slotProps[0]`), which still works.
+_Since 4.0_ the rows are no longer also passed as numeric keys (`slotProps[0]`): use `items`.
 
 ```vue
 <template #body="{ items }">
@@ -50,6 +54,9 @@ _Since 3.2.0_ `items` is provided; earlier versions passed the rows as numeric k
   </tbody>
 </template>
 ```
+
+If you also replace or hide the header (`customize-headers`, `hideHeader`), set `width` on **every** header. Otherwise Safari
+shrinks the other columns a little when the table is wider than its container.
 
 ### `body-prepend`
 
@@ -93,11 +100,36 @@ Customize a specific column's cell content.
 </template>
 ```
 
+A slot that renders nothing shows the default content, here the raw value. To leave the cell empty, put the `v-if` inside an
+element. The same goes for the `item` and `header` slots.
+
+```vue
+<template #item-vip="row">
+  <span><Badge v-if="row.vip" /></span>
+</template>
+```
+
+Since 4.0 the slot props are the row object from `items` itself, with every field as you set it (also `class`, `style`, `key` or
+`ref`) and none added. Passing the whole row on with `v-bind="item"` still lets Vue treat `class` and `style` specially: pass it
+as one prop (`:row="item"`) if your rows have such fields.
+
+### `item-index`
+
+The row-number column (`show-index`). The slot receives a copy of the row plus `index`, the row number across pages; it replaces
+an `index` field of your own, which the other slots still receive.
+
+```vue
+<template #item-index="{ index }">No. {{ index }}</template>
+```
+
+Without `show-index`, `#item-index` is the slot of a column of your own whose `value` is `index`, and `index` is your field. Do not name
+a column without such a field `index` (e.g. one for buttons): the type still promises a number, but there is none.
+
 ## Selection Slots
 
 ### `selection-checkbox`
 
-Customize the selection checkbox. The slot exposes `isSelected` (whether this row is currently selected), `isDisabled`, and `toggleSelectItem`.
+Customize the selection checkbox. The slot exposes `isSelected` (whether this row is currently selected, also for a disabled row), `isDisabled`, and `toggleSelectItem`.
 
 ```vue
 <template #selection-checkbox="{ item, index, isSelected, isDisabled, toggleSelectItem }">
@@ -111,7 +143,9 @@ With `clickRowToSelect`, one click on your checkbox toggles the row once; no `@c
 
 ### `expand`
 
-Customize the expanded row content.
+Customize the expanded row content. It is created when the row is first expanded (since 4.0), so a component in it can load its
+data in `onMounted`. It is kept when the user collapses the row, and removed when rows collapse automatically. See
+[Expandable rows](./reference.md#expandable-rows).
 
 ```vue
 <template #expand="item">
@@ -133,26 +167,25 @@ Customize the expand button.
 </template>
 ```
 
-## Pagination Slots
+`toggle` works with or without the event (`@click="toggle"`, `@click="toggle()"`). One click toggles the row once, and does not
+fire `clickRow` or select the row; no `@click.stop` needed. If `toggle` does not run in the click itself (the `change` of a native checkbox, or after an
+`await`), add `@click.stop` to the element: `<input type="checkbox" :checked="expanded" @click.stop @change="toggle()" />`.
+The slot is not rendered for rows that `rowExpandable` excludes.
+
+## Footer Slots
+
+Since 4.0 all six footer slots receive the same props, `FooterSlotProps<T>`: the pagination state and actions, `rowsPerPage`
+and `rowsItems`, the texts of the current locale, and the rows (`items`, `selectedItems`). The full list is in the
+[reference](./reference.md#slots). The instance members use the same names.
 
 ### `pagination`
 
 Customize the pagination section.
 
 ```vue
-<template
-  #pagination="{
-    isFirstPage,
-    isLastPage,
-    currentPaginationNumber,
-    maxPaginationNumber,
-    nextPage,
-    prevPage,
-    updatePage,
-  }"
->
+<template #pagination="{ isFirstPage, isLastPage, currentPaginationNumber, maxPaginationNumber, nextPage, prevPage, updatePage }">
   <button :disabled="isFirstPage" @click="prevPage">Prev</button>
-  <button :disabled="currentPaginationNumber === 1" @click="updatePage(1)">First</button>
+  <button :disabled="isFirstPage" @click="updatePage(1)">First</button>
   {{ currentPaginationNumber }} / {{ maxPaginationNumber }}
   <button :disabled="isLastPage" @click="nextPage">Next</button>
 </template>
@@ -161,47 +194,41 @@ Customize the pagination section.
 ### `pagination-info`
 
 Customize the pagination information display.
-_Since 3.2.0_ `firstIndex` / `lastIndex` / `total` / `separator` are actually provided (earlier versions only passed `currentPageFirstIndex` / `currentPageLastIndex` / `totalItemsLength` / `rowsOfPageSeparatorMessage`, which still work).
 
 ```vue
-<template #pagination-info="{ firstIndex, lastIndex, total, separator }">
-  <div>Showing {{ firstIndex }}-{{ lastIndex }} of {{ total }}</div>
+<template #pagination-info="{ currentPageFirstIndex, currentPageLastIndex, totalItemsLength }">
+  <div>Showing {{ currentPageFirstIndex }}-{{ currentPageLastIndex }} of {{ totalItemsLength }}</div>
 </template>
 ```
 
 ### `rows-per-page`
 
-Customize the rows-per-page selector. Slot props: `{ current, options, message, update, rawProps }`.
+Customize the rows-per-page selector.
 
 ```vue
-<template #rows-per-page="{ current, options, update }">
-  <select :value="current" @change="update(Number(($event.target as HTMLSelectElement).value))">
-    <option v-for="n in options" :key="n" :value="n">{{ n }}</option>
+<template #rows-per-page="{ rowsPerPage, rowsItems, updateRowsPerPage }">
+  <select :value="rowsPerPage" @change="updateRowsPerPage(Number(($event.target as HTMLSelectElement).value))">
+    <option v-for="n in rowsItems" :key="n" :value="n">{{ n }}</option>
   </select>
 </template>
 ```
 
-`pagination`, `pagination-info` and `rows-per-page` also receive `rawProps`: the full footer state (`FooterSlotProps`).
-
 ### `footer-desktop` / `footer-mobile`
 
-Replace one footer layout (mobile is shown below 640px). Slot props: `FooterSlotProps`
-(`currentPaginationNumber`, `maxPaginationNumber`, `isFirstPage`, `isLastPage`, `nextPage`, `prevPage`,
-`updatePage`, `rowsPerPage: { current, options, message, update }`, `paginationInfo`, `pagination`, …).
+Replace one footer layout (mobile is shown when the viewport is below 640px, or the table itself below 560px).
+Only the one that fits is shown, also when you replace both (since 4.0; before, your content was always visible).
 
 ### `footer-content`
 
-Replace the whole footer. Slot props: `FooterContentSlotProps` — pagination state and actions,
-`rowsPerPage` (a number here), `rowsItems`, `updateRowsPerPage`, plus `items` (current page),
-`selectedItems`, `headers`.
+Replace the whole footer.
 
 ```vue
-<template #footer-content="{ currentPaginationNumber, maxPaginationNumber, prevPage, nextPage, selectedItems }">
+<template #footer-content="{ currentPaginationNumber, maxPaginationNumber, isFirstPage, isLastPage, prevPage, nextPage, selectedItems }">
   <div class="my-footer">
     <span>{{ selectedItems.length }} selected</span>
-    <button :disabled="currentPaginationNumber === 1" @click="prevPage">Prev</button>
+    <button :disabled="isFirstPage" @click="prevPage">Prev</button>
     {{ currentPaginationNumber }} / {{ maxPaginationNumber }}
-    <button :disabled="currentPaginationNumber === maxPaginationNumber" @click="nextPage">Next</button>
+    <button :disabled="isLastPage" @click="nextPage">Next</button>
   </div>
 </template>
 ```

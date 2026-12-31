@@ -1,6 +1,6 @@
 {
   // 型別宣告產生專用（plugin-less）：由 build:types script 以 vue-tsc -p 此檔產生逐檔 .d.ts 到 dist。
-  // 繼承 tsconfig.json 的編譯選項（paths / noImplicitAny:false / types 等），僅覆寫為「emit 宣告」。
+  // 繼承 tsconfig.json 的編譯選項（paths / types 等），僅覆寫為「emit 宣告」。
   // type-check 仍走 tsconfig.json（noEmit），兩者編譯選項一致。
   "extends": "./tsconfig.json",
   "compilerOptions": {
